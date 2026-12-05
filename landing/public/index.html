@@ -39,9 +39,9 @@
   <link rel="stylesheet" href="/footer.css">
   <link rel="stylesheet" href="/hero.css?v=20261008-static-scene">
   <link rel="stylesheet" href="/typography.css?v=20261008-nav">
-  <link rel="stylesheet" href="/site-refinement.css?v=20261205-lens">
-  <script src="/app.js?v=20261205-lens" defer></script>
-  <script type="module" src="/market.js?v=20261205-lens"></script>
+  <link rel="stylesheet" href="/site-refinement.css?v=20261205-glass">
+  <script src="/app.js?v=20261205-glass" defer></script>
+  <script type="module" src="/market.js?v=20261205-glass"></script>
   <script type="module" src="/hero-flow.js?v=20261008-static-scene"></script>
 </head>
 <body class="inr-home">
@@ -116,11 +116,11 @@
 
     <section class="solutions-section content" id="solutions" aria-labelledby="solutions-heading">
       <header class="chapter-heading">
-        <div><p class="eyebrow">Solutions</p><h2 id="solutions-heading">One settlement layer.<br> <span class="teal-text">Your way of working.</span></h2></div>
-        <p>Choose the business that looks like yours and see how a settlement moves from instruction to record.</p>
+        <div><p class="eyebrow">Solutions</p><h2 id="solutions-heading">An operating layer for<br> <span class="teal-text">India‑linked payments.</span></h2></div>
+        <p>Explore the settlement workflow for your business, from payment instruction through reconciliation.</p>
       </header>
       <div class="solutions-surface">
-        <div class="role-tabs" role="tablist" aria-label="Business type" aria-orientation="vertical">
+        <div class="role-tabs" role="tablist" aria-label="Business type">
           <button id="role-psps" class="role-tab active" role="tab" aria-selected="true" aria-controls="role-panel" data-role="psps">Payment providers</button>
           <button id="role-merchants" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="merchants">Merchants</button>
           <button id="role-otc" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="otc">OTC desks</button>
@@ -155,18 +155,22 @@
     </section>
 
     <section class="corridor-section" id="corridors" aria-labelledby="flow-heading">
-      <picture class="corridor-art">
-        <source media="(max-width: 760px)" srcset="/assets/corridor-optics-mobile.webp">
-        <img src="/assets/corridor-optics.webp" width="1774" height="887" alt="" loading="lazy" decoding="async">
-      </picture>
-      <div class="content corridor-content">
+      <div class="content">
         <header class="chapter-heading">
-          <div><p class="eyebrow">India and the world</p><h2 id="flow-heading">See how<br><span>value moves.</span></h2></div>
-          <p>Explore the funding and delivery legs of an India-linked settlement.</p>
+          <div><p class="eyebrow">India ↔ World</p><h2 id="flow-heading">Map your next<br> <span class="teal-text">India settlement.</span></h2></div>
+          <p>Set a direction and currency, then review the funding and delivery legs before you prepare a brief.</p>
         </header>
 
-        <div class="route-console" id="corridor-planning">
+        <div class="route-console glass" id="corridor-planning">
           <div class="route-stage">
+            <img class="corridor-art" src="/assets/flow.webp" width="2151" height="731" alt="" loading="lazy" decoding="async">
+            <div class="route-legs">
+              <div class="route-leg"><span>Funding</span><strong id="plan-source-code">USDC</strong><p id="plan-source-label">Digital currency funding</p></div>
+              <div class="route-connection" aria-hidden="true"><span></span></div>
+              <div class="route-leg route-leg-destination"><span>Delivery</span><strong id="plan-destination-code">INR</strong><p id="plan-destination-label">Indian bank destination</p></div>
+            </div>
+          </div>
+          <div class="route-tray">
             <div class="route-controls">
               <fieldset class="route-directions">
                 <legend class="sr-only">Settlement direction</legend>
@@ -178,15 +182,10 @@
                 <option value="EUR">EUR</option><option value="AED">AED</option><option value="SGD">SGD</option>
               </select></span></label>
             </div>
-            <div class="route-legs">
-              <div class="route-leg"><span>Funding</span><strong id="plan-source-code">USDC</strong><p id="plan-source-label">Digital currency funding</p></div>
-              <div class="route-connection" aria-hidden="true"><span></span></div>
-              <div class="route-leg route-leg-destination"><span>Delivery</span><strong id="plan-destination-code">INR</strong><p id="plan-destination-label">Indian bank destination</p></div>
-            </div>
           </div>
 
           <details class="route-brief">
-            <summary><span>Plan a corridor</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
+            <summary class="button primary"><span>Plan a corridor</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
             <div class="route-brief-body">
               <div class="route-brief-fields">
                 <label class="route-field">Business use<span class="route-select"><select id="plan-purpose">
@@ -259,10 +258,7 @@
     </section>
 
     <section class="closing-section" id="company" aria-labelledby="closing-heading">
-      <picture class="closing-art">
-        <source media="(max-width: 760px)" srcset="/assets/settlement-waterfront-mobile.webp">
-        <img src="/assets/settlement-waterfront.webp" width="1774" height="887" alt="" loading="lazy" decoding="async">
-      </picture>
+      <img class="closing-art" src="/assets/city-clean.webp" width="2001" height="786" alt="" loading="lazy" decoding="async">
       <div class="content closing-content">
         <div><h2 id="closing-heading">Build your India<br>settlement <span class="teal-text">workflow.</span></h2>
           <p>Define your currencies, corridors and requirements with our team.</p>

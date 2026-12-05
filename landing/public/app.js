@@ -93,14 +93,7 @@
     document.dispatchEvent(new CustomEvent('inrsettle:role-change', { detail: { role: button.dataset.role } }));
     if (focus) button.focus();
   }
-  const roleTabs = $('.role-tabs');
-  const narrowLayout = window.matchMedia('(max-width: 760px)');
-  function updateTabOrientation() {
-    roleTabs.setAttribute('aria-orientation', narrowLayout.matches ? 'horizontal' : 'vertical');
-  }
-  updateTabOrientation();
-  narrowLayout.addEventListener('change', updateTabOrientation);
-  roleTabs.addEventListener('keydown', event => {
+  $('.role-tabs').addEventListener('keydown', event => {
     const tabs = $$('.role-tab');
     const index = tabs.indexOf(document.activeElement);
     if (index < 0) return;
@@ -169,7 +162,7 @@
   }
   function renderOverview() {
     const multiplier = activeChart === 'inr' ? 1 : .67;
-    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', '₹ 69.85L')}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="corridor-panel"><div class="panel-heading"><h4>Corridors</h4></div>${corridors.map(c => `<div class="corridor-row"><span class="currency-flag flag-${c.flag}">${c.symbol}</span><span>${c.name}</span><span class="status">Example</span></div>`).join('')}</div></div>`;
+    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', '₹ 69.85L')}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="corridor-panel"><div class="panel-heading"><h4>Corridors</h4></div>${corridors.map(c => `<div class="corridor-row"><strong>${c.name}</strong><span>${c.detail.replace('India · ', '')}</span></div>`).join('')}</div></div>`;
   }
   function renderSettlements() {
     const query = $('#app-search').value.trim().toLowerCase();
