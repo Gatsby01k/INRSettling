@@ -6,7 +6,6 @@
   const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const hoverPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   // Illustrative data belongs only to the product preview. No financial API is called.
   const settlements = [
@@ -94,7 +93,14 @@
     document.dispatchEvent(new CustomEvent('inrsettle:role-change', { detail: { role: button.dataset.role } }));
     if (focus) button.focus();
   }
-  $('.role-tabs').addEventListener('keydown', event => {
+  const roleTabs = $('.role-tabs');
+  const narrowLayout = window.matchMedia('(max-width: 760px)');
+  function updateTabOrientation() {
+    roleTabs.setAttribute('aria-orientation', narrowLayout.matches ? 'horizontal' : 'vertical');
+  }
+  updateTabOrientation();
+  narrowLayout.addEventListener('change', updateTabOrientation);
+  roleTabs.addEventListener('keydown', event => {
     const tabs = $$('.role-tab');
     const index = tabs.indexOf(document.activeElement);
     if (index < 0) return;
@@ -447,25 +453,6 @@
     if (!scrollPending) { scrollPending = true; requestAnimationFrame(updateScroll); }
   }, { passive: true });
   updateScroll();
-  let glassFrame = 0;
-  let glassTarget = null;
-  let glassPointerX = 0;
-  let glassPointerY = 0;
-  $('.feature-grid').addEventListener('pointermove', event => {
-    if (prefersReducedMotion.matches || !hoverPointer.matches) return;
-    const card = event.target.closest('.feature-card');
-    if (!card) return;
-    glassTarget = card;
-    glassPointerX = event.clientX;
-    glassPointerY = event.clientY;
-    if (glassFrame) return;
-    glassFrame = requestAnimationFrame(() => {
-      const rect = glassTarget.getBoundingClientRect();
-      glassTarget.style.setProperty('--glass-x', `${glassPointerX - rect.left}px`);
-      glassTarget.style.setProperty('--glass-y', `${glassPointerY - rect.top}px`);
-      glassFrame = 0;
-    });
-  }, { passive: true });
   document.addEventListener('visibilitychange', () => {
     const state = document.hidden ? 'paused' : 'running';
     document.documentElement.classList.toggle('page-inactive', document.hidden);

@@ -38,7 +38,6 @@ function renderScenario(role) {
   const scenario = scenarios[role];
   if (!scenario) return;
   activeRole = role;
-  $('#scenario-label').textContent = scenario.label;
   $('#scenario-title').textContent = scenario.title;
   $('#scenario-description').textContent = scenario.text;
   $('#scenario-steps').innerHTML = scenario.steps.map(([title, text]) => `<li class="scenario-step"><h4>${title}</h4><p>${text}</p></li>`).join('');
@@ -60,6 +59,7 @@ let pulse;
 function renderPlan() {
   const previousTitle = currentPlan?.title;
   const direction = planner.querySelector('[name="route-direction"]:checked').value;
+  planner.dataset.direction = direction;
   currentPlan = buildPlan({
     direction,
     currency: $('#plan-currency').value,

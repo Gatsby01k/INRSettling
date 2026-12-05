@@ -39,9 +39,9 @@
   <link rel="stylesheet" href="/footer.css">
   <link rel="stylesheet" href="/hero.css?v=20261008-static-scene">
   <link rel="stylesheet" href="/typography.css?v=20261008-nav">
-  <link rel="stylesheet" href="/site-refinement.css">
-  <script src="/app.js?v=20261205" defer></script>
-  <script type="module" src="/market.js?v=20261205"></script>
+  <link rel="stylesheet" href="/site-refinement.css?v=20261205-lens">
+  <script src="/app.js?v=20261205-lens" defer></script>
+  <script type="module" src="/market.js?v=20261205-lens"></script>
   <script type="module" src="/hero-flow.js?v=20261008-static-scene"></script>
 </head>
 <body class="inr-home">
@@ -74,11 +74,11 @@
 
   <header class="topbar" id="topbar">
     <div class="nav-glass">
-      <a class="brand" href="#" aria-label="INRSettle home"><img class="brand-lockup" src="/assets/brand-lockup.svg" width="934" height="152" alt=""></a>
+      <a class="brand" href="/" aria-label="INRSettle home"><img class="brand-lockup" src="/assets/brand-lockup.svg" width="934" height="152" alt=""></a>
       <nav class="desktop-nav" aria-label="Main navigation"><a href="#solutions">Solutions</a><a href="#corridors">Corridors</a><a href="#product">Product</a><a href="/developers">Developers</a><a href="/app">Workspace</a></nav>
       <button class="menu-toggle icon-button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><svg class="icon"><use href="#i-menu"/></svg></button>
     </div>
-    <a class="button primary nav-cta" href="mailto:info@inrsettle.com" data-open="contact" aria-haspopup="dialog">Contact</a>
+    <a class="button primary nav-cta" href="mailto:info@inrsettle.com" data-open="contact" aria-haspopup="dialog">Contact <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     <nav class="mobile-nav glass" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="#solutions">Solutions</a><a href="#corridors">Corridors</a><a href="#product">Product</a><a href="/developers">Developers</a><a href="/app">Workspace</a></nav>
   </header>
 
@@ -89,7 +89,10 @@
           <p class="eyebrow">Global settlements. A stronger India.</p>
           <h1 id="hero-heading"><span class="hero-title-line">Cross-border settlement</span> <span class="hero-title-line">infrastructure</span> <span class="hero-title-line teal-text">for India</span></h1>
           <p class="hero-description">Connect INR liquidity to global fiat and stablecoin rails. Follow each settlement from funding to the final record.</p>
-          <div class="actions"><button class="button primary" type="button" data-tour>See a settlement</button></div>
+          <div class="actions hero-actions">
+            <a class="button primary" href="#corridors">Explore corridors <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <button class="hero-tour-link" type="button" data-tour>See a settlement <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -101,7 +104,6 @@
         </div>
       </div>
       <div class="hero-rail content" aria-label="Connected settlement workflow">
-        <p class="rail-caption"><span>One connected settlement layer</span></p>
         <ol class="settlement-rail">
           <li class="rail-step"><a href="#corridors"><strong>Liquidity</strong><span>INR, fiat &amp; stablecoins</span></a></li>
           <li class="rail-step"><a href="/developers"><strong>Integration</strong><span>API workflows</span></a></li>
@@ -114,38 +116,53 @@
 
     <section class="solutions-section content" id="solutions" aria-labelledby="solutions-heading">
       <header class="chapter-heading">
-        <div><p class="eyebrow">Solutions</p><h2 id="solutions-heading">Built for the way<br> you settle.</h2></div>
-        <p>See how funding, requirements and reconciliation fit together for your business.</p>
+        <div><p class="eyebrow">Solutions</p><h2 id="solutions-heading">One settlement layer.<br> <span class="teal-text">Your way of working.</span></h2></div>
+        <p>Choose the business that looks like yours and see how a settlement moves from instruction to record.</p>
       </header>
-      <div class="solutions-surface glass">
-      <div class="role-tabs glass" role="tablist" aria-label="Business type">
-        <button id="role-psps" class="role-tab active" role="tab" aria-selected="true" aria-controls="role-panel" data-role="psps"><span>PSPs</span></button>
-        <button id="role-merchants" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="merchants"><span>Merchants</span></button>
-        <button id="role-otc" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="otc"><span>OTC Desks</span></button>
-        <button id="role-operators" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="operators"><span>Payment Operators</span></button>
-        <button id="role-banks" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="banks"><span>Banks</span></button>
+      <div class="solutions-surface">
+        <div class="role-tabs" role="tablist" aria-label="Business type" aria-orientation="vertical">
+          <button id="role-psps" class="role-tab active" role="tab" aria-selected="true" aria-controls="role-panel" data-role="psps">Payment providers</button>
+          <button id="role-merchants" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="merchants">Merchants</button>
+          <button id="role-otc" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="otc">OTC desks</button>
+          <button id="role-operators" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="operators">Payment operators</button>
+          <button id="role-banks" class="role-tab" role="tab" aria-selected="false" aria-controls="role-panel" tabindex="-1" data-role="banks">Banks</button>
+        </div>
+        <div class="solution-scenario" id="role-panel" role="tabpanel" aria-labelledby="role-psps" tabindex="0">
+          <div class="scenario-copy">
+            <h3 id="scenario-title">Embed India settlement into your payment product.</h3>
+            <p id="scenario-description">Connect payment instructions, INR liquidity and settlement updates while keeping your own customer experience.</p>
+            <button class="chapter-link" id="scenario-contact" type="button">Discuss this workflow <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <ol class="scenario-steps" id="scenario-steps">
+            <li class="scenario-step"><h4>Send the instruction</h4><p>Recipient, amount, payment purpose and your customer reference.</p></li>
+            <li class="scenario-step"><h4>Coordinate execution</h4><p>Funding, agreed route and requirements in the same workflow.</p></li>
+            <li class="scenario-step"><h4>Return the result</h4><p>Status and settlement references back to your platform.</p></li>
+          </ol>
+          <p class="sr-only" id="scenario-status" role="status"></p>
+        </div>
       </div>
-      <div class="solution-scenario" id="role-panel" role="tabpanel" aria-labelledby="role-psps" tabindex="0">
-        <div class="scenario-copy"><p class="eyebrow" id="scenario-label">For payment service providers</p><h3 id="scenario-title">Embed India settlement into your payment product.</h3><p id="scenario-description">Connect payment instructions, INR liquidity and settlement updates while keeping your own customer experience.</p><button class="button small secondary" id="scenario-contact" type="button">Discuss this workflow</button></div>
-        <ol class="scenario-steps" id="scenario-steps"><li class="scenario-step"><h4>Send the instruction</h4><p>Recipient, amount, payment purpose and your customer reference.</p></li><li class="scenario-step"><h4>Coordinate execution</h4><p>Funding, agreed route and requirements in the same workflow.</p></li><li class="scenario-step"><h4>Return the result</h4><p>Status and settlement references back to your platform.</p></li></ol>
-        <p class="sr-only" id="scenario-status" role="status"></p>
-      </div>
-      </div>
-      <div class="feature-grid">
-        <button class="feature-card glass" data-feature="treasury"><span class="round-icon"><svg class="icon"><use href="#i-bank"/></svg></span><span><strong>Treasury Movement</strong><span>Coordinate INR and digital liquidity across operations.</span></span></button>
-        <button class="feature-card glass" data-feature="timing"><span class="round-icon"><svg class="icon"><use href="#i-clock"/></svg></span><span><strong>Liquidity Timing</strong><span>Align funding with settlement obligations.</span></span></button>
-        <button class="feature-card glass" data-feature="routing"><span class="round-icon"><svg class="icon"><use href="#i-route"/></svg></span><span><strong>Settlement Routing</strong><span>Connect each instruction to the right settlement route.</span></span></button>
-        <button class="feature-card glass" data-feature="reconciliation"><span class="round-icon"><svg class="icon"><use href="#i-file"/></svg></span><span><strong>Reconciliation</strong><span>Match movements, references and settlement evidence.</span></span></button>
-        <button class="feature-card glass" data-open="developers"><span class="round-icon"><svg class="icon"><use href="#i-code"/></svg></span><span><strong>API-first Workflows</strong><span>Connect quotes, preflight and settlement status.</span></span></button>
-        <button class="feature-card glass" data-feature="visibility"><span class="round-icon"><svg class="icon"><use href="#i-chart"/></svg></span><span><strong>Corridor Visibility</strong><span>Follow route availability, execution and exceptions.</span></span></button>
-      </div>
+      <details class="capabilities">
+        <summary>Explore platform capabilities <span aria-hidden="true"></span></summary>
+        <div class="capability-links">
+          <button type="button" data-feature="treasury">Treasury movement</button>
+          <button type="button" data-feature="timing">Liquidity timing</button>
+          <button type="button" data-feature="routing">Settlement routing</button>
+          <button type="button" data-feature="reconciliation">Reconciliation</button>
+          <a href="/developers">API workflows</a>
+          <button type="button" data-feature="visibility">Corridor visibility</button>
+        </div>
+      </details>
     </section>
 
     <section class="corridor-section" id="corridors" aria-labelledby="flow-heading">
-      <div class="content">
+      <picture class="corridor-art">
+        <source media="(max-width: 760px)" srcset="/assets/corridor-optics-mobile.webp">
+        <img src="/assets/corridor-optics.webp" width="1774" height="887" alt="" loading="lazy" decoding="async">
+      </picture>
+      <div class="content corridor-content">
         <header class="chapter-heading">
-          <div><p class="eyebrow">India ↔ World</p><h2 id="flow-heading">Follow the money.</h2></div>
-          <p>Choose a direction and currency to see the funding and delivery legs of an India-linked settlement.</p>
+          <div><p class="eyebrow">India and the world</p><h2 id="flow-heading">See how<br><span>value moves.</span></h2></div>
+          <p>Explore the funding and delivery legs of an India-linked settlement.</p>
         </header>
 
         <div class="route-console" id="corridor-planning">
@@ -169,7 +186,7 @@
           </div>
 
           <details class="route-brief">
-            <summary>Plan a corridor<span class="route-brief-symbol" aria-hidden="true"></span></summary>
+            <summary><span>Plan a corridor</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></summary>
             <div class="route-brief-body">
               <div class="route-brief-fields">
                 <label class="route-field">Business use<span class="route-select"><select id="plan-purpose">
@@ -196,33 +213,41 @@
     </section>
 
     <section class="product-section" id="product" aria-labelledby="product-heading">
-      <img class="product-city" src="/assets/city-clean.webp" width="2001" height="786" alt="" loading="lazy" aria-hidden="true">
-      <div class="product-glow" aria-hidden="true"></div>
       <div class="content product-layout">
-        <header class="chapter-heading"><div><p class="eyebrow">Workspace preview</p><h2 id="product-heading">Every settlement<br> in view.</h2></div><div><p>Explore sample settlements, funding positions and reconciliation records.</p><a class="workspace-link" href="/app">Open workspace</a></div></header>
+        <header class="chapter-heading"><div><p class="eyebrow">Workspace preview</p><h2 id="product-heading">Every settlement<br> in view.</h2></div><div><p>Explore sample settlements, funding positions and reconciliation records in the interactive preview.</p><a class="chapter-link" href="/app">Open workspace <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></header>
         <div class="dashboard-stage">
-
           <div class="dashboard" aria-label="Interactive product preview" data-nosnippet>
             <aside class="dashboard-sidebar"><div class="dashboard-brand"><img class="dashboard-wordmark" src="/assets/brand-wordmark.svg" width="934" height="95" alt="INRSettle"><img class="dashboard-mark" src="/assets/brand-symbol.svg" width="833" height="676" alt="INRSettle"></div><nav aria-label="Product preview views"><button class="app-nav active" data-view="overview" aria-pressed="true"><svg class="icon"><use href="#i-home"/></svg><span>Overview</span></button><button class="app-nav" data-view="settlements" aria-pressed="false"><svg class="icon"><use href="#i-route"/></svg><span>Settlements</span></button><button class="app-nav" data-view="liquidity" aria-pressed="false"><svg class="icon"><use href="#i-bank"/></svg><span>Liquidity</span></button><button class="app-nav" data-view="counterparties" aria-pressed="false"><svg class="icon"><use href="#i-users"/></svg><span>Counterparties</span></button><button class="app-nav" data-view="corridors" aria-pressed="false"><svg class="icon"><use href="#i-globe"/></svg><span>Corridors</span></button><button class="app-nav" data-view="reports" aria-pressed="false"><svg class="icon"><use href="#i-file"/></svg><span>Reports</span></button><button class="app-nav" data-open="developers"><svg class="icon"><use href="#i-code"/></svg><span>Developers</span></button></nav><span class="workspace-caption"><svg class="icon"><use href="#i-lock"/></svg>Product preview</span></aside>
-            <div class="dashboard-main"><div class="app-toolbar"><label class="app-search"><svg class="icon"><use href="#i-search"/></svg><input id="app-search" type="search" aria-label="Search sample settlements" placeholder="Search settlements, counterparts…"></label><span class="app-avatar" aria-label="Preview workspace">IN</span></div><div id="app-view" aria-live="polite"></div></div>
+            <div class="dashboard-main"><div class="app-toolbar"><label class="app-search"><svg class="icon"><use href="#i-search"/></svg><input id="app-search" type="search" aria-label="Search sample settlements" placeholder="Search settlements…"></label><span class="app-avatar" aria-label="Preview workspace">IN</span></div><div id="app-view" aria-live="polite"></div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="operating-controls content" aria-labelledby="controls-heading">
-      <div class="section-intro"><div><p class="eyebrow">Settlement controls</p><h2 id="controls-heading">India-specific detail.<br><span class="teal-text">Global operating discipline.</span></h2></div><p>The bank leg, the digital leg and the business record need to agree. Define the requirements before value moves.</p></div>
-      <div class="control-grid">
-        <article class="control-card glass"><span class="round-icon"><svg class="icon"><use href="#i-users"/></svg></span><h3>Entity &amp; recipient</h3><p>Business identity, beneficiary details and counterparties aligned with the proposed payment flow.</p><span class="control-detail">KYB · Beneficiary · IFSC</span></article>
-        <article class="control-card glass"><span class="round-icon"><svg class="icon"><use href="#i-file"/></svg></span><h3>Purpose &amp; documents</h3><p>Link the instruction to its commercial purpose, invoice or supporting business evidence.</p><span class="control-detail">Purpose · Invoice · Reference</span></article>
-        <article class="control-card glass"><span class="round-icon"><svg class="icon"><use href="#i-route"/></svg></span><h3>Execution terms</h3><p>Confirm the funding method, route, FX, fees, limits and operating windows before execution.</p><span class="control-detail">Funding · Route · Terms</span></article>
-        <article class="control-card glass"><span class="round-icon"><svg class="icon"><use href="#i-check"/></svg></span><h3>Records that reconcile</h3><p>Connect the instruction, provider references and delivery evidence to the reconciliation record.</p><span class="control-detail">Status · Evidence · Match</span></article>
+    <section class="controls-section" aria-labelledby="controls-heading">
+      <div class="content controls-layout">
+        <header class="controls-heading">
+          <p class="eyebrow">Settlement controls</p>
+          <h2 id="controls-heading">The details<br>that make a<br><span class="teal-text">settlement.</span></h2>
+          <p>Define what each leg needs before funding, and keep the business record connected through reconciliation.</p>
+          <button class="chapter-link" type="button" data-tour="preflight">See a sample preflight <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </header>
+        <dl class="control-ledger">
+          <div><dt>Entity &amp; recipient</dt><dd>Business identity, beneficiary details and counterparties aligned with the proposed payment flow.</dd></div>
+          <div><dt>Purpose &amp; documents</dt><dd>Link the instruction to its commercial purpose, invoice or supporting business evidence.</dd></div>
+          <div><dt>Execution terms</dt><dd>Confirm the funding method, route, FX, fees, limits and operating windows before execution.</dd></div>
+          <div><dt>Settlement records</dt><dd>Connect the instruction, provider references and delivery evidence to the reconciliation record.</dd></div>
+        </dl>
       </div>
-      <div class="integration-path glass"><div><p class="eyebrow">From first conversation to integration</p><h3>From corridor scope<br>to <span class="teal-text">integration.</span></h3><div class="actions"><button class="button small secondary" type="button" data-inquiry-interest="integration">Discuss integration <svg class="icon"><use href="#i-arrow"/></svg></button><button class="text-button" type="button" data-inquiry-interest="partnership">Become a partner</button></div></div><ol><li><span>01</span><div><h4>Scope the flow</h4><p>Entities, directions, currencies, use case and expected volumes.</p></div></li><li><span>02</span><div><h4>Confirm the operating model</h4><p>Route availability, eligibility, responsibilities and commercial terms.</p></div></li><li><span>03</span><div><h4>Connect &amp; validate</h4><p>API workflow, status updates, reconciliation and acceptance criteria.</p></div></li></ol></div>
+      <div class="content integration-band">
+        <div><h3>From scope to integration.</h3><p>Agree the corridor and operating terms, then validate the API workflow and reconciliation.</p></div>
+        <a class="chapter-link" href="/developers">View developer resources <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <button class="chapter-link" type="button" data-inquiry-interest="partnership">Become a partner <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
     </section>
 
     <section class="settlement-faq content" aria-labelledby="faq-heading">
-      <div class="faq-intro"><p class="eyebrow">Before we build</p><h2 id="faq-heading">India settlement,<br><span class="teal-text">explained.</span></h2><p>Start with the operating details, then define the right settlement structure for your business.</p><button type="button" class="button small secondary" data-inquiry-interest="settlements">Ask our team <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+      <div class="faq-intro"><p class="eyebrow">FAQs</p><h2 id="faq-heading">India settlement,<br><span class="teal-text">explained.</span></h2></div>
       <div class="faq-list">
         <details><summary>What does INRSettle connect?<span aria-hidden="true">+</span></summary><p>INRSettle brings INR liquidity, fiat and stablecoin settlement workflows, routing, payment requirements and reconciliation into one infrastructure layer. The exact currencies, providers and settlement responsibilities are agreed for your business during onboarding.</p></details>
         <details><summary>Can we discuss flows into and out of India?<span aria-hidden="true">+</span></summary><p>Use the planner to scope an India-linked flow in either direction. Our team reviews the entities, payment purpose, funding currency and destination together to agree the route and operating requirements.</p></details>
@@ -234,9 +259,16 @@
     </section>
 
     <section class="closing-section" id="company" aria-labelledby="closing-heading">
-      <img class="city-image" src="/assets/city-clean.webp" width="2001" height="786" alt="A luminous waterfront city connected by sweeping bridges" loading="lazy">
-      <div class="closing-shade" aria-hidden="true"></div>
-      <div class="content closing-content"><div><p class="eyebrow">Let’s define the next step</p><h2 id="closing-heading">Build your India<br>settlement <span class="teal-text">workflow.</span></h2><p>Define your currencies, corridors and requirements. Build the settlement workflow around your business.</p><div class="actions"><a class="button primary" href="mailto:info@inrsettle.com" data-open="contact">Talk to Our Team <svg class="icon"><use href="#i-arrow"/></svg></a></div></div></div>
+      <picture class="closing-art">
+        <source media="(max-width: 760px)" srcset="/assets/settlement-waterfront-mobile.webp">
+        <img src="/assets/settlement-waterfront.webp" width="1774" height="887" alt="" loading="lazy" decoding="async">
+      </picture>
+      <div class="content closing-content">
+        <div><h2 id="closing-heading">Build your India<br>settlement <span class="teal-text">workflow.</span></h2>
+          <p>Define your currencies, corridors and requirements with our team.</p>
+          <div class="actions"><a class="button primary" href="mailto:info@inrsettle.com" data-open="contact">Talk to our team <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        </div>
+      </div>
     </section>
   </main>
 
