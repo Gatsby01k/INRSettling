@@ -40,7 +40,8 @@
   <link rel="stylesheet" href="/hero.css?v=20261008-static-scene">
   <link rel="stylesheet" href="/typography.css?v=20261008-nav">
   <link rel="stylesheet" href="/site-refinement.css?v=20261205-glass">
-  <script src="/app.js?v=20261205-glass" defer></script>
+  <link rel="stylesheet" href="/settlement-tour.css">
+  <script type="module" src="/app.js?v=20261205-tour"></script>
   <script type="module" src="/market.js?v=20261205-glass"></script>
   <script type="module" src="/hero-flow.js?v=20261008-static-scene"></script>
 </head>
@@ -91,7 +92,7 @@
           <p class="hero-description">Connect INR liquidity to global fiat and stablecoin rails. Follow each settlement from funding to the final record.</p>
           <div class="actions hero-actions">
             <a class="button primary" href="#corridors">Explore corridors <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-            <button class="hero-tour-link" type="button" data-tour>See a settlement <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="hero-tour-link" type="button" data-tour aria-haspopup="dialog">See a settlement <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
         </div>
       </div>
@@ -282,7 +283,94 @@
 
   <dialog id="detail-dialog" class="modal"><button class="icon-button modal-close" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button><div id="detail-content"></div></dialog>
   <dialog id="contact-dialog" class="modal contact-modal" aria-labelledby="contact-title"><button class="icon-button modal-close" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button><div class="modal-heading"><p class="eyebrow">Let’s build together</p><h2 id="contact-title">Start a <span class="teal-text">conversation.</span></h2><p>Tell us about your business, corridors and settlement needs.</p></div><form id="contact-form" action="/api/contact" method="post"><div class="form-row"><label>Your name<input name="name" autocomplete="name" required placeholder="Full name" maxlength="100"></label><label>Work email<input name="email" type="email" autocomplete="email" required placeholder="you@company.com" maxlength="254"></label></div><label>Company<input name="company" autocomplete="organization" required placeholder="Company name" maxlength="150"></label><fieldset class="choice-field inquiry-topics"><legend>Your inquiry</legend><div class="choice-card-grid"><label class="choice-option"><input class="choice-radio" type="radio" name="interest" value="settlements" checked required><span class="choice-card"><svg class="icon choice-card-icon" aria-hidden="true"><use href="#i-route"/></svg><span class="choice-card-copy"><strong>Settlement workflow</strong><small>INR &amp; cross-border flows</small></span><svg class="icon choice-card-check" aria-hidden="true"><use href="#i-check"/></svg></span></label><label class="choice-option"><input class="choice-radio" type="radio" name="interest" value="integration" required><span class="choice-card"><svg class="icon choice-card-icon" aria-hidden="true"><use href="#i-code"/></svg><span class="choice-card-copy"><strong>API integration</strong><small>Connect your platform</small></span><svg class="icon choice-card-check" aria-hidden="true"><use href="#i-check"/></svg></span></label><label class="choice-option"><input class="choice-radio" type="radio" name="interest" value="partnership" required><span class="choice-card"><svg class="icon choice-card-icon" aria-hidden="true"><use href="#i-bank"/></svg><span class="choice-card-copy"><strong>Banking &amp; liquidity</strong><small>Institutional partnerships</small></span><svg class="icon choice-card-check" aria-hidden="true"><use href="#i-check"/></svg></span></label><label class="choice-option"><input class="choice-radio" type="radio" name="interest" value="investor" required><span class="choice-card"><svg class="icon choice-card-icon" aria-hidden="true"><use href="#i-chart"/></svg><span class="choice-card-copy"><strong>Investor information</strong><small>Company &amp; investment</small></span><svg class="icon choice-card-check" aria-hidden="true"><use href="#i-check"/></svg></span></label></div></fieldset><div id="contact-context" class="contact-context" hidden><div><strong>Selected workflow</strong><p id="contact-context-summary"></p><span>The workflow brief will be included with your inquiry.</span></div><button type="button" id="contact-context-remove" class="icon-button" aria-label="Remove selected workflow"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><input type="hidden" name="context" value=""><label>Your settlement needs<textarea name="message" rows="3" placeholder="Corridors, currencies, expected volumes…" required minlength="10" maxlength="2000"></textarea></label><div class="inquiry-trap" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off"></label></div><input type="hidden" name="volume" value="evaluating"><button class="button primary form-submit" id="contact-submit" type="submit">Send Inquiry <svg class="icon"><use href="#i-arrow"/></svg></button><p class="form-note" id="contact-mode">Your inquiry is sent directly to the INRSettle team.</p><p class="form-note">Business contact details only. <button type="button" class="inline-link" data-open="privacy">Inquiry privacy</button></p><p id="contact-status" class="inquiry-status" role="status" tabindex="-1" hidden></p></form><div id="contact-result" hidden><span class="result-icon round-icon"><svg class="icon"><use href="#i-check"/></svg></span><h3>Your inquiry has been submitted.</h3><p>The team will reply to the work email you provided.</p><button class="button secondary" id="edit-inquiry" type="button">Start another inquiry</button></div></dialog>
-  <dialog data-nosnippet id="tour-dialog" class="modal tour-modal" aria-labelledby="tour-title"><button class="icon-button modal-close" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button><div class="modal-heading"><p class="eyebrow">Inside INRSettle · Product walkthrough</p><h2 id="tour-title">From intent to <span class="teal-text">settled.</span></h2><p>Explore a sample INR settlement in three steps.</p></div><ol class="tour-steps" aria-label="Settlement stages"><li class="active">01 <span>Create</span></li><li>02 <span>Preflight</span></li><li>03 <span>Settle</span></li></ol><div id="tour-content"></div><div class="tour-controls"><button class="button secondary" id="tour-back">Back</button><span id="tour-progress" aria-live="polite">Step 1 of 3</span><button class="button primary" id="tour-next">Run Preflight <svg class="icon"><use href="#i-arrow"/></svg></button></div><p class="form-note">Illustrative walkthrough. No funds are moved.</p></dialog>
+  <dialog data-nosnippet id="tour-dialog" class="modal settlement-demo" aria-labelledby="tour-title" aria-describedby="demo-note">
+    <header class="demo-header">
+      <button class="icon-button modal-close" data-close type="button" aria-label="Close settlement demo"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <img class="modal-logo" src="/assets/brand-wordmark.svg" width="934" height="95" alt="INRSettle">
+      <h2 id="tour-title">See a settlement</h2>
+    </header>
+
+    <div class="demo-body">
+      <ol class="demo-steps" aria-label="Settlement stages">
+        <li aria-current="step">Instruction</li>
+        <li>Preflight</li>
+        <li>Settlement</li>
+      </ol>
+      <div class="demo-layout">
+        <div class="demo-work">
+          <form class="demo-panel" id="demo-instruction">
+            <h3 tabindex="-1">Set the recipient amount.</h3>
+            <p>Try a supplier payment to an Indian bank account.</p>
+            <label class="demo-amount">
+              <span>Recipient gets</span>
+              <span class="demo-amount-field"><span aria-hidden="true">₹</span><input id="tour-amount" type="number" min="1" max="1000000000" step="0.01" value="1250000" inputmode="decimal" required aria-label="Recipient amount in INR" aria-describedby="demo-amount-error"><span aria-hidden="true">INR</span></span>
+            </label>
+            <p class="demo-amount-error" id="demo-amount-error" role="alert" hidden>Enter an amount from ₹1 to ₹1,00,00,00,000 with up to two decimal places.</p>
+            <fieldset class="demo-currencies">
+              <legend>Funding currency</legend>
+              <label><input type="radio" name="tour-currency" value="USDT" checked><span><strong>USDT</strong><small>Tether USD</small></span></label>
+              <label><input type="radio" name="tour-currency" value="USDC"><span><strong>USDC</strong><small>USD Coin</small></span></label>
+            </fieldset>
+          </form>
+
+          <section class="demo-panel" id="demo-preflight" hidden>
+            <h3 tabindex="-1">Check what’s ready.</h3>
+            <p>Review the requirements for this sample payment before you simulate delivery.</p>
+            <dl class="demo-checks">
+              <div><dt>Beneficiary <small>Meridian Commerce · Indian bank account</small></dt><dd>Ready</dd></div>
+              <div id="demo-invoice"><dt>Payment evidence <small id="demo-invoice-detail">Supplier invoice · INV-10482</small></dt><dd id="demo-invoice-status">Ready</dd></div>
+              <div><dt>Funding route <small><span data-demo-currency>USDT</span> funding · INR delivery</small></dt><dd>Ready</dd></div>
+            </dl>
+            <button class="chapter-link demo-invoice-toggle" id="demo-invoice-toggle" type="button">Try a missing invoice</button>
+          </section>
+
+          <section class="demo-panel" id="demo-result" hidden>
+            <h3 tabindex="-1" id="demo-result-title">Follow the settlement.</h3>
+            <p id="demo-result-copy">Watch the delivery record match the original invoice.</p>
+            <ol class="demo-events">
+              <li data-event="recorded"><strong>Instruction recorded</strong><span>DEMO-10482</span></li>
+              <li data-event="delivered"><strong>INR delivery confirmed</strong><span id="demo-delivery-reference">Pending · Indian bank account</span></li>
+              <li data-event="matched"><strong>Invoice matched</strong><span id="demo-match-reference">Pending · INV-10482</span></li>
+            </ol>
+            <div class="demo-receipt-actions" id="demo-receipt-actions" hidden>
+              <button class="chapter-link" id="demo-receipt" type="button">Download sample receipt <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+              <button class="chapter-link" id="demo-replay" type="button">Run again</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="demo-monitor" aria-label="Sample settlement summary" data-state="draft">
+          <div class="demo-route">
+            <img src="/assets/flow.webp" width="2151" height="731" alt="" decoding="async">
+            <div class="demo-route-currencies">
+              <div><span>Funding</span><strong data-demo-currency>USDT</strong></div>
+              <div class="demo-wire" aria-hidden="true"></div>
+              <div><span>Delivery</span><strong>INR</strong></div>
+            </div>
+          </div>
+          <div class="demo-monitor-body">
+            <div class="demo-readout">
+              <span id="demo-readout-label">Recipient amount</span>
+              <strong id="demo-readout-amount">₹12,50,000</strong>
+            </div>
+            <dl class="demo-facts">
+              <div><dt>Recipient</dt><dd>Meridian Commerce</dd></div>
+              <div><dt>Status</dt><dd id="demo-status">Draft</dd></div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="demo-footer">
+      <p id="demo-note">Simulation · No funds move</p>
+      <div class="demo-navigation">
+        <button class="button secondary" id="tour-back" type="button" hidden>Back</button>
+        <button class="button primary" id="tour-next" type="submit" form="demo-instruction"><span>Run preflight</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+      <p class="sr-only" id="demo-announcement" role="status"></p>
+    </footer>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

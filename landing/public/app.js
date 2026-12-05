@@ -1,4 +1,4 @@
-'use strict';
+import { setupSettlementTour } from './settlement-tour.js';
 
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -27,9 +27,6 @@
   let activeView = 'overview';
   let activeChart = 'inr';
   let selectedMonth = 3;
-  let tourStep = 0;
-  let tourAmount = 1250000;
-  let tourCurrency = 'USDT';
   let toastTimer;
 
   function toast(message) {
@@ -211,46 +208,12 @@
     toast('Sample report downloaded.');
   }
 
-  function renderTour() {
-    $$('.tour-steps li').forEach((item, i) => {
-      item.classList.toggle('active', i === tourStep);
-      item.classList.toggle('done', i < tourStep);
-      if (i === tourStep) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
-    });
-    $('#tour-back').disabled = tourStep === 0;
-    $('#tour-progress').textContent = `Step ${tourStep + 1} of 3`;
-    const formatted = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(tourAmount);
-    const nextLabels = ['Run Preflight', 'View Settlement', 'Explore Overview'];
-    $('#tour-next').innerHTML = nextLabels[tourStep] + icon('arrow');
-    if (tourStep === 0) {
-      $('#tour-content').innerHTML = `<div class="tour-body"><h3>Start with the destination.</h3><p>Set the exact amount your verified Indian beneficiary should receive.</p><label class="tour-amount">Recipient gets · INR<input id="tour-amount" type="number" min="1" max="1000000000" step="0.01" value="${tourAmount}" inputmode="decimal" required aria-label="Sample recipient amount in INR"></label><div class="sample-beneficiary"><span class="round-icon">MC</span><div><strong>Meridian Commerce</strong><p>Sample beneficiary · India</p></div>${icon('check')}</div><fieldset class="choice-field tour-currencies" id="tour-currency"><legend>Funding currency</legend><div class="choice-card-grid">${['USDT', 'USDC'].map(code => `<label class="choice-option"><input class="choice-radio" type="radio" name="tour-currency" value="${code}"${tourCurrency === code ? ' checked' : ''}><span class="choice-card"><img class="choice-currency-icon" src="/assets/currencies/${code.toLowerCase()}.svg" width="32" height="32" alt=""><span class="choice-card-copy"><strong>${code}</strong><small>${code === 'USDT' ? 'Tether USD' : 'USD Coin'}</small></span><svg class="icon choice-card-check" aria-hidden="true"><use href="#i-check"/></svg></span></label>`).join('')}</div></fieldset></div>`;
-    } else if (tourStep === 1) {
-      $('#tour-content').innerHTML = `<div class="tour-body"><h3>Clarity before money moves.</h3><p>Preflight checks the requirements for a ₹ ${formatted} settlement funded in ${tourCurrency}.</p><div class="preflight-list"><div class="preflight-item" style="--delay:0s">${icon('check')}Beneficiary verification<span>Ready</span></div><div class="preflight-item" style="--delay:.1s">${icon('check')}Payment purpose<span>Ready</span></div><div class="preflight-item" style="--delay:.2s">${icon('check')}Funding & route availability<span>Ready</span></div><div class="preflight-item" style="--delay:.3s">${icon('shield')}Settlement preflight<span>READY</span></div></div></div>`;
-    } else {
-      $('#tour-content').innerHTML = `<div class="tour-body"><h3>A clear record of the result.</h3><p>Follow delivery, provider references and reconciliation in the same settlement view.</p><div class="tour-result"><span class="round-icon">${icon('check')}</span><strong>₹ ${formatted}</strong><p>Example result · Delivered to Meridian Commerce</p><div class="tour-receipt"><span>Settlement <b>STL-10482</b></span><span>Record <b>Matched</b></span></div></div></div>`;
-    }
-  }
-  function startTour(step = 0) {
-    tourStep = step;
-    renderTour();
-    openDialog($('#tour-dialog'));
-  }
-  $('#tour-next').addEventListener('click', () => {
-    if (tourStep === 0) {
-      const input = $('#tour-amount');
-      if (!input.reportValidity()) return;
-      const amount = Number(input.value);
-      if (!Number.isFinite(amount) || amount < 1 || amount > 1000000000) return;
-      tourAmount = amount;
-      tourCurrency = $('input[name="tour-currency"]:checked').value;
-    }
-    if (tourStep < 2) {
-      tourStep += 1;
-      renderTour();
-      $('#tour-content').setAttribute('tabindex', '-1');
-      $('#tour-content').focus({ preventScroll: true });
-    } else {
-      closeDialog($('#tour-dialog'));
+  const startTour = setupSettlementTour({
+    dialog: $('#tour-dialog'),
+    open: openDialog,
+    close: closeDialog,
+    download,
+    openWorkspace() {
       clearTimeout(searchTimer);
       activeView = 'overview';
       $('#app-search').value = '';
@@ -258,9 +221,6 @@
       $('#product').scrollIntoView({ behavior: prefersReducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
       $('.app-nav[data-view="overview"]').focus({ preventScroll: true });
     }
-  });
-  $('#tour-back').addEventListener('click', () => {
-    if (tourStep > 0) { tourStep -= 1; renderTour(); }
   });
 
   const contactForm = $('#contact-form');
@@ -453,12 +413,17 @@
   });
   renderApp();
   updateScroll();
-  // Public resource pages link directly to the inquiry dialog.
-  function openLinkedInquiry() {
+  function openLinkedDialog() {
     if (window.location.hash === '#contact-dialog') {
       document.dispatchEvent(new CustomEvent('inrsettle:inquiry'));
     }
+    if (window.location.hash === '#settlement-demo') startTour();
   }
-  window.addEventListener('hashchange', openLinkedInquiry);
-  openLinkedInquiry();
+  $('#tour-dialog').addEventListener('close', () => {
+    if (window.location.hash === '#settlement-demo') {
+      history.replaceState(history.state, '', window.location.pathname + window.location.search);
+    }
+  });
+  window.addEventListener('hashchange', openLinkedDialog);
+  openLinkedDialog();
 })();

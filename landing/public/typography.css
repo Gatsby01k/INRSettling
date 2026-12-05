@@ -156,7 +156,6 @@ p { text-wrap: pretty; }
 .modal-heading > p:not(.eyebrow), .detail-description { font-size: 16px; line-height: 1.65; }
 .modal label, .modal legend { font-size: 14px; }
 .modal input, .modal textarea { font-size: 16px; }
-.modal .tour-amount input { font-size: 28px; }
 
 @media (min-width: 1101px) {
   .hero-visual { left: 20%; }
