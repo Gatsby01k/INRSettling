@@ -54,15 +54,21 @@ export function commercialBrief(input) {
     otc: 'Describe your desk entity, business client profile, existing controls, order sizes and operating model. A possible INRP2P introduction requires separate consent and operator approval.',
     distribution: 'Identify who owns the client relationship, what activity you can verify and how you would handle client consent and a referral handoff.',
   };
+  const timelineDetails = [
+    integration === 'evaluating' ? null : integrations[integration],
+    volume === 'evaluating' ? null : volumes[volume],
+    timeline === 'evaluating' ? null : timelines[timeline],
+  ].filter(Boolean);
+  const scope = timelineDetails.length ? timelineDetails.join(' · ') + '.' : 'Integration, volume and timing are still open.';
   return {
     status: highReview ? 'Enhanced eligibility review' : 'Commercial assessment', route,
-    summary: 'Planning and commercial review are available. Execution, pricing and route coverage require separate confirmation.',
+    summary: 'Use this checklist to prepare the workflow for review. Execution, pricing and route coverage require separate confirmation.',
     blocked: false,
     items: [
       ['Jurisdictions and purpose', `${jurisdiction} / ${market}. ${evidence}`],
       ['Evidence to prepare', requirements[industry]],
       ['Operating responsibilities', operating[audience]],
-      ['Integration and next step', `${integrations[integration]}, ${volumes[volume].toLowerCase()}, ${timelines[timeline].toLowerCase()}. ${asset ? 'Agree the lawful entities, funds flow and banking permissions before discussing any asset movement.' : 'Agree the regulated execution owner, exceptions, delivery evidence and reconciliation before any pilot.'}`],
+      ['Integration and next step', `${scope} ${asset ? 'Agree the lawful entities, funds flow and banking permissions before discussing any asset movement.' : 'Agree the regulated execution owner, exceptions, delivery evidence and reconciliation before any pilot.'}`],
     ],
   };
 }

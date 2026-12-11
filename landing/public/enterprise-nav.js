@@ -9,5 +9,7 @@ for (const nav of document.querySelectorAll('[data-enterprise-navigation]')) {
     close();
     opened.querySelector('summary').focus();
   });
-  document.addEventListener('pointerdown', event => { if (!nav.contains(event.target)) close(); });
+  const closeOutside = event => { if (!nav.contains(event.target)) close(); };
+  document.addEventListener('pointerdown', closeOutside);
+  document.addEventListener('focusin', closeOutside);
 }

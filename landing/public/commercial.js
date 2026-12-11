@@ -3,6 +3,8 @@ import { audiences, canDiscussIntroduction, commercialBrief } from './commercial
 const nodes = document.querySelectorAll('[data-intake-availability]');
 const form = document.querySelector('#commercial-brief');
 const submit = document.querySelector('#brief-submit');
+const share = document.querySelector('#brief-continue');
+const contact = document.querySelector('#brief-commercial');
 let available = false;
 let sending = false;
 let complete = false;
@@ -28,6 +30,11 @@ async function checkAvailability() {
     }
   }
   if (submit) submit.disabled = !available || sending || complete;
+  if (share) share.disabled = !available || complete;
+  if (form?.dataset.mode === 'intake' && available && !complete) {
+    contact.hidden = false;
+    contact.disabled = false;
+  }
 }
 if (nodes.length) void checkAvailability();
 
@@ -39,8 +46,11 @@ if (form) {
     const value = qs.get(key);
     if (value && [...fields[key].options].some(option => option.value === value)) fields[key].value = value;
   }
+  const preferenceFields = ['volume', 'integration', 'timeline'];
+  if (preferenceFields.some(key => fields[key].value !== 'evaluating')) {
+    document.querySelector('#brief-preferences').open = true;
+  }
   const mode = form.dataset.mode;
-  const contact = document.querySelector('#brief-commercial');
   const intro = document.querySelector('#brief-intro-label');
   const pane = document.querySelector('#brief-output');
   const title = document.querySelector('#brief-output-title');
@@ -48,7 +58,7 @@ if (form) {
   const list = document.querySelector('#brief-output-items');
   const actions = document.querySelector('#brief-output-actions');
   const status = document.querySelector('#brief-status');
-  const scope = [...form.querySelector('fieldset').querySelectorAll('input, select')];
+  const scope = [...document.querySelector('#brief-requirements').querySelectorAll('input, select')];
   let active;
   let pending;
 
@@ -97,7 +107,8 @@ if (form) {
   });
   updateIntro();
   document.querySelector('#build-brief').addEventListener('click', () => { if (ensureBrief()) pane.focus(); });
-  document.querySelector('#brief-continue')?.addEventListener('click', () => {
+  share?.addEventListener('click', () => {
+    if (!available || !active || active.blocked || complete) return;
     contact.hidden = false;
     contact.disabled = false;
     updateIntro();
@@ -141,6 +152,7 @@ if (form) {
       if (response.status === 202 && result.reference === pending.id) {
         complete = true;
         contact.disabled = true;
+        if (share) share.disabled = true;
         for (const key of ['name', 'email', 'company', 'role', 'stack', 'details']) fields[key].value = '';
         fields.consent.checked = false;
         fields.introduction.checked = false;

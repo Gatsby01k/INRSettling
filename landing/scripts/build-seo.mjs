@@ -55,11 +55,6 @@ function metadata(page) {
   <script type="application/ld+json">${schema}</script>`;
 }
 
-function navigation(current) {
-  return pages.filter(page => ['/products', '/industries', '/partners', '/developers', '/docs'].includes(page.path)).map(page =>
-    `<a href="${page.path}"${current === page.path ? ' aria-current="page"' : ''}>${page.label}</a>`).join('');
-}
-
 function socialNavigation() {
   const icons = {
     LinkedIn: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 10v7m4 0v-7m0 3a3 3 0 0 1 6 0v4"/><circle cx="7" cy="7" r=".8" fill="currentColor" stroke="none"/>',
@@ -89,12 +84,20 @@ const menuGroups = [
   ['/partners', 'Partners', 'Define how your payment business, desk or network could work with INRSettle.'],
 ];
 
-function enterpriseNavigation(current) {
-  const anchor = page => `<a href="${page.path}"${page.path === current ? ' aria-current="page"' : ''}>${page.label}</a>`;
-  return `<nav class="enterprise-navigation" aria-label="Main navigation" data-enterprise-navigation>${menuGroups.map(([root, label, description]) =>
-    `<details><summary>${label}</summary><div class="enterprise-menu"><div><strong>${label}</strong><p>${description}</p></div><ul><li><a href="${root}">All ${label.toLowerCase()}</a></li>${pages.filter(page => page.parent === root).map(page => `<li>${anchor(page)}</li>`).join('')}</ul></div></details>`
-  ).join('')}${anchor(pages.find(page => page.path === '/developers'))}</nav>`;
+function enterpriseNavigation(current, extraClass = '') {
+  const anchor = (path, label, className = '') => `<a href="${path}"${className ? ` class="${className}"` : ''}${path === current ? ' aria-current="page"' : ''}>${label}</a>`;
+  return `<nav class="site-primary-nav${extraClass ? ' ' + extraClass : ''}" aria-label="Main navigation" data-enterprise-navigation>${menuGroups.map(([root, label, description]) =>
+    `<details><summary${current === root || current.startsWith(root + '/') ? ' class="current-group"' : ''}>${label}</summary><div class="site-nav-panel"><div><strong>${label}</strong><p>${description}</p></div><ul><li>${anchor(root, 'All ' + label.toLowerCase())}</li>${pages.filter(page => page.parent === root).map(page => `<li>${anchor(page.path, page.label)}</li>`).join('')}${root === '/products' ? `<li>${anchor('/plan', 'Corridor planner')}</li>` : ''}</ul></div></details>`
+  ).join('')}${anchor('/developers', 'Developers')}${anchor('/plan', 'Planner', 'site-nav-planner')}</nav>`;
 }
+
+function siteHeader(page) {
+  const contact = page.path === '/request' ? ['/plan', 'Plan a corridor'] : ['/request', 'Contact sales'];
+  return `<header class="site-page-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" alt="INRSettle" width="934" height="152"></a>${enterpriseNavigation(page.path)}<a class="site-nav-cta" href="${contact[0]}">${contact[1]}</a></header>`;
+}
+
+const navigationAssets = `  <link rel="stylesheet" href="/site-navigation.css">
+  <script type="module" src="/enterprise-nav.js"></script>`;
 
 function enterpriseDocument(page) {
   const parent = pages.find(item => item.path === page.parent);
@@ -110,14 +113,14 @@ ${metadata(page)}
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
   <link rel="stylesheet" href="/commercial.css">
-  <script type="module" src="/enterprise-nav.js"></script>
+${navigationAssets}
 ${page.script ? '  <script type="module" src="/commercial.js"></script>\n' : ''}</head>
 <body class="enterprise${page.variant ? ' enterprise-' + page.variant : ''}">
   <a class="commercial-skip" href="#main">Skip to content</a>
-  <header class="enterprise-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" alt="INRSettle" width="934" height="152"></a>${enterpriseNavigation(page.path)}<a class="enterprise-button" href="${page.path === '/request' ? '/plan' : '/request'}">${page.path === '/request' ? 'Plan a corridor' : 'Contact sales'}</a></header>
+  ${siteHeader(page)}
   <main id="main" class="enterprise-main">
     <nav class="enterprise-crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<span aria-hidden="true">/</span><a href="${parent.path}">${parent.label}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span></nav>
-    <header class="enterprise-hero"><div><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p></div>${page.art ? `<img src="/assets/object-${page.art}.webp" alt="" width="400" height="400">` : ''}</header>
+    <header class="enterprise-hero"><div><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p>${page.action ? `<a class="enterprise-button enterprise-hero-action" href="${escape(page.action[0])}">${page.action[1]}<span aria-hidden="true">↗</span></a>` : ''}</div>${page.art ? `<img src="/assets/object-${page.art}.webp" alt="" width="400" height="400">` : ''}</header>
     ${page.form ? enterpriseForm(page.form) : page.body}
   </main>
   ${footer(page.path)}
@@ -148,10 +151,11 @@ ${metadata(page)}
   <link rel="stylesheet" href="/footer.css">
   <link rel="stylesheet" href="/material.css" media="screen">
   <link rel="stylesheet" href="/layouts.css" media="screen">
+${navigationAssets}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="resource-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a><nav aria-label="Main navigation">${navigation(page.path)}</nav><a class="resource-button" href="/request?entry=developers">Talk to our team <span aria-hidden="true">→</span></a></header>
+  ${siteHeader(page)}
   <main id="main" class="resource-main">
     <aside class="guide-nav"><p>Resource library</p><nav aria-label="Resource library">${pages.filter(item => !item.enterprise).map(item => `<a href="${item.path}"${page.path === item.path ? ' aria-current="page"' : ''}>${item.label}</a>`).join('')}</nav></aside><article class="guide-article">
     <nav class="breadcrumbs" aria-label="Breadcrumb">${breadcrumb}</nav>
@@ -170,9 +174,11 @@ const filename = path => resolve(root, '.' + (path === '/' ? '/index.html' : pat
 const mainFile = filename('/');
 const main = await readFile(mainFile, 'utf8');
 if (!main.includes('<!-- seo:start -->') || !main.includes('<!-- seo:end -->')) throw new Error('Home SEO markers are missing');
+if (!main.includes('<!-- nav:start -->') || !main.includes('<!-- nav:end -->')) throw new Error('Home navigation markers are missing');
 if (!main.includes('<!-- footer:start -->') || !main.includes('<!-- footer:end -->')) throw new Error('Home footer markers are missing');
 await writeFile(mainFile, main
   .replace(/  <!-- seo:start -->[\s\S]*?  <!-- seo:end -->/, `  <!-- seo:start -->\n${metadata(home)}\n  <!-- seo:end -->`)
+  .replace(/      <!-- nav:start -->[\s\S]*?      <!-- nav:end -->/, `      <!-- nav:start -->\n      ${enterpriseNavigation('/', 'desktop-nav')}\n      <!-- nav:end -->`)
   .replace(/  <!-- footer:start -->[\s\S]*?  <!-- footer:end -->/, `  <!-- footer:start -->\n  ${footer(home.path)}\n  <!-- footer:end -->`));
 for (const page of pages) {
   const file = filename(page.path);

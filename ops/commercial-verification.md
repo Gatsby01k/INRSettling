@@ -24,3 +24,11 @@ The release has been validated locally. A protected hosted preview still needs t
 ## Integration with current main
 
 11 December 2026 · The release was rebased over five upstream commits. The merged homepage retains the upstream design and settlement tour, with commercial navigation, corridor prefill and partner intake links connected to the new routes. Chrome verified the missing-invoice branch, simulated delivery and receipt download, the OTC and corridor handoffs, four database-backed submissions, and the founder update. Axe again found zero violations on the six tested surfaces. The Lighthouse figures above describe the 10 December build.
+
+## Site-wide quality pass
+
+11 December 2026 · Unified the public navigation and promoted tailored actions on 17 product, industry and partner pages. Reordered the planner on mobile so requirements, brief and contact follow the same visual and keyboard sequence. Verified all 34 routes in Chrome at 320, 768 and 1440 px. Across the 102 renders there were no axe violations, browser script errors, failed page resources or clipped navigation. The 78-test site suite passed. Chrome also verified the intake-closed state and four end-to-end submissions against the restricted test database role. The published site's readiness endpoint returned `available: false` during this review.
+
+### Planner controls in WebKit
+
+The planner and contact form share flat, 48 px controls with a single arrow on dropdowns. Volume and delivery preferences progressively disclose three optional choices without clearing prefilled values. WebKit and Chrome passed at 320, 393 and 1440 px. The browser checks covered required-field focus, default and prefilled preferences, brief generation and download, and the contact route. The site suite and the four database-backed commercial submissions also passed.
