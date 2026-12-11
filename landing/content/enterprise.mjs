@@ -10,7 +10,7 @@ export const products = [
     ['Corporate and batch payouts', 'Map the payee file, funding owner, maker-checker approvals and failed or returned payout handling. The INRSettle sandbox demonstrates batch preparation and beneficiary checks.'],
     ['Provider orchestration', 'Compare providers by allowed use case, contract, routing controls and evidence format. A signed provider scope is required before any orchestration goes live.'],
   ], review],
-  ['settlement', 'Cross-border settlement', 'Design the India corridor.', 'A corridor needs a commercial purpose, a regulated execution owner, an agreed funding method and evidence your finance team can retain.', [
+  ['settlement', 'Cross-border settlement', 'Plan your India settlement.', 'Scope payments into or out of India. Define the parties, funding and delivery requirements, then build a brief for commercial review.', [
     ['Inbound', 'Define the overseas payer, eligible Indian recipient, funding currency, commercial documents and the INR amount or invoice to reconcile.'],
     ['Outbound', 'Define the Indian payer, overseas beneficiary, permitted purpose, foreign currency and authorised dealer or provider responsible for the route.'],
     ['Exception ownership', 'Decide who handles missing documents, funding delays, partial credits and returns. Confirm terms and route availability before any transaction.'],
@@ -68,7 +68,7 @@ const productJourneys = {
     related: ['/partners/payments', 'Payment provider requirements'],
   },
   settlement: {
-    action: ['/plan', 'Build your India corridor'],
+    action: ['/plan', 'Build a corridor brief'],
     requirements: 'Payer and beneficiary entities, currency direction, invoice purpose and delivery evidence.',
     related: ['/intelligence/india-corridors', 'India corridor readiness guide'],
   },
@@ -94,6 +94,29 @@ const productJourneys = {
   },
 };
 
+const productScenes = {
+  platform: { tail: 'the India leg.', image: ['flow', 2151, 731] },
+  payments: { tail: 'payment leg.', image: ['city-clean', 2001, 786], steps: ['Merchant ownership', 'Payee and funding controls', 'Provider and evidence scope'] },
+  settlement: { tail: 'India settlement.', image: ['corridor-bridge', 1983, 793] },
+  'digital-assets': { tail: 'asset legs.', image: ['settlement-sculpture', 1536, 1024], steps: ['Entity and authorisation', 'Banking and asset control', 'Consented desk review'] },
+  liquidity: { tail: 'real capacity.', image: ['india-network', 1800, 720], dark: true, steps: ['Capital and operating windows', 'Ownership and scope', 'Evidence and exceptions'] },
+  treasury: { tail: 'with evidence.', image: ['corridor-prisms', 1100, 367], steps: ['Owners and obligations', 'References and exceptions', 'Fields and export cadence'] },
+  risk: { tail: 'requirements early.', image: ['flow', 2151, 731], steps: ['Operating scope', 'Purpose and beneficiary', 'Authorization and review'] },
+};
+
+const settlementRoutes = [
+  { direction: 'to-india', label: 'Into India', inrField: 'settlementCurrency', action: 'Plan an inbound corridor', stages: [
+    ['Overseas payer', 'Commercial purpose and funding currency'],
+    ['Execution review', 'Provider scope and supporting documents'],
+    ['Indian recipient', 'INR destination and reconciliation reference'],
+  ] },
+  { direction: 'from-india', label: 'Out of India', inrField: 'currency', action: 'Plan an outbound corridor', stages: [
+    ['Indian payer', 'INR funding and supporting documents'],
+    ['Execution review', 'Permitted purpose and provider scope'],
+    ['Overseas beneficiary', 'Destination currency and delivery evidence'],
+  ] },
+];
+
 const industryVisuals = {
   'software-services': { art: 'integration', flow: ['Service invoice', 'Bank credit', 'Ledger match'] },
   marketplace: { art: 'routing', flow: ['Customer order', 'Seller obligation', 'Payout evidence'] },
@@ -113,16 +136,16 @@ const partnerVisuals = {
 
 export const enterprisePages = [
   enterprise('/products', 'Products', 'Infrastructure for the India leg.', 'Define how an India-linked payment is funded, approved, delivered and reconciled. Explore what you can assess today and what requires a separate execution agreement.', {
-    eyebrow: 'Cross-border settlement infrastructure', art: 'routing', action: ['/plan', 'Build a corridor brief'],
-    body: directory('Explore the platform', products.map(([id, label, , , , status]) => [`/products/${id}`, label, status])),
+    eyebrow: 'Cross-border settlement infrastructure', stage: productScenes.platform, action: ['/plan', 'Build a corridor brief'],
+    body: `<div id="product-directory">${directory('Explore the platform', products.map(([id, label, , , , status]) => [`/products/${id}`, label, status]))}</div>`,
   }),
   ...products.map(([id, label, heading, intro, steps, status]) => {
     const journey = productJourneys[id];
     const [relatedPath, relatedLabel] = journey.related;
     return enterprise(`/products/${id}`, label, heading, intro, {
-      parent: '/products', eyebrow: label, action: journey.action, flow: steps.map(([title]) => title),
-      art: { payments: 'timing', settlement: 'routing', 'digital-assets': 'visibility', liquidity: 'timing', treasury: 'treasury', risk: 'reconciliation' }[id],
-      body: `<div class="enterprise-split"><div>${steps.map(([title, description]) => text(title, description)).join('')}</div>${artifact('Preparing for review', [['Availability', status], ['Bring to the discussion', journey.requirements], ['Related resource', `<a href="${relatedPath}">${relatedLabel}</a>`]])}</div>`,
+      parent: '/products', eyebrow: label, action: journey.action, stage: productScenes[id], operatingSteps: steps,
+      routes: id === 'settlement' ? settlementRoutes : null,
+      body: `<section class="product-operations" id="operating-model" aria-labelledby="operating-model-heading"><div class="product-operations-heading"><h2 id="operating-model-heading">Define the <span>operating model.</span></h2>${artifact('Preparing for review', [['Availability', status], ['Bring to the discussion', journey.requirements], ['Related resource', `<a href="${relatedPath}">${relatedLabel}</a>`]])}</div><div class="product-operations-steps">${steps.map(([title, description], index) => `<section class="enterprise-section" id="product-step-${index + 1}"><h3>${title}</h3><p>${description}</p></section>`).join('')}</div></section>`,
     });
   }),
   enterprise('/industries', 'Industries', 'Payments shaped by your business.', 'Find the questions that matter for your business model, including the parties responsible for onboarding, funding, delivery and financial evidence.', {

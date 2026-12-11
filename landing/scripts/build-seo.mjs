@@ -108,8 +108,43 @@ function heroVisual(page) {
 ${flow ? `        <figcaption>${flow}</figcaption>\n` : ''}      </figure>`;
 }
 
+function settlementExplorer(routes) {
+  return `<fieldset class="settlement-explorer" id="explore-routes">
+        <legend>Choose a settlement direction</legend>
+        <div class="settlement-directions">${routes.map(({ direction, label }, index) => `<label><input type="radio" name="settlement-direction" value="${direction}"${index === 0 ? ' checked' : ''}><span>${label}</span></label>`).join('')}</div>
+${routes.map(({ direction, label, inrField, action, stages }) => `        <div class="settlement-route" data-direction="${direction}">
+          <ol role="list" aria-label="${label} settlement requirements">${stages.map(([title, detail]) => `<li><strong>${title}</strong><span>${detail}</span></li>`).join('')}</ol>
+          <a class="product-text-link" href="/plan?direction=${direction}&amp;${inrField}=INR">${action}<span aria-hidden="true">→</span></a>
+        </div>`).join('\n')}
+      </fieldset>`;
+}
+
+function productMast(page, breadcrumb) {
+  const { tail, image: [name, width, height], dark, steps } = page.stage;
+  const heading = page.heading.endsWith(` ${tail}`)
+    ? `${escape(page.heading.slice(0, -tail.length).trimEnd())} <span>${escape(tail)}</span>`
+    : escape(page.heading);
+  const [actionPath, actionLabel] = page.action;
+  return `<header class="product-mast${dark ? ' product-mast--dark' : ''}">
+      <div class="product-scene product-scene--${name}" aria-hidden="true"><img src="/assets/${name}.webp" width="${width}" height="${height}" alt="" fetchpriority="high"></div>
+      <div class="product-mast-inner">
+        ${breadcrumb}
+        <div class="product-mast-copy">
+          <p class="enterprise-eyebrow">${page.eyebrow}</p>
+          <h1>${heading}</h1>
+          <p class="enterprise-intro">${page.intro}</p>
+          <div class="product-mast-actions"><a class="enterprise-button product-action" href="${escape(actionPath)}">${escape(actionLabel)}<span aria-hidden="true">→</span></a><a class="product-text-link" href="${page.routes ? '#explore-routes' : steps ? '#operating-model' : '#product-directory'}">${page.routes ? 'Explore both directions' : steps ? 'See the operating model' : 'Explore products'}<span aria-hidden="true">↓</span></a></div>
+        </div>
+      </div>
+    </header>
+    <div class="product-content">
+      ${page.routes ? settlementExplorer(page.routes) : steps ? `<nav class="product-rail" aria-label="Operating model topics"><ol role="list">${steps.map((detail, index) => `<li><a href="#product-step-${index + 1}"><strong>${escape(page.operatingSteps[index][0])}</strong><span>${escape(detail)}</span></a></li>`).join('')}</ol></nav>` : ''}${page.body}
+    </div>`;
+}
+
 function enterpriseDocument(page) {
   const parent = pages.find(item => item.path === page.parent);
+  const breadcrumb = `<nav class="enterprise-crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<span aria-hidden="true">/</span><a href="${parent.path}">${parent.label}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span></nav>`;
   const visual = heroVisual(page);
   return `<!doctype html>
 <html lang="en">
@@ -123,17 +158,17 @@ ${metadata(page)}
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
   <link rel="stylesheet" href="/commercial.css">
-${navigationAssets}
+${page.stage ? '  <link rel="stylesheet" href="/product.css">\n' : ''}${navigationAssets}
 ${page.script ? '  <script type="module" src="/commercial.js"></script>\n' : ''}</head>
-<body class="enterprise${page.variant ? ' enterprise-' + page.variant : ''}">
+<body class="enterprise${page.stage ? ' enterprise-product' : page.variant ? ' enterprise-' + page.variant : ''}">
   <a class="commercial-skip" href="#main">Skip to content</a>
   ${siteHeader(page)}
   <main id="main" class="enterprise-main">
-    <nav class="enterprise-crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<span aria-hidden="true">/</span><a href="${parent.path}">${parent.label}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span></nav>
+    ${page.stage ? productMast(page, breadcrumb) : `${breadcrumb}
     <header class="enterprise-hero${page.art || page.scene ? ' enterprise-hero--illustrated' : ''}">
       <div class="enterprise-hero-copy"><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p>${page.action ? `<a class="enterprise-button enterprise-hero-action" href="${escape(page.action[0])}">${page.action[1]}<span aria-hidden="true">→</span></a>` : ''}</div>
 ${visual ? `      ${visual}\n` : ''}    </header>
-    ${page.form ? enterpriseForm(page.form) : page.body}
+    ${page.form ? enterpriseForm(page.form) : page.body}`}
   </main>
   ${footer(page.path)}
 </body>
