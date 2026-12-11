@@ -70,6 +70,9 @@ const server = createServer(async (req, res) => {
     const bytes = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : bytes);
-  } catch { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Page not found</title><p>Page not found. <a href="/">Return to INRSettle</a></p></html>'); }
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(req.method === 'HEAD' ? undefined : await readFile(resolve(root, '404.html')).catch(() => 'Page not found'));
+  }
 });
 server.listen(Number(process.env.PORT || 8080), '127.0.0.1', () => console.log('INRSettle preview: http://127.0.0.1:' + server.address().port));

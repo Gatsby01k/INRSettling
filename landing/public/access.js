@@ -1,8 +1,11 @@
 /* Progressive enhancement only: the server owns access and form validation. */
+const strip = document.querySelector('canvas[data-fold]');
+// The strip is bare steel with a warm core. It heats outwards as the code is typed, and settles on the way in.
+const warm = level => strip?.dispatchEvent(new CustomEvent('inrsettle:heat', { detail: [level, .1] }));
+
 document.querySelectorAll('[data-access-form]').forEach(form => {
   const submit = form.querySelector('button[type="submit"]');
-  const submitLabel = submit?.querySelector('.access-submit-label');
-  const spinner = submit?.querySelector('.access-spinner');
+  const submitLabel = submit?.querySelector('[data-access-label]');
   const pending = form.querySelector('[data-access-pending]');
   const originalLabel = submitLabel?.textContent;
   const unavailable = form.getAttribute('aria-disabled') === 'true';
@@ -20,10 +23,8 @@ document.querySelectorAll('[data-access-form]').forEach(form => {
     form.removeAttribute('aria-busy');
     if (submit) {
       submit.disabled = unavailable;
-      submit.classList.remove('is-pending');
     }
     if (submitLabel) submitLabel.textContent = originalLabel;
-    if (spinner) spinner.hidden = true;
     if (pending) { pending.hidden = true; pending.textContent = ''; }
   }
 
@@ -34,12 +35,14 @@ document.querySelectorAll('[data-access-form]').forEach(form => {
     }
     form.dataset.busy = 'true';
     form.setAttribute('aria-busy', 'true');
-    if (submit) { submit.disabled = true; submit.classList.add('is-pending'); }
+    if (submit) submit.disabled = true;
+    warm(.9);
     if (submitLabel) submitLabel.textContent = form.dataset.pendingLabel || 'Opening workspace…';
-    if (spinner) spinner.hidden = false;
     if (pending) { pending.hidden = false; pending.textContent = 'Please wait while your access is checked.'; }
   });
 
+  const field = form.querySelector('.field input');
+  field?.addEventListener('input', () => warm(-.7 + Math.min(1, field.value.length / 12) * .75));
   window.addEventListener('pageshow', resetPending);
   resetPending();
 });

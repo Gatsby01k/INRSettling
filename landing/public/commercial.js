@@ -19,14 +19,13 @@ async function checkAvailability() {
     if (!available) {
       const email = document.createElement('a');
       email.href = 'mailto:info@inrsettle.com';
-      email.textContent = ' Email INRSettle';
-      node.append(email);
+      email.textContent = 'Email INRSettle';
       const retry = document.createElement('button');
-      retry.className = 'enterprise-quiet';
+      retry.className = 'text-link';
       retry.type = 'button';
       retry.textContent = 'Check again';
       retry.addEventListener('click', () => { retry.disabled = true; void checkAvailability(); });
-      node.append(' ', retry);
+      node.append(' ', email, ' ', retry);
     }
   }
   if (submit) submit.disabled = !available || sending || complete;
@@ -64,6 +63,7 @@ if (form) {
 
   const report = value => {
     status.textContent = value;
+    status.toggleAttribute('data-done', complete);
     status.hidden = false;
     status.focus();
   };

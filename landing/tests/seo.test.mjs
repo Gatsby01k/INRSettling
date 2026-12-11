@@ -150,6 +150,23 @@ test('resource links and their fragments resolve to real pages', async () => {
   }
 });
 
+test('every stylesheet, script, picture and typeface a page names is served', async () => {
+  const named = new Set([...documents.values()].flatMap(html => [
+    ...html.matchAll(/\b(?:href|src)="(\/[\w./-]+\.\w+)"/g),
+    ...html.matchAll(/https:\/\/www\.inrsettle\.com(\/assets\/[\w./-]+)/g),
+  ].map(([, path]) => path)));
+  assert.ok(named.size > 60);
+  // What a stylesheet or module names in turn joins the list while it is being read.
+  for (const path of named) {
+    const response = await fetch(base + path), text = await response.text();
+    assert.equal(response.status, 200, path);
+    if (!/\.(?:css|js)$/.test(path)) continue;
+    for (const [, style, module, lazy] of text.matchAll(/url\(["']?([./][^"')]+)["']?\)|\bfrom '(\.[^']+)'|\bimport\('(\.[^']+)'\)/g)) {
+      named.add(new URL(style ?? module ?? lazy, base + path).pathname);
+    }
+  }
+});
+
 test('known duplicate URLs redirect while missing pages retain a real 404', async () => {
   for (const [source, target] of [['/index.html', '/'], ['/docs/', '/docs'], ['/docs/index.html', '/docs'], ['/docs/integration/', '/docs/integration']]) {
     const response = await fetch(base + source + '?ref=test', { redirect: 'manual' });

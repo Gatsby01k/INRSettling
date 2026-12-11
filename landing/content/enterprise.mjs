@@ -1,5 +1,6 @@
 import { allCurrencies, audiences, directions, industries, integrations, timelines, useCases } from '../public/commercial-model.js';
 import { volumes } from '../public/settlement-planner.js';
+import { arrow } from './marks.mjs';
 
 export const review = 'Commercial review';
 export const controlled = 'Enhanced review';
@@ -54,12 +55,9 @@ const partner = [
   ['distribution', 'Distribution and technology', 'Introduce eligible businesses.', 'For trusted platform builders, industry operators and networks with real business relationships that would benefit from a defined India corridor.', 'Explain your customer base, permission to make referrals and the services you provide today. Use a dedicated, non-personal campaign link for attribution.', 'Agree client ownership, disclosures and qualification. Discuss compensation only after an eligible activity, written terms and verifiable activation.', 'Distribution brief'],
 ];
 
-const enterprise = (path, label, heading, intro, fields = {}) => ({ path, label, title: `${label} | INRSettle`, description: intro, heading, intro, enterprise: true, ...fields });
-const text = (title, paragraph) => `<section class="enterprise-section"><h2>${title}</h2><p>${paragraph}</p></section>`;
-const rowList = items => `<ul class="enterprise-register" role="list">${items.map(([url, title, line]) => `<li><a href="${url}"><strong>${title}</strong><span>${line}</span><span class="enterprise-register-arrow" aria-hidden="true">↗</span></a></li>`).join('')}</ul>`;
-const directory = (title, items) => `<section class="enterprise-directory"><h2>${title}</h2>${rowList(items)}</section>`;
-const cta = (path, label) => `<a class="enterprise-button" href="${path}">${label}<span aria-hidden="true">↗</span></a>`;
-const artifact = (eyebrow, items) => `<div class="enterprise-spec"><p class="enterprise-eyebrow">${eyebrow}</p><dl>${items.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
+const enterprise = (path, label, heading, intro, fields = {}) => ({ path, label, title: `${label} | INRSettle`, description: intro, heading, intro, ...fields });
+const text = (title, paragraph) => `<section><h2>${title}</h2><p>${paragraph}</p></section>`;
+const more = (path, label) => `<p><a class="text-link" href="${path}">${label} ${arrow}</a></p>`;
 
 const productJourneys = {
   payments: {
@@ -94,16 +92,6 @@ const productJourneys = {
   },
 };
 
-const productScenes = {
-  platform: { tail: 'the India leg.', image: ['flow', 2151, 731] },
-  payments: { tail: 'payment leg.', image: ['city-clean', 2001, 786], steps: ['Merchant ownership', 'Payee and funding controls', 'Provider and evidence scope'] },
-  settlement: { tail: 'India settlement.', image: ['corridor-bridge', 1983, 793] },
-  'digital-assets': { tail: 'asset legs.', image: ['settlement-sculpture', 1536, 1024], steps: ['Entity and authorisation', 'Banking and asset control', 'Consented desk review'] },
-  liquidity: { tail: 'real capacity.', image: ['india-network', 1800, 720], dark: true, steps: ['Capital and operating windows', 'Ownership and scope', 'Evidence and exceptions'] },
-  treasury: { tail: 'with evidence.', image: ['corridor-prisms', 1100, 367], steps: ['Owners and obligations', 'References and exceptions', 'Fields and export cadence'] },
-  risk: { tail: 'requirements early.', image: ['flow', 2151, 731], steps: ['Operating scope', 'Purpose and beneficiary', 'Authorization and review'] },
-};
-
 const settlementRoutes = [
   { direction: 'to-india', label: 'Into India', inrField: 'settlementCurrency', action: 'Plan an inbound corridor', stages: [
     ['Overseas payer', 'Commercial purpose and funding currency'],
@@ -117,74 +105,77 @@ const settlementRoutes = [
   ] },
 ];
 
-const industryVisuals = {
-  'software-services': { art: 'integration', flow: ['Service invoice', 'Bank credit', 'Ledger match'] },
-  marketplace: { art: 'routing', flow: ['Customer order', 'Seller obligation', 'Payout evidence'] },
-  commerce: { art: 'reconciliation', flow: ['Order', 'Refunds and fees', 'Net settlement'] },
-  'digital-assets': { art: 'treasury', flow: ['Fiat leg', 'Asset leg', 'Reporting record'] },
-  'regulated-trading': { art: 'visibility', flow: ['Corporate funds', 'Client funds', 'Control owner'] },
-  entertainment: { art: 'timing', flow: ['Business model', 'Game classification', 'Payment review'] },
-  logistics: { scene: { src: '/assets/logistics-port.webp', width: 1200, height: 800 }, flow: ['Freight invoice', 'Bank reference', 'Reconciliation'] },
+// Three stages of each business, engraved on the page's strip and listed under its heading.
+const industryFlows = {
+  'software-services': ['Service invoice', 'Bank credit', 'Ledger match'],
+  marketplace: ['Customer order', 'Seller obligation', 'Payout evidence'],
+  commerce: ['Order', 'Refunds and fees', 'Net settlement'],
+  'digital-assets': ['Fiat leg', 'Asset leg', 'Reporting record'],
+  'regulated-trading': ['Corporate funds', 'Client funds', 'Control owner'],
+  entertainment: ['Business model', 'Game classification', 'Payment review'],
+  logistics: ['Freight invoice', 'Bank reference', 'Reconciliation'],
 };
-
-const partnerVisuals = {
-  payments: { art: 'routing', flow: ['Merchant onboarding', 'Payment execution', 'Settlement evidence'] },
-  liquidity: { art: 'treasury', flow: ['Funding owner', 'Operating window', 'Capacity review'] },
-  otc: { art: 'visibility', flow: ['Desk scope', 'Eligibility review', 'Consented handoff'] },
-  distribution: { art: 'integration', flow: ['Business introduction', 'Qualification', 'Agreed scope'] },
+const partnerFlows = {
+  payments: ['Merchant onboarding', 'Payment execution', 'Settlement evidence'],
+  liquidity: ['Funding owner', 'Operating window', 'Capacity review'],
+  otc: ['Desk scope', 'Eligibility review', 'Consented handoff'],
+  distribution: ['Business introduction', 'Qualification', 'Agreed scope'],
 };
 
 export const enterprisePages = [
   enterprise('/products', 'Products', 'Infrastructure for the India leg.', 'Define how an India-linked payment is funded, approved, delivered and reconciled. Explore what you can assess today and what requires a separate execution agreement.', {
-    eyebrow: 'Cross-border settlement infrastructure', stage: productScenes.platform, action: ['/plan', 'Build a corridor brief'],
-    body: `<div id="product-directory">${directory('Explore the platform', products.map(([id, label, , , , status]) => [`/products/${id}`, label, status]))}</div>`,
+    action: ['/plan', 'Build a corridor brief'],
+    index: { title: 'Explore the platform', items: products.map(([id, label, , , , status]) => [`/products/${id}`, label, status]) },
   }),
   ...products.map(([id, label, heading, intro, steps, status]) => {
-    const journey = productJourneys[id];
-    const [relatedPath, relatedLabel] = journey.related;
+    const { action, requirements, related: [relatedPath, relatedLabel] } = productJourneys[id];
     return enterprise(`/products/${id}`, label, heading, intro, {
-      parent: '/products', eyebrow: label, action: journey.action, stage: productScenes[id], operatingSteps: steps,
-      routes: id === 'settlement' ? settlementRoutes : null,
-      body: `<section class="product-operations" id="operating-model" aria-labelledby="operating-model-heading"><div class="product-operations-heading"><h2 id="operating-model-heading">Define the <span>operating model.</span></h2>${artifact('Preparing for review', [['Availability', status], ['Bring to the discussion', journey.requirements], ['Related resource', `<a href="${relatedPath}">${relatedLabel}</a>`]])}</div><div class="product-operations-steps">${steps.map(([title, description], index) => `<section class="enterprise-section" id="product-step-${index + 1}"><h3>${title}</h3><p>${description}</p></section>`).join('')}</div></section>`,
+      parent: '/products', action, operatingSteps: steps, routes: id === 'settlement' ? settlementRoutes : null,
+      sheet: { title: 'Preparing for review', rows: [['Availability', status], ['Bring to the discussion', requirements], ['Related resource', `<a href="${relatedPath}">${relatedLabel}</a>`]] },
     });
   }),
   enterprise('/industries', 'Industries', 'Payments shaped by your business.', 'Find the questions that matter for your business model, including the parties responsible for onboarding, funding, delivery and financial evidence.', {
-    eyebrow: 'Merchant solutions', scene: { src: '/assets/corridor-bridge.webp', width: 1983, height: 793 }, action: ['/request?audience=merchant&entry=industries', 'Discuss your business'], body: directory('Find your industry', sector.map(([id, heading]) => [`/industries/${id}`, industries[id], heading])),
+    action: ['/request?audience=merchant&entry=industries', 'Discuss your business'],
+    index: { title: 'Find your industry', items: sector.map(([id, heading]) => [`/industries/${id}`, industries[id], heading]) },
   }),
   ...sector.map(([id, heading, intro, design, qualify, product, use]) => enterprise(`/industries/${id}`, industries[id], heading, intro, {
-    parent: '/industries', eyebrow: industries[id], variant: 'sector', ...industryVisuals[id],
+    parent: '/industries', flow: industryFlows[id],
     action: [`/request?audience=merchant&industry=${id}&use=${use}&entry=industries`, 'Discuss your workflow'],
-    body: `<div class="enterprise-split"><div>${text('Design the operating flow', design)}${text('What to bring to a review', qualify)}</div>${artifact('Availability', [['Start here', 'Commercial assessment'], ['Activation', 'Separate review and agreed provider scope'], ['Infrastructure', `<a href="/products/${product}">${products.find(item => item[0] === product)[1]}</a>`]])}</div>`,
+    body: text('Design the operating flow', design) + text('What to bring to a review', qualify),
+    sheet: { title: 'Availability', rows: [['Start here', 'Commercial assessment'], ['Activation', 'Separate review and agreed provider scope'], ['Infrastructure', `<a href="/products/${product}">${products.find(item => item[0] === product)[1]}</a>`]] },
   })),
   enterprise('/partners', 'Partners', 'Build with the businesses that move money.', 'A professional partnership starts with the clients, technology, capital or distribution you already have and the responsibility each business is able to assume.', {
-    eyebrow: 'Professional network', art: 'integration', body: directory('Find your partnership', partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading])) + text('How we evaluate a partnership', 'We review verifiable business activity, permissions and decision ownership. Any shared commercial upside depends on a signed agreement and activity both sides can reconcile.'),
+    night: true, index: { title: 'Find your partnership', items: partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading]) },
+    body: text('How we evaluate a partnership', 'We review verifiable business activity, permissions and decision ownership. Any shared commercial upside depends on a signed agreement and activity both sides can reconcile.'),
   }),
   ...partner.map(([id, label, heading, intro, evidence, operating, action]) => enterprise(`/partners/${id}`, label, heading, intro, {
-    parent: '/partners', eyebrow: label, variant: 'partner', ...partnerVisuals[id],
+    parent: '/partners', night: true, flow: partnerFlows[id],
     action: [`/request?audience=${id}&entry=partners${id === 'otc' ? '&use=otc-technology' : id === 'liquidity' ? '&use=treasury-liquidity' : ''}`, `Start a ${action.toLowerCase()}`],
-    body: `<div class="enterprise-split"><div>${text('What to bring', evidence)}${text('How we would work together', operating)}${id === 'otc' ? text('About INRP2P Exchange', 'INRP2P controls its own onboarding, counterparties, pricing, escrow and dispute operations. The commercial brief stays with INRSettle unless you opt in and a permitted handoff is confirmed. <a href="https://inrp2p.com/" rel="external noreferrer">View INRP2P’s public product information</a>.') : ''}</div>${artifact('Partnership review', [['Intake', 'Existing businesses and professional operators'], ['Timing', 'Agreed after qualification'], ['Commercial terms', 'Written agreement before activation']])}</div>`,
+    body: text('What to bring', evidence) + text('How we would work together', operating) + (id === 'otc' ? text('About INRP2P Exchange', 'INRP2P controls its own onboarding, counterparties, pricing, escrow and dispute operations. The commercial brief stays with INRSettle unless you opt in and a permitted handoff is confirmed. <a href="https://inrp2p.com/" rel="external noreferrer">View INRP2P’s public product information</a>.') : ''),
+    sheet: { title: 'Partnership review', rows: [['Intake', 'Existing businesses and professional operators'], ['Timing', 'Agreed after qualification'], ['Commercial terms', 'Written agreement before activation']] },
   })),
   enterprise('/intelligence', 'Intelligence', 'Prepare for the India leg.', 'Operating guides for teams planning an India-linked flow. Use the underlying rules and your regulated provider’s requirements to verify the details of a specific transaction.', {
-    eyebrow: 'Research and resources', art: 'visibility', body: directory('Operating guides', [
+    index: { title: 'Operating guides', items: [
       ['/intelligence/india-corridors', 'India corridor readiness', 'Entities, purpose and delivery evidence'],
       ['/intelligence/provider-due-diligence', 'Provider due diligence', 'Permissions, responsibilities and operating proof'],
       ['/docs/reconciliation', 'Reconciliation and receipts', 'A verifiable result in your own books'],
-    ]),
+    ] },
   }),
   enterprise('/intelligence/india-corridors', 'India corridor readiness', 'Five questions before you scope the route.', 'Use these questions to take a real payment requirement to an authorised execution partner.', {
-    parent: '/intelligence', eyebrow: 'Corridor guide', body: text('Identify entities and direction', 'Who invoices, who pays, who owns the destination account, and which leg crosses a border? Keep an inward collection and outward payment as separate cases.') + text('Describe the commercial purpose', 'Bring your underlying invoice or obligation to the provider review. Confirm documentary requirements, permitted purpose, transaction limits and the regulated entity responsible.') + text('Agree funding, delivery and verification', 'Ask who converts currency, where settlement occurs, how fees and FX are shown, and which bank or provider record proves delivery. Agree escalation for returns and reconciliation discrepancies.') + text('Primary reference', '<a href="https://rbi.org.in/Scripts/BS_ViewMasterDirections.aspx?Id=12896">Reserve Bank of India Payment Aggregator Directions</a>.') + cta('/plan', 'Build a corridor brief'),
+    parent: '/intelligence', words: ['Entities', 'Purpose', 'Delivery evidence'], body: text('Identify entities and direction', 'Who invoices, who pays, who owns the destination account, and which leg crosses a border? Keep an inward collection and outward payment as separate cases.') + text('Describe the commercial purpose', 'Bring your underlying invoice or obligation to the provider review. Confirm documentary requirements, permitted purpose, transaction limits and the regulated entity responsible.') + text('Agree funding, delivery and verification', 'Ask who converts currency, where settlement occurs, how fees and FX are shown, and which bank or provider record proves delivery. Agree escalation for returns and reconciliation discrepancies.') + text('Primary reference', '<a href="https://rbi.org.in/Scripts/BS_ViewMasterDirections.aspx?Id=12896">Reserve Bank of India Payment Aggregator Directions</a>.') + more('/plan', 'Build a corridor brief'),
   }),
   enterprise('/intelligence/provider-due-diligence', 'Provider due diligence', 'Verify the entity and its scope.', 'A provider’s brand, product description and legal entity can differ. Match authorisation, fees, onboarding controls and the proposed operating role before procurement.', {
-    parent: '/intelligence', eyebrow: 'Provider guide', body: text('Match the authorisation', 'Confirm the contracting entity, applicable authorisation and the exact activities it covers. Check the RBI lists for payment operators and confirm relevant banking arrangements in writing.') + text('Review the controls for each leg', 'Assign merchant and beneficiary diligence, sanctions screening, disputed payment handling, funding reconciliation and retention by party. VDA obligations apply independently where the activity is in scope.') + text('Measure delivery and exceptions', 'Ask for representative reconciliation files and test retries, missing references, partial delivery and returns. Require signed terms before treating an integration as available.') + text('Primary references', '<a href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=12043">RBI list of authorised payment operators</a> and <a href="https://fiuindia.gov.in/files/downloads/downloads.html">FIU-IND reporting entity guidance</a>.') + cta('/partners/payments', 'Explore payment partnerships'),
+    parent: '/intelligence', words: ['Permissions', 'Responsibilities', 'Operating proof'], body: text('Match the authorisation', 'Confirm the contracting entity, applicable authorisation and the exact activities it covers. Check the RBI lists for payment operators and confirm relevant banking arrangements in writing.') + text('Review the controls for each leg', 'Assign merchant and beneficiary diligence, sanctions screening, disputed payment handling, funding reconciliation and retention by party. VDA obligations apply independently where the activity is in scope.') + text('Measure delivery and exceptions', 'Ask for representative reconciliation files and test retries, missing references, partial delivery and returns. Require signed terms before treating an integration as available.') + text('Primary references', '<a href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=12043">RBI list of authorised payment operators</a> and <a href="https://fiuindia.gov.in/files/downloads/downloads.html">FIU-IND reporting entity guidance</a>.') + more('/partners/payments', 'Explore payment partnerships'),
   }),
   enterprise('/company', 'Company', 'Focused on cross-border settlement for India.', 'INRSettle helps institutional teams define India-linked payment and settlement requirements and evaluate the operating path with the relevant counterparties.', {
-    eyebrow: 'About INRSettle', art: 'treasury', body: text('Our working scope', 'We help teams discuss India corridors, payment and treasury requirements, reconciliation and partner fit. Our developer materials and settlement workspace show how an integration can be evaluated in a sandbox.') + text('How to engage', 'Bring a specific legal entity, corridor and business problem. Review the operating responsibilities together, then agree the evidence and commercial terms for the next step.') + rowList([['/security', 'Security and trust', 'Access, operating controls and data handling'], ['/privacy', 'Inquiry privacy', 'What the commercial workflow collects'], ['/request', 'Commercial contact', 'Tell us what your business needs']]),
+    night: true, words: ['Corridors', 'Treasury', 'Reconciliation', 'Partner fit'], body: text('Our working scope', 'We help teams discuss India corridors, payment and treasury requirements, reconciliation and partner fit. Our developer materials and settlement workspace show how an integration can be evaluated in a sandbox.') + text('How to engage', 'Bring a specific legal entity, corridor and business problem. Review the operating responsibilities together, then agree the evidence and commercial terms for the next step.'),
+    sheet: { title: 'Trust and contact', rows: [['Access, operating controls and data handling', '<a href="/security">Security and trust</a>'], ['What the commercial workflow collects', '<a href="/privacy">Inquiry privacy</a>'], ['Tell us what your business needs', '<a href="/request">Commercial contact</a>']] },
   }),
   enterprise('/status', 'Platform status', 'Check commercial intake availability.', 'This status check verifies whether the website can accept commercial briefs. Route coverage and financial execution require separate confirmation.', {
-    eyebrow: 'Availability', variant: 'sector', script: true, body: '<section class="enterprise-section"><h2>Commercial intake</h2><p data-intake-availability role="status">Checking commercial intake availability.</p><noscript><p>Enable JavaScript for the availability check.</p></noscript></section>' + text('Settlement sandbox', 'The partner runtime is a separately provisioned environment. See the integration documentation for the operating model and access discussion.') + cta('/developers', 'View developer resources'),
+    script: true, words: ['Commercial intake', 'Settlement sandbox'], body: '<section><h2>Commercial intake</h2><p data-intake-availability role="status">Checking commercial intake availability.</p><noscript><p>Enable JavaScript for the availability check.</p></noscript></section>' + text('Settlement sandbox', 'The partner runtime is a separately provisioned environment. See the integration documentation for the operating model and access discussion.') + more('/developers', 'View developer resources'),
   }),
-  enterprise('/plan', 'Corridor planner', 'Turn a payment requirement into a corridor brief.', 'Map the entity, direction, currencies and operating requirements. Take the resulting brief to your treasury, payments or provider team.', { eyebrow: 'Interactive corridor planner', variant: 'tool', form: 'planner', script: true, flow: ['Operating requirements', 'Corridor brief', 'Commercial review'] }),
-  enterprise('/request', 'Commercial contact', 'Bring us a real requirement.', 'Choose your participant type and describe the proposed India-linked activity. INRSettle uses your brief to assess fit, responsibilities and the next commercial step.', { eyebrow: 'Commercial intake', variant: 'tool', form: 'intake', script: true, flow: ['Business requirements', 'Contact details', 'Commercial review'] }),
+  enterprise('/plan', 'Corridor planner', 'Turn a payment requirement into a corridor brief.', 'Map the entity, direction, currencies and operating requirements. Take the resulting brief to your treasury, payments or provider team.', { form: 'planner', script: true, flow: ['Operating requirements', 'Corridor brief', 'Commercial review'] }),
+  enterprise('/request', 'Commercial contact', 'Bring us a real requirement.', 'Choose your participant type and describe the proposed India-linked activity. INRSettle uses your brief to assess fit, responsibilities and the next commercial step.', { form: 'intake', script: true, flow: ['Business requirements', 'Contact details', 'Commercial review'] }),
 ];
 
 function select(name, label, list, placeholder, selected = '') {
@@ -192,11 +183,11 @@ function select(name, label, list, placeholder, selected = '') {
     `<option value="${value}"${value === selected ? ' selected' : ''}>${text}</option>`
   ).join('');
   const prompt = placeholder ? `<option value="" disabled${selected ? '' : ' selected'}>${placeholder}</option>` : '';
-  return `<label for="brief-${name}">${label}<span class="brief-select"><select id="brief-${name}" name="${name}" required>${prompt}${options}</select></span></label>`;
+  return `<label class="field" for="brief-${name}">${label}<select id="brief-${name}" name="${name}" required>${prompt}${options}</select></label>`;
 }
-const field = (name, label, max, attr = '') => `<label for="brief-${name}">${label}<input id="brief-${name}" name="${name}" maxlength="${max}" ${attr}></label>`;
+const field = (name, label, max, attr = '') => `<label class="field" for="brief-${name}">${label}<input id="brief-${name}" name="${name}" maxlength="${max}" ${attr}></label>`;
 export function enterpriseForm(mode) {
-  return `<noscript><style>#commercial-brief{display:none}</style><p class="enterprise-callout">Enable JavaScript to build or submit a structured brief. For a general business inquiry, email <a href="mailto:info@inrsettle.com">info@inrsettle.com</a>.</p></noscript>
+  return `<noscript><style>#commercial-brief{display:none}</style><p class="callout">Enable JavaScript to build or submit a structured brief. For a general business inquiry, email <a href="mailto:info@inrsettle.com">info@inrsettle.com</a>.</p></noscript>
   <form class="brief-layout" id="commercial-brief" data-mode="${mode}" method="post" action="/api/opportunities">
     <div class="brief-inputs">
 ${mode === 'intake' ? '      <p class="intake-availability" data-intake-availability role="status">Checking commercial intake availability.</p>\n' : ''}      <fieldset class="brief-panel" id="brief-requirements" aria-labelledby="brief-requirements-title">
@@ -227,28 +218,30 @@ ${mode === 'intake' ? '      <p class="intake-availability" data-intake-availabi
             ${select('timeline', 'Target timing', timelines, '', 'evaluating')}
           </div>
         </details>
-        <div class="brief-actions"><button class="enterprise-button" type="button" id="build-brief">Build my corridor brief <span aria-hidden="true">↗</span></button></div>
+        <div class="brief-actions"><button class="button" type="button" id="build-brief">Build my corridor brief ${arrow}</button></div>
       </fieldset>
     </div>
-    <aside id="brief-output" class="brief-output" aria-labelledby="brief-output-title" tabindex="-1">
-      <p class="enterprise-eyebrow">Operating brief</p><h2 id="brief-output-title">What to prepare</h2>
+    <aside id="brief-output" class="sheet brief-output" aria-labelledby="brief-output-title" tabindex="-1">
+      <div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><p>Operating brief</p></div>
+      <h2 id="brief-output-title">What to prepare</h2>
       <p id="brief-output-summary">Enter your proposed workflow to see a tailored checklist and download it for your team.</p>
-      <dl id="brief-output-items" class="enterprise-output-list"></dl>
+      <dl id="brief-output-items" class="sheet-rows"></dl>
       <div id="brief-output-actions" hidden>
-        <div class="brief-actions"><button class="enterprise-quiet" type="button" id="brief-download">Download brief</button>${mode === 'planner' ? '<button class="enterprise-button" type="button" id="brief-continue" disabled>Share with INRSettle</button>' : ''}</div>
+        <div class="brief-actions"><button class="text-link" type="button" id="brief-download">Download brief</button>${mode === 'planner' ? '<button class="button" type="button" id="brief-continue" disabled>Share with INRSettle</button>' : ''}</div>
 ${mode === 'planner' ? '        <p class="intake-availability" data-intake-availability role="status">Checking commercial intake availability.</p>\n' : ''}      </div>
+      <span class="microprint" aria-hidden="true"></span>
     </aside>
     <div class="brief-contact">
     <fieldset class="brief-panel" id="brief-commercial" aria-labelledby="brief-contact-title" hidden disabled><h2 id="brief-contact-title">Commercial contact</h2><div class="brief-fields">
       ${field('name', 'Contact name', 100, 'required minlength="2" autocomplete="name"')}${field('email', 'Work email', 254, 'type="email" required autocomplete="email"')}
       ${field('company', 'Legal or trading name', 150, 'required minlength="2" autocomplete="organization"')}${field('role', 'Your job title', 100, 'required minlength="2" autocomplete="organization-title"')}
-      <label class="brief-wide" for="brief-stack">Existing systems or providers <span>(optional)</span><textarea id="brief-stack" name="stack" maxlength="350" rows="2"></textarea></label>
-      <label class="brief-wide" for="brief-details">What must the workflow do?<textarea id="brief-details" name="details" required minlength="10" maxlength="900" rows="4" aria-describedby="brief-sensitive"></textarea></label>
+      <label class="field brief-wide" for="brief-stack">Existing systems or providers <span>(optional)</span><textarea id="brief-stack" name="stack" maxlength="350" rows="2"></textarea></label>
+      <label class="field brief-wide" for="brief-details">What must the workflow do?<textarea id="brief-details" name="details" required minlength="10" maxlength="900" rows="4" aria-describedby="brief-sensitive"></textarea></label>
     </div><p id="brief-sensitive">Use business information only. Keep bank details, identity documents, customer data, wallet addresses and credentials out of the brief.</p>
     <div class="brief-trap" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-    <label class="commercial-check"><input name="consent" id="brief-consent" type="checkbox" required><span>I agree to the use of this information to assess and respond to my inquiry under the <a href="/privacy">inquiry privacy notice</a>.</span></label>
-    <label id="brief-intro-label" class="commercial-check" hidden><input name="introduction" type="checkbox" disabled><span>Consider me for a possible INRP2P introduction. Ask me to confirm the recipient and information before sharing. This is optional.</span></label>
-    <button class="enterprise-button" id="brief-submit" type="submit" disabled>Send business brief <span aria-hidden="true">↗</span></button>
+    <label class="check"><input name="consent" id="brief-consent" type="checkbox" required><span>I agree to the use of this information to assess and respond to my inquiry under the <a href="/privacy">inquiry privacy notice</a>.</span></label>
+    <label id="brief-intro-label" class="check" hidden><input name="introduction" type="checkbox" disabled><span>Consider me for a possible INRP2P introduction. Ask me to confirm the recipient and information before sharing. This is optional.</span></label>
+    <button class="button" id="brief-submit" type="submit" disabled>Send business brief ${arrow}</button>
     </fieldset>
     <p id="brief-status" role="status" tabindex="-1" hidden></p>
     </div>

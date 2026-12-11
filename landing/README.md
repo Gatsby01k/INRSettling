@@ -22,80 +22,134 @@ node landing/scripts/serve-site.mjs
 Then http://localhost:8080/. Serve it — opening the file from disk breaks the
 absolute `/assets/…` paths.
 
+## Design: one ribbon
+
+The S of the mark is a folded strip of metal, and the whole site is that one strip.
+
+- **Colour means progress.** Steel has not started, saffron is settling, teal has
+  settled. The same ramp marks reading progress, hover and focus.
+- **Its length never changes.** A fold says only how much the strip bends and twists
+  along its length, so going from one fold to another bends the metal and never stretches it.
+- **On the homepage** the S unfolds as the page scrolls, carries one sample settlement
+  through its four steps and folds back once the record is matched.
+- **Every inner page has its own fold.** The strip arrives still folded as the previous
+  page left it, then folds into the shape of the new one.
+- **At the workspace entry** the strip is wound up and cold, and warms as the access code
+  is typed. Inside, one strip stands for one settlement and is as warm as it is far along.
+- **On a settlement record** the same S is engraved in fine lines, banknote style. Its
+  pattern comes from the settlement's number.
+
+The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Where
+WebGL2 or scripts are missing, the stills in `public/assets/folds/` take its place and the
+homepage story becomes an ordinary page. With reduced motion each scene is a single still
+image. Scenes rest while they are offscreen or the tab is hidden, and a movement cut short
+that way goes on from where it stopped. The artwork does not follow the cursor, and there is
+no pause control: both are owner decisions.
+
+### Where a fold stands
+
+- **Beside text.** Every fold is composed for the right half of a page. `place()` in
+  `folds.js` slides it, or moves it further away, until its whole width is clear of the
+  text, and keeps its bends in the window.
+- **Under text.** On phones and tablets the fold has a stage of its own and leaves by the
+  sides of it, never through the top.
+- **On a narrow stage that also holds the text**, such as the closing scene on a phone or any
+  page on an upright tablet, the fold takes the larger room: beside the text or below it.
+- **In a directory** the stage itself stands beside the list and fades out towards it.
+- **Across the page**, as in the corridor guide and the workspace, the strip runs from edge to
+  edge while its lettering keeps to the text column. `frameStrip()` in `turn.js` flattens its
+  bends on wide monitors, so the strip never runs into the top of its canvas.
+- **In the homepage story** the strip moves past the texts. `showing()` in `script.js` works
+  out, for the window at hand, from when to when each text has the place to itself, and the
+  text shows only then.
+- **While the strip refolds** it may cross the text. A veil in the colour of the page keeps
+  the text readable until the strip has settled.
+
+### Without the scene
+
+- A window lower than 30rem gets the homepage story as an ordinary page.
+- The strip across the page has a second, wider still for windows from 100rem.
+- One line in the head adds `js` to the root element, so the first paint already has its
+  final layout. If `site.js` cannot be loaded the class goes away again and the page takes
+  its form without scripts: stills instead of scenes, and the menu open under the logo.
+- The workspace entry has no inline script, so its styles never rely on that class.
+
 ## Layout
 
 ```
 landing/
+  content/
+    pages.mjs, enterprise.mjs   page copy, metadata and social profiles
+    marks.mjs                   inline arrows and small marks
   public/
-    index.html          the page: semantic markup, inline icon sprite, dialogs
-    styles.css          tokens in :root, layout, motion
-    app.js              navigation, role tabs, settlement walkthrough, dialogs
-    market.js           business scenarios, corridor discovery and inquiry handoff
-    site-refinement.css  responsive landing and corridor console
-    settlement-planner.js  validated discovery selections and downloadable briefs
-    hero.css            connected settlement rail and responsive hero composition
-    hero-flow.js        saturated energy pulses, lens highlights and pointer depth
-    assets/             fonts, brand marks, three background renders, icons
+    index.html            the homepage: semantic markup, icon sprite, dialogs
+    system.css            tokens, type, buttons, fields, header and footer
+    home.css, pages.css   the homepage, and every generated page
+    access.css, control.css   the workspace entry, and the private operator queue
+    app.js, site.js       dialogs and inquiry on the homepage; shared navigation
+    market.js             corridor guide and inquiry handoff
+    settlement-planner.js validated discovery selections and downloadable briefs
+    settlement-tour.js    the guided sample settlement
+    commercial.js, commercial-model.js   planner and partner intake
+    ribbon/               the strip
+      fold.js             its shape: bend and twist along a constant length
+      folds.js            one fold per page, and how it is placed beside the text
+      script.js           the homepage timeline, as data
+      metal.js            the WebGL2 renderer
+      surface.js          the lettering cut into the metal
+      run.js, stage.js    the frame loop, canvas size and quality
+      opening.js          the homepage opening
+      figure.js, turn.js  inner pages, and the strip that turns over
+      engrave.js          the same strip as printed lines
+    app/                  the sample workspace
+    assets/               typefaces, marks, stills of the folds, currency artwork
   scripts/
-    set-app-url.mjs     repoints the Explore App link
-    serve-site.mjs      local website and inquiry endpoint preview
-  brand/                originals, kept out of the web root on purpose
-  DEPLOY.md             push, Vercel project, DNS, end-to-end checklist
+    build-seo.mjs         writes the pages, sitemap and robots.txt
+    page.mjs, shell.mjs   page templates; header and footer
+    serve-site.mjs        local website and inquiry endpoint preview
+    set-app-url.mjs       repoints the Explore App link
+    render-folds.mjs, render-share.mjs, render-icons.mjs   artwork, not part of the build
+  tests/                  node --test "landing/tests/*.test.mjs"
+  brand/                  originals, kept out of the web root on purpose
+  DEPLOY.md               push, Vercel project, DNS, end-to-end checklist
 ```
 
-## What changed relative to the v6 archive
+## Adding a page
 
-The v6 export supplies the original visual system and brand assets. Two asset
-optimizations were made on import, both reversible from `brand/`:
+1. Add its copy to `content/` and give it a fold in `public/ribbon/folds.js` under its
+   path, with slashes as hyphens. A test fails if the fold is missing, repeats another
+   page's or covers the text.
+2. Run `node landing/scripts/build-seo.mjs`.
+3. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.
 
-1. **Brand assets re-encoded at render resolution.** The four brand files are PNG
-   artwork inside an SVG viewport wrapper, and they shipped embedding the full
-   1254px original — the favicon alone was 859 KB. Wrappers, `viewBox` values and
-   filenames are untouched; only the embedded raster was resized to what the
-   largest on-screen use needs. `assets/` went from 2.8 MB to 1.0 MB, the favicon
-   from 859 KB to 19 KB.
-2. **Icon fallbacks added.** An SVG favicon alone leaves Safari and older Windows
-   without an icon, so `favicon.ico` and `icon-180.png` were generated from the
-   original artwork and linked in the head. `icon-512.png` is there for a future
-   web app manifest.
+`/assets/*` is cached for a year, so changed artwork needs a new file name.
 
 ## Typography
 
-The page loads `assets/regular.otf` and `assets/bold.otf` as the family `INRSans`.
-Those files are **Nimbus Sans** by (URW)++ — the Helvetica clone — under AGPL-3
-with the font exception. `assets/font-license.txt` must keep travelling with them.
+Headings are set in **Sora** and text in **Instrument Sans**, both variable, self-hosted and
+under the SIL Open Font License. Sources and licences are in `public/assets/fonts/`. The
+rupee sign exists only in the `latin-ext` file of Instrument Sans.
 
-The frozen product design system specifies Inter for UI type (`DESIGN_SYSTEM.md
-§ 3`). The site is on Nimbus Sans, which is a marketing divergence that was never
-written down. If a licensed brand face is ever bought, this is where it changes.
+The frozen product design system specifies Inter for UI type (`DESIGN_SYSTEM.md § 3`).
+The public site and its sample workspace diverge from it on purpose.
 
 ## Scope
 
 Real payments, banking providers, authentication, account creation and production
 APIs are outside this directory. The settlement walkthrough on the page is a local
 demonstration and initiates no financial transaction. Dashboard and corridor data
-are illustrative; the hero cards describe settlement capabilities. The inquiry
+are illustrative, and the opening follows one sample settlement. The inquiry
 endpoint is separate from the product API — see `DEPLOY.md`.
 
-
-## Brand-preserving landing enhancement
-
-The original typography, glass surfaces, navigation, scene and hero statement
-**Cross-border settlement infrastructure for India** are retained. Travelling light trails follow the original gold and mint ribbons; a Pause control, reduced-motion
-handling, hidden-tab and offscreen pause keep the effect optional. The five
-original capability cards use factual descriptions instead of invented scale
-figures. The positioning stays cross-border settlement infrastructure for India.
+## Business scenarios and planning
 
 Five business scenarios, an India ↔ World discovery guide, operating controls,
 integration steps and FAQ add concrete buyer detail. The guide generates a route
 brief for download or inquiry context; it never creates a quote or payment.
 Selected workflow context is delivered separately from the visitor's message.
-Inquiry topics and walkthrough currencies use visible radio cards; the landing
-has no remaining platform-native select menus. Native radio semantics preserve
-keyboard selection, form values and reset behaviour. The separate workspace
-already enhances its filters and form selects with branded choice controls.
-See [RESEARCH.md](RESEARCH.md) for primary market references and claim boundaries,
-and [brand/image-cleanup.md](brand/image-cleanup.md) for backdrop cleanup prompts.
+Native radio and select semantics preserve keyboard selection, form values and reset
+behaviour. See [RESEARCH.md](RESEARCH.md) for primary market references and claim
+boundaries.
 
 To preview the website including the inquiry endpoint, use Node 24+:
 
@@ -119,10 +173,4 @@ the in-memory guard covers only one warm function instance. Confirm delivery to
 the real recipient before announcing online inquiry submission. No credentials or
 production deployment access were supplied for this change.
 
-The hero emblem and scene are static: no pointer parallax or lens sweep. Canvas
-light trails travel at a constant distance along the ribbon curves, with tapered
-tails, bloom and a finer parallel strand. The frame loop stops when paused,
-offscreen or inactive. The planner uses custom selection grids, real currency
-artwork and separate currency labels. The flow diagram uses a vector INR mark,
-the existing USDT/USDC assets and a globe with transfer arrows. Currency artwork
-credits remain in `public/assets/currencies/LICENSE.txt`.
+Currency artwork credits are in `public/assets/currencies/LICENSE.txt`.

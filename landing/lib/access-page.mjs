@@ -3,10 +3,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character =>
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 
-const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5-5 5 5-5 5"/></svg>';
-const eye = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
-const lock = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>';
-
+const arrow = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5-5 5 5-5 5"/></svg>';
 function localAction(value) {
   const candidate = String(value ?? '/app/sign-in');
   return candidate.startsWith('/') && !candidate.startsWith('//')
@@ -32,55 +29,55 @@ export function renderAccessPage({
     : signin ? 'Use your work email to continue.' : 'Enter the access code shared by INRSettle.';
   const buttonLabel = unavailable ? 'Access unavailable' : signin ? 'Continue with email' : 'Open workspace';
   const pendingLabel = signin ? 'Continuing…' : 'Opening workspace…';
-  const noticeHtml = notice ? `<p class="access-notice${isError ? ' access-notice-error' : ''}" id="access-notice" role="${isError ? 'alert' : 'status'}">${escapeHtml(notice)}</p>` : '';
+  const noticeHtml = notice ? `<p class="access-notice${isError ? ' access-notice--error' : ''}" id="access-notice" role="${isError ? 'alert' : 'status'}">${escapeHtml(notice)}</p>` : '';
   const field = unavailable ? '' : signin
-    ? `<div class="access-field"><label for="access-email">Work email</label><div class="access-input-shell"><input id="access-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@company.com" value="${escapeHtml(email)}" required${isError ? ' aria-invalid="true"' : ''}${notice ? ' aria-describedby="access-notice"' : ''}></div></div>`
-    : `<div class="access-field"><label for="access-code">Access code</label><div class="access-input-shell access-secret-shell"><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="256" required aria-describedby="access-code-hint${notice ? ' access-notice' : ''}"${isError ? ' aria-invalid="true"' : ''}><button class="access-reveal" type="button" aria-label="Show access code" aria-controls="access-code" aria-pressed="false" data-access-reveal>${eye}<span>Show</span></button></div><p class="access-field-hint" id="access-code-hint">Use the code provided for your private walkthrough.</p></div>`;
+    ? `<label class="field" for="access-email">Work email<input id="access-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@company.com" value="${escapeHtml(email)}" required${isError ? ' aria-invalid="true"' : ''}${notice ? ' aria-describedby="access-notice"' : ''}></label>`
+    : `<div class="field"><label for="access-code">Access code</label><div class="access-secret"><input id="access-code" name="code" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="256" required aria-describedby="access-code-hint${notice ? ' access-notice' : ''}"${isError ? ' aria-invalid="true"' : ''}><button type="button" aria-label="Show access code" aria-controls="access-code" aria-pressed="false" data-access-reveal><span>Show</span></button></div><p id="access-code-hint">Use the code provided for your private walkthrough.</p></div>`;
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f1f7fb">
+  <meta name="theme-color" content="#06131f">
   <meta name="robots" content="noindex, nofollow, nosnippet">
   <title>${escapeHtml(signin ? 'Sign in' : unavailable ? 'Workspace access' : 'Private preview')} · INRSettle</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/brand-favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/assets/inrsettle-favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/assets/inrsettle-icon-180.png">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
-  <link rel="stylesheet" href="/typography.css?v=20261003">
-  <link rel="stylesheet" href="/access.css?v=20261126">
-  <script src="/access.js?v=20261008" defer></script>
-  <link rel="stylesheet" href="/material.css" media="screen">
-  <link rel="stylesheet" href="/layouts.css" media="screen">
+  <link rel="stylesheet" href="/system.css">
+  <link rel="stylesheet" href="/access.css">
+  <script type="module" src="/access.js"></script>
+  <script type="module" src="/ribbon/figure.js"></script>
 </head>
-<body class="access-page">
-  <a class="access-skip" href="#access-main">Skip to workspace access</a>
-  <header class="access-header">
-    <a class="access-brand" href="/" aria-label="INRSettle website"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a>
-    <a class="access-back" href="/">${arrow}<span>Back to website</span></a>
+<body class="access night">
+  <a class="skip-link" href="#access-main">Skip to workspace access</a>
+  <header class="access-header page">
+    <a class="site-logo" href="/" aria-label="INRSettle website"><img src="/assets/inrsettle-wordmark-light.svg" width="923" height="84" alt=""></a>
+    <a class="text-link" href="/">Back to website</a>
   </header>
-  <main class="access-main" id="access-main" tabindex="-1" aria-labelledby="access-heading">
-    <div class="access-layout">
-      <section class="access-panel" aria-labelledby="access-heading">
-        <p class="access-overline">${lock}<span>${signin ? 'Workspace access' : 'Private preview'}</span></p>
-        <h1 id="access-heading">${heading}</h1>
-        <p class="access-description">${description}</p>
+  <main id="access-main" tabindex="-1">
+    <section aria-labelledby="access-heading">
+      <div class="access-stage" aria-hidden="true"><canvas data-fold="access" data-first data-line="WORKSPACE · PRIVATE PREVIEW · SAMPLE DATA · "></canvas><img class="fold-still" src="/assets/folds/access.webp" width="960" height="900" alt=""></div>
+      <div class="access-panel page">
+        <h1 id="access-heading" data-clear>${heading}</h1>
+        <p class="lead" data-clear>${description}</p>
         ${noticeHtml}
-        <form class="access-form" method="POST" action="${escapeHtml(localAction(action))}" data-access-form data-pending-label="${pendingLabel}"${unavailable ? ' aria-disabled="true"' : ''}>
+        <form method="POST" action="${escapeHtml(localAction(action))}" data-access-form data-clear data-pending-label="${pendingLabel}"${unavailable ? ' aria-disabled="true"' : ''}>
           ${csrfToken ? `<input type="hidden" name="csrf" value="${escapeHtml(csrfToken)}">` : ''}
           ${view ? `<input type="hidden" name="view" value="${escapeHtml(view)}">` : ''}
           ${field}
-          <button class="access-submit" type="submit"${unavailable ? ' disabled' : ''}><span class="access-submit-label">${buttonLabel}</span><span class="access-spinner" aria-hidden="true" hidden></span>${arrow}</button>
+          <button class="button" type="submit"${unavailable ? ' disabled' : ''}><span data-access-label>${buttonLabel}</span>${arrow}</button>
           <p class="access-pending" role="status" aria-live="polite" data-access-pending hidden></p>
         </form>
-        <p class="access-help">${unavailable ? 'Let’s discuss your workspace.' : signin ? 'Need workspace access?' : 'Need an access code?'} <a href="/#contact-dialog">Contact our team ${arrow}</a></p>
-        ${signin ? '' : '<p class="access-preview-note">Sample data only. Payments are not connected.</p>'}
-      </section>
-      <aside class="access-scene" aria-hidden="true"><img class="access-artwork" src="/assets/settlement-sculpture.webp" width="1536" height="1024" alt=""></aside>
-    </div>
+        <p class="access-help">${unavailable ? 'Let’s discuss your workspace.' : signin ? 'Need workspace access?' : 'Need an access code?'} <a href="/#contact-dialog">Contact our team</a></p>
+        ${signin ? '' : '<p class="access-note">Private preview. Sample data only. Payments are not connected.</p>'}
+      </div>
+    </section>
   </main>
-  <footer class="access-footer"><p>© ${escapeHtml(copyrightYear)} INRSettle</p><nav aria-label="Workspace access footer"><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></footer>
+  <footer class="access-footer page"><p>© ${escapeHtml(copyrightYear)} INRSettle</p><nav aria-label="Workspace access footer"><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></footer>
 </body>
 </html>`;
 }

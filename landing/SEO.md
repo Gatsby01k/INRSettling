@@ -34,15 +34,16 @@ are not presented as business performance in Google snippets.
   `sameAs`; `twitterHandle` identifies the official account in sharing metadata.
 - Build: `node landing/scripts/build-seo.mjs` or `pnpm build:seo`. It regenerates
   the homepage SEO and footer blocks, resource HTML, sitemap and robots.txt deterministically.
-- Footer layout and social icons are shared by all public pages through the SEO
-  generator and `landing/public/footer.css`.
-- Public resource styles: `landing/public/resources.css`. The resource pages are
-  readable without JavaScript and link into the existing inquiry dialog.
-- Sharing artwork source: `landing/brand/seo-share.svg`. It reuses the brand marks
-  and renders to `landing/public/assets/seo-share-20261002.png` (1200 × 630).
-  To regenerate, run `node landing/scripts/render-share.mjs` with Sharp available,
-  or pass the path of an installed Sharp module as its first argument. Sharp is
-  an optional authoring dependency, never a production build dependency.
+- The header, footer and social icons of every public page come from
+  `landing/scripts/shell.mjs`; the page templates are in `landing/scripts/page.mjs`.
+- Styles: `landing/public/system.css` for what pages share and `pages.css` for the
+  generated ones. Those pages are readable without JavaScript and link into the
+  existing inquiry dialog.
+- Sharing artwork: `landing/scripts/render-share.mjs` composes
+  `landing/public/assets/share-one-ribbon.png` (1200 × 630) from the site's own
+  typefaces, mark and strip. `landing/scripts/render-icons.mjs` renders the fallback
+  icons and the logo named in the structured data. Both need the local preview or
+  Sharp, as their headers say; neither is a production build dependency.
 - When changing the sharing artwork, use a new filename and update `shareImage`:
   `/assets/*` has an immutable one-year cache.
 - Avoid fabricated ratings, prices, certifications, banking relationships and

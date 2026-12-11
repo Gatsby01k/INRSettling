@@ -6,6 +6,7 @@ const amountFormat = new Intl.NumberFormat('en-IN', {
 
 export function setupSettlementTour({ dialog, open, close, download, openWorkspace }) {
   const get = selector => dialog.querySelector(selector);
+  const body = get('.demo-body');
   const form = get('#demo-instruction');
   const amount = get('#tour-amount');
   const amountError = get('#demo-amount-error');
@@ -50,6 +51,11 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     get('#demo-status').textContent = status;
   }
 
+  // A step taller than the window scrolls, so the keyboard must be able to reach it.
+  function renderReach() {
+    body.tabIndex = body.scrollHeight > body.clientHeight ? 0 : -1;
+  }
+
   function renderControls() {
     back.hidden = step === 0;
     next.type = step === 0 ? 'submit' : 'button';
@@ -68,6 +74,7 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     get('#demo-invoice-toggle').hidden = !invoiceReady;
     renderStatus(invoiceReady ? 'ready' : 'blocked', invoiceReady ? 'Ready to simulate' : 'Invoice required');
     renderControls();
+    renderReach();
   }
 
   function renderResult() {
@@ -89,7 +96,8 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
   }
 
   function focusStep() {
-    get('.demo-body').scrollTop = 0;
+    body.scrollTop = 0;
+    renderReach();
     panels[step].querySelector('h3').focus({ preventScroll: true });
   }
 

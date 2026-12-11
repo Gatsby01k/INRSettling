@@ -16,11 +16,11 @@ import { setupSettlementTour } from './settlement-tour.js';
     { id: 'STL-10478', name: 'Horizon Payments', amount: '₹ 18,20,000', value: 1820000, corridor: 'USDT → INR', status: 'Settled', date: '11 Aug 2026' }
   ];
   const corridors = [
-    { flag: 'in', symbol: '●', name: 'INR → USDT', detail: 'India · Tether', volume: '$ 92.4M', time: '46s' },
-    { flag: 'usdc', symbol: '$', name: 'INR → USDC', detail: 'India · USD Coin', volume: '$ 68.2M', time: '42s' },
-    { flag: 'eur', symbol: '€', name: 'INR → EURC', detail: 'India · Euro Coin', volume: '$ 31.5M', time: '51s' },
-    { flag: 'ae', symbol: '', name: 'INR → AED', detail: 'India · United Arab Emirates', volume: '$ 35.8M', time: '49s' },
-    { flag: 'sg', symbol: '●', name: 'INR → SGD', detail: 'India · Singapore', volume: '$ 20.5M', time: '52s' }
+    { name: 'INR → USDT', asset: 'Tether', volume: '$ 92.4M', time: '46s' },
+    { name: 'INR → USDC', asset: 'USD Coin', volume: '$ 68.2M', time: '42s' },
+    { name: 'INR → EURC', asset: 'Euro Coin', volume: '$ 31.5M', time: '51s' },
+    { name: 'INR → AED', asset: 'United Arab Emirates', volume: '$ 35.8M', time: '49s' },
+    { name: 'INR → SGD', asset: 'Singapore', volume: '$ 20.5M', time: '52s' }
   ];
   const monthly = [22.4, 28.1, 32.6, 42.2, 35.8, 47.3, 40.0];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
@@ -57,9 +57,9 @@ import { setupSettlementTour } from './settlement-tour.js';
     if (!$('.modal-logo', dialog)) {
       const brand = document.createElement('img');
       brand.className = 'modal-logo';
-      brand.src = '/assets/brand-wordmark.svg';
-      brand.width = 934;
-      brand.height = 95;
+      brand.src = '/assets/inrsettle-wordmark.svg';
+      brand.width = 923;
+      brand.height = 84;
       brand.alt = 'INRSettle';
       dialog.insertBefore(brand, $('.modal-close', dialog).nextSibling);
     }
@@ -107,46 +107,46 @@ import { setupSettlementTour } from './settlement-tour.js';
 
   const details = {
     overview: {
-      icon: 'globe', eyebrow: 'One connected settlement layer', title: 'One settlement layer.<br><span class="teal-text">Connected operations.</span>',
+      title: 'One settlement layer. Connected operations.',
       description: 'Bring funding, settlement controls and operational visibility into a single workflow for your business.',
       items: ['Bring the amount, destination and business purpose into one instruction.', 'Review requirements and agreed terms before committing to execution.', 'Connect funding, routing and delivery to a clear reconciliation record.']
     },
     treasury: {
-      icon: 'bank', eyebrow: 'Treasury movement', title: 'Put liquidity <span class="teal-text">in motion.</span>',
+      title: 'Put liquidity in motion.',
       description: 'A coordinated view of the funds available across your settlement operations.',
       items: ['View liquidity by currency and settlement corridor.', 'Plan funding around upcoming settlement obligations.', 'Keep a consistent record of the movement between funding and delivery.']
     },
     timing: {
-      icon: 'clock', eyebrow: 'Liquidity timing', title: 'Ready when <span class="teal-text">you are.</span>',
+      title: 'Ready when you are.',
       description: 'Understand funding requirements before a settlement is initiated, so your operations can plan ahead.',
       items: ['Check available liquidity before committing to a settlement.', 'Surface funding gaps and pending requirements early.', 'Follow the timing of each stage in the settlement lifecycle.']
     },
     routing: {
-      icon: 'route', eyebrow: 'Settlement routing', title: 'A clearer route <span class="teal-text">to settlement.</span>',
+      title: 'A clearer route to settlement.',
       description: 'Connect your settlement requirements to a suitable route, with the destination, execution constraints and evidence kept in one workflow.',
       items: ['Keep beneficiary, purpose and destination requirements together.', 'Review route availability and settlement constraints.', 'Trace provider updates back to the original settlement.']
     },
     reconciliation: {
-      icon: 'file', eyebrow: 'Reconciliation', title: 'Every settlement.<br><span class="teal-text">Accounted for.</span>',
+      title: 'Every settlement. Accounted for.',
       description: 'Bring provider references, settlement evidence and status changes into one place.',
       items: ['Keep a clear link between settlement intent and delivery evidence.', 'Identify mismatches that require an operator’s attention.', 'Export a consistent record for operational review.']
     },
     visibility: {
-      icon: 'chart', eyebrow: 'Corridor visibility', title: 'See the whole <span class="teal-text">picture.</span>',
+      title: 'See the whole picture.',
       description: 'One operating view across your settlement corridors, balances and counterparties.',
       items: ['Review settlement volume and delivery timing by corridor.', 'Find outstanding settlements and operational exceptions.', 'Keep teams working from the same settlement information.']
     }
   };
   function showFeature(name) {
     const detail = details[name] || details.overview;
-    $('#detail-content').innerHTML = `<span class="round-icon detail-icon">${icon(detail.icon)}</span><p class="eyebrow">${detail.eyebrow}</p><h2 id="detail-title">${detail.title}</h2><p class="detail-description">${detail.description}</p><ul class="detail-list">${detail.items.map(item => `<li>${icon('check')}<span>${item}</span></li>`).join('')}</ul><button class="button primary" data-detail-tour>Explore the Product ${icon('arrow')}</button>`;
+    $('#detail-content').innerHTML = `<h2 id="detail-title">${detail.title}</h2><p class="detail-description">${detail.description}</p><ul class="detail-list">${detail.items.map(item => `<li>${item}</li>`).join('')}</ul><button class="button" data-detail-tour>Run a sample settlement ${icon('arrow')}</button>`;
     $('#detail-dialog').setAttribute('aria-labelledby', 'detail-title');
     openDialog($('#detail-dialog'));
   }
 
   const codeExample = `POST /v1/settlements\nAuthorization: Bearer YOUR_API_KEY\nIdempotency-Key: unique-request-id\nContent-Type: application/json\n\n{\n  "beneficiary_id": "ben_7Ld2ZxKp0Wq4",\n  "recipient_amount": {\n    "currency": "INR",\n    "minor_units": "125000000"\n  },\n  "funding_currency": "USDT",\n  "purpose_code": "SOFTWARE_SERVICES",\n  "quote_id": "qt_9Xm4Bv7NsLt2",\n  "external_reference": "INVOICE-2026-0142"\n}`;
   function showDevelopers() {
-    $('#detail-content').innerHTML = `<span class="round-icon detail-icon">${icon('code')}</span><p class="eyebrow">Built for your stack</p><h2 id="detail-title">One integration.<br><span class="teal-text">Connected operations.</span></h2><p class="detail-description">Express your settlement intent, check readiness and follow status changes through a consistent API workflow.</p><pre class="code-block"><code>${escapeHtml(codeExample)}</code></pre><p class="code-caption">Example INR settlement request. Credentials, valid quotes and endpoint availability are confirmed during technical onboarding.</p><div class="actions"><button class="button primary" data-copy-api>${icon('copy')}Copy Example</button><a class="button secondary" href="https://github.com/Gatsby01k/INRSettling/blob/main/reference/api/README.md" target="_blank" rel="noopener">API Reference</a><a class="text-button" href="/request?audience=payments&amp;entry=developers">Discuss integration</a></div>`;
+    $('#detail-content').innerHTML = `<h2 id="detail-title">One integration. Connected operations.</h2><p class="detail-description">Express your settlement intent, check readiness and follow status changes through a consistent API workflow.</p><pre class="code-block" tabindex="0" role="group" aria-label="Example settlement request"><code>${escapeHtml(codeExample)}</code></pre><p class="code-caption">Example INR settlement request. Credentials, valid quotes and endpoint availability are confirmed during technical onboarding.</p><div class="actions"><button class="button" data-copy-api>Copy example ${icon('copy')}</button><a class="text-link" href="https://github.com/Gatsby01k/INRSettling/blob/main/reference/api/README.md" target="_blank" rel="noopener">API Reference</a><a class="text-link" href="/request?audience=payments&amp;entry=developers">Discuss integration</a></div>`;
     $('#detail-dialog').setAttribute('aria-labelledby', 'detail-title');
     openDialog($('#detail-dialog'));
   }
@@ -159,22 +159,22 @@ import { setupSettlementTour } from './settlement-tour.js';
   }
   function renderOverview() {
     const multiplier = activeChart === 'inr' ? 1 : .67;
-    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', '₹ 69.85L')}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="corridor-panel"><div class="panel-heading"><h4>Corridors</h4></div>${corridors.map(c => `<div class="corridor-row"><strong>${c.name}</strong><span>${c.detail.replace('India · ', '')}</span></div>`).join('')}</div></div>`;
+    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', '₹ 69.85L')}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="corridor-panel"><div class="panel-heading"><h4>Corridors</h4></div>${corridors.map(c => `<div class="corridor-row"><strong>${c.name}</strong><span>${c.asset}</span></div>`).join('')}</div></div>`;
   }
   function renderSettlements() {
     const query = $('#app-search').value.trim().toLowerCase();
     const rows = settlements.filter(row => `${row.id} ${row.name} ${row.amount} ${row.corridor} ${row.status}`.toLowerCase().includes(query));
-    return `${appTitle('Settlements')}<div class="dashboard-kpis">${kpi('Completed', '4')}${kpi('In progress', '1')}${kpi('INR delivered', '₹ 45.85L')}${kpi('Currencies', '2')}</div><div class="app-table-wrap"><table class="app-table"><thead><tr><th>Settlement</th><th>Recipient</th><th>INR amount</th><th>Status</th></tr></thead><tbody>${rows.map(row => `<tr><td>${row.id}</td><td>${row.name}</td><td class="amount">${row.amount}</td><td><span class="status-pill ${row.status === 'In progress' ? 'pending' : ''}">${row.status}</span></td></tr>`).join('')}</tbody></table>${!rows.length ? '<p class="app-empty">No matching sample settlements.</p>' : ''}</div>`;
+    return `${appTitle('Settlements')}<div class="dashboard-kpis">${kpi('Completed', '4')}${kpi('In progress', '1')}${kpi('INR delivered', '₹ 45.85L')}${kpi('Currencies', '2')}</div><div class="app-table-wrap"><table class="app-table"><thead><tr><th>Settlement</th><th>Recipient</th><th>INR amount</th><th>Status</th></tr></thead><tbody>${rows.map(row => `<tr><td>${row.id}</td><td class="who">${row.name}</td><td class="amount">${row.amount}</td><td><span class="status-pill ${row.status === 'In progress' ? 'pending' : ''}">${row.status}</span></td></tr>`).join('')}</tbody></table>${!rows.length ? '<p class="app-empty">No matching sample settlements.</p>' : ''}</div>`;
   }
   function renderLiquidity() {
-    return `${appTitle('Liquidity Overview')}<div class="liquidity-grid"><div class="balance-card"><span class="round-icon orange-text">₹</span><span>INR · Available</span><strong>₹ 4.82 Cr</strong><div class="balance-line" style="--balance:78%"><i></i></div><small>78% available · 22% allocated</small></div><div class="balance-card"><span class="round-icon">₮</span><span>USDT · Available</span><strong>$ 842.5K</strong><div class="balance-line" style="--balance:86%"><i></i></div><small>86% available · 14% allocated</small></div><div class="balance-card"><span class="round-icon">$</span><span>USDC · Available</span><strong>$ 624.8K</strong><div class="balance-line" style="--balance:69%"><i></i></div><small>69% available · 31% allocated</small></div></div><p class="app-footnote">A consolidated view of sample currency balances and allocations.</p>`;
+    return `${appTitle('Liquidity Overview')}<div class="liquidity-grid"><div class="balance-card"><span>INR · Available</span><strong>₹ 4.82 Cr</strong><div class="balance-line" style="--balance:78%"><i></i></div><small>78% available · 22% allocated</small></div><div class="balance-card"><span>USDT · Available</span><strong>$ 842.5K</strong><div class="balance-line" style="--balance:86%"><i></i></div><small>86% available · 14% allocated</small></div><div class="balance-card"><span>USDC · Available</span><strong>$ 624.8K</strong><div class="balance-line" style="--balance:69%"><i></i></div><small>69% available · 31% allocated</small></div></div><p class="app-footnote">A consolidated view of sample currency balances and allocations.</p>`;
   }
   function renderCounterparties() {
     const names = [...new Set(settlements.map(row => row.name))];
-    return `${appTitle('Counterparties')}<div class="app-table-wrap"><table class="app-table"><thead><tr><th>Business</th><th>Market</th><th>Currency</th><th>Verification</th></tr></thead><tbody>${names.map(name => `<tr><td>${name}</td><td>India</td><td>INR</td><td><span class="status-pill">Verified</span></td></tr>`).join('')}</tbody></table></div><p class="app-footnote">Illustrative counterparties for the product preview.</p>`;
+    return `${appTitle('Counterparties')}<div class="app-table-wrap"><table class="app-table"><thead><tr><th>Business</th><th>Market</th><th>Currency</th><th>Verification</th></tr></thead><tbody>${names.map(name => `<tr><td class="who">${name}</td><td>India</td><td>INR</td><td><span class="status-pill">Verified</span></td></tr>`).join('')}</tbody></table></div><p class="app-footnote">Illustrative counterparties for the product preview.</p>`;
   }
   function renderCorridorView() {
-    return `${appTitle('Global Corridors')}<div class="app-table-wrap"><table class="app-table"><thead><tr><th>Corridor</th><th>Volume</th><th>Avg. time</th><th>Status</th></tr></thead><tbody>${corridors.map(c => `<tr><td><span class="currency-flag flag-${c.flag}" style="display:inline-flex;vertical-align:middle;margin-right:6px">${c.symbol}</span>${c.name}</td><td class="amount">${c.volume}</td><td>${c.time}</td><td><span class="status-pill">Example</span></td></tr>`).join('')}</tbody></table></div>`;
+    return `${appTitle('Global Corridors')}<div class="app-table-wrap"><table class="app-table"><thead><tr><th>Corridor</th><th>Volume</th><th>Avg. time</th><th>Status</th></tr></thead><tbody>${corridors.map(c => `<tr><td class="who">${c.name}</td><td class="amount">${c.volume}</td><td><span class="folded">Avg. time </span>${c.time}</td><td><span class="status-pill">Example</span></td></tr>`).join('')}</tbody></table></div>`;
   }
   function renderReports() {
     return `${appTitle('Reports & Reconciliation')}<div class="report-row">${icon('file')}<div><strong>Settlement register</strong><span>5 sample records · CSV</span></div><button data-report="settlements">Export ${icon('download')}</button></div><div class="report-row">${icon('chart')}<div><strong>Monthly settlement volume</strong><span>January – July · CSV</span></div><button data-report="volume">Export ${icon('download')}</button></div><div class="report-row">${icon('globe')}<div><strong>Corridor overview</strong><span>5 sample corridors · CSV</span></div><button data-report="corridors">Export ${icon('download')}</button></div><p class="app-footnote">Exports contain the illustrative data shown in this preview.</p>`;
@@ -311,37 +311,14 @@ import { setupSettlementTour } from './settlement-tour.js';
   });
   function showInquiryPrivacy() {
     if ($('#contact-dialog').open) closeDialog($('#contact-dialog'));
-    $('#detail-content').innerHTML = `<p class="eyebrow">Business inquiries</p><h2 id="detail-title">Start a conversation.<br><span class="teal-text">Keep it clear.</span></h2><p class="detail-description">Share business contact details and a short description of your settlement needs. Please don’t include bank details, identity documents, credentials or customer information.</p><ul class="detail-list"><li>${icon('check')}<span>Your inquiry is submitted through the website to the INRSettle team${deliveryChannel === 'telegram' ? ' through Telegram' : deliveryChannel === 'email' ? ' through our email delivery service' : ''}. Your work email is used for the reply.</span></li><li>${icon('check')}<span>Submission is confirmed only after the delivery service accepts your inquiry. If confirmation fails, your details stay in the form so you can retry.</span></li><li>${icon('check')}<span>Inquiries are handled as business correspondence. For questions, corrections or a deletion request, contact info@inrsettle.com.</span></li></ul><a class="contact-email-link" href="mailto:info@inrsettle.com">info@inrsettle.com ${icon('arrow')}</a><div class="actions"><button class="button secondary" data-detail-contact>Back to Inquiry</button></div>`;
+    $('#detail-content').innerHTML = `<h2 id="detail-title">Start a conversation. Keep it clear.</h2><p class="detail-description">Share business contact details and a short description of your settlement needs. Please don’t include bank details, identity documents, credentials or customer information.</p><ul class="detail-list"><li>Your inquiry is submitted through the website to the INRSettle team${deliveryChannel === 'telegram' ? ' through Telegram' : deliveryChannel === 'email' ? ' through our email delivery service' : ''}. Your work email is used for the reply.</li><li>Submission is confirmed only after the delivery service accepts your inquiry. If confirmation fails, your details stay in the form so you can retry.</li><li>Inquiries are handled as business correspondence. For questions, corrections or a deletion request, contact info@inrsettle.com.</li></ul><a class="contact-email-link" href="mailto:info@inrsettle.com">info@inrsettle.com ${icon('arrow')}</a><div class="actions"><button class="text-link" data-detail-contact>Back to inquiry</button></div>`;
     $('#detail-dialog').setAttribute('aria-labelledby', 'detail-title');
     openDialog($('#detail-dialog'));
   }
 
-  const menuToggle = $('.menu-toggle');
-  const mobileNav = $('#mobile-nav');
-  function closeMenu() {
-    mobileNav.hidden = true;
-    menuToggle.setAttribute('aria-expanded', 'false');
-    menuToggle.setAttribute('aria-label', 'Open navigation');
-    $('use', menuToggle).setAttribute('href', '#i-menu');
-  }
-  menuToggle.addEventListener('click', () => {
-    const opening = mobileNav.hidden;
-    mobileNav.hidden = !opening;
-    menuToggle.setAttribute('aria-expanded', String(opening));
-    menuToggle.setAttribute('aria-label', opening ? 'Close navigation' : 'Open navigation');
-    $('use', menuToggle).setAttribute('href', opening ? '#i-close' : '#i-menu');
-  });
-  window.matchMedia('(min-width: 1101px)').addEventListener('change', event => {
-    if (event.matches) closeMenu();
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !mobileNav.hidden) { closeMenu(); menuToggle.focus(); }
-  });
   document.addEventListener('click', event => {
     const target = event.target.closest('button, a');
-    if (!mobileNav.hidden && !event.target.closest('#topbar')) closeMenu();
     if (!target) return;
-    if (target.closest('.mobile-nav')) closeMenu();
     if (target.hasAttribute('data-close')) return closeDialog(target.closest('dialog'));
     if (target.hasAttribute('data-tour')) return startTour(target.dataset.tour === 'preflight' ? 1 : 0);
     if (target.hasAttribute('data-detail-tour')) { closeDialog($('#detail-dialog')); return startTour(); }
@@ -381,38 +358,7 @@ import { setupSettlementTour } from './settlement-tour.js';
     if (target.dataset.report) exportReport(target.dataset.report);
   });
 
-  // Ribbon visibility and reduced motion are handled by hero-flow.js.
-
-  let scrollPending = false;
-  let activeSection = null;
-  const sectionAnchors = $$('.desktop-nav a[href^="#"], .mobile-nav a[href^="#"], .site-footer-column a[href^="#"]');
-  const sectionElements = $$('main section:is(#solutions, #corridors, #product, #company)');
-  function updateScroll() {
-    $('#topbar').classList.toggle('is-scrolled', window.scrollY > 100);
-    let nextSection = null;
-    sectionElements.forEach(section => {
-      if (section.getBoundingClientRect().top <= window.innerHeight * .4) nextSection = section.id;
-    });
-    if (nextSection !== activeSection) {
-      activeSection = nextSection;
-      sectionAnchors.forEach(anchor => {
-        if (anchor.hash === `#${activeSection}`) anchor.setAttribute('aria-current', 'location');
-        else anchor.removeAttribute('aria-current');
-      });
-    }
-    scrollPending = false;
-  }
-  window.addEventListener('scroll', () => {
-    if (!scrollPending) { scrollPending = true; requestAnimationFrame(updateScroll); }
-  }, { passive: true });
-  updateScroll();
-  document.addEventListener('visibilitychange', () => {
-    const state = document.hidden ? 'paused' : 'running';
-    document.documentElement.classList.toggle('page-inactive', document.hidden);
-    $$('.flow-track span').forEach(element => element.style.animationPlayState = state);
-  });
   renderApp();
-  updateScroll();
   function openLinkedDialog() {
     if (window.location.hash === '#contact-dialog') {
       document.dispatchEvent(new CustomEvent('inrsettle:inquiry'));

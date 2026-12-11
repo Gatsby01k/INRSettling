@@ -38,28 +38,26 @@ function renderScenario(role) {
   if (!scenario) return;
   $('#scenario-title').textContent = scenario.title;
   $('#scenario-description').textContent = scenario.text;
-  $('#scenario-steps').innerHTML = scenario.steps.map(([title, text]) => `<li class="scenario-step"><h4>${title}</h4><p>${text}</p></li>`).join('');
+  $('#scenario-steps').innerHTML = scenario.steps.map(([title, text]) => `<li><h4>${title}</h4><p>${text}</p></li>`).join('');
   const intake = new URLSearchParams({ audience: scenario.audience, entry: 'industries' });
   if (scenario.use) intake.set('use', scenario.use);
   $('#scenario-contact').href = '/request?' + intake;
+  const panel = $('#role-panel');
+  panel.classList.remove('is-changing'); void panel.offsetWidth; panel.classList.add('is-changing');
   $('#scenario-status').textContent = `Showing ${scenario.label.toLowerCase()} workflow.`;
 }
 document.addEventListener('inrsettle:role-change', event => renderScenario(event.detail.role));
-renderScenario('psps');
 
 const planner = $('#corridor-planning');
-const routePulse = $('.route-connection > span');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const chosen = name => planner.querySelector(`[name="${name}"]:checked`).value;
 let currentPlan;
-let pulse;
 
 function renderPlan() {
-  const previousTitle = currentPlan?.title;
-  const direction = planner.querySelector('[name="route-direction"]:checked').value;
+  const direction = chosen('route-direction');
   planner.dataset.direction = direction;
   currentPlan = buildPlan({
     direction,
-    currency: $('#plan-currency').value,
+    currency: chosen('plan-currency'),
     purpose: $('#plan-purpose').value,
     volume: $('#plan-volume').value
   });
@@ -77,14 +75,7 @@ function renderPlan() {
   });
   $('#plan-announcement').textContent = `${currentPlan.directionLabel}. ${currentPlan.title}. ${currentPlan.purposeLabel}. ${currentPlan.volumeLabel}.`;
 
-  if (previousTitle && previousTitle !== currentPlan.title && !reducedMotion.matches) {
-    pulse?.cancel();
-    pulse = routePulse.animate(
-      [{ translate: '-110% 0', opacity: 0 }, { opacity: 1, offset: .22 },
-        { opacity: 1, offset: .72 }, { translate: '355% 0', opacity: 0 }],
-      { duration: 700, easing: 'ease-out' }
-    );
-  }
+  document.dispatchEvent(new CustomEvent('inrsettle:corridor-change', { detail: currentPlan }));
 }
 planner.addEventListener('change', renderPlan);
 $('#plan-download').addEventListener('click', () => {

@@ -3,44 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f0f7fc">
+  <meta name="theme-color" content="#f2f6fa">
   <meta name="robots" content="noindex, nofollow, nosnippet">
   <meta name="description" content="The INRSettle workspace. Create settlements, manage beneficiaries and batches, and follow each settlement through to finality. An interactive product demo.">
   <title>Overview · INRSettle</title>
-  <link rel="icon" href="/assets/brand-favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/svg+xml" href="/assets/inrsettle-favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/assets/inrsettle-icon-180.png">
   <link rel="preload" href="/assets/fonts/sora-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/typography.css?v=20261003">
+  <link rel="stylesheet" href="/system.css">
   <link rel="stylesheet" href="/app/workspace.css">
-  <link rel="stylesheet" href="/app/components.css">
-  <link rel="stylesheet" href="/app/experience.css">
   <link rel="stylesheet" href="/app/receipt.css">
-  <link rel="stylesheet" href="/material.css" media="screen">
-  <link rel="stylesheet" href="/layouts.css" media="screen">
   <script type="module" src="/app/workspace.js"></script>
 </head>
 <body class="workspace-page">
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
-      <a class="sidebar-brand" href="/" aria-label="INRSettle website"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a>
+      <a class="sidebar-brand" href="/" aria-label="INRSettle website"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><img class="sidebar-mark" src="/assets/inrsettle-symbol.svg" width="576" height="462" alt=""></a>
       <button class="icon-button sidebar-close" data-action="menu-close" aria-label="Close navigation"></button>
       <nav id="main-nav" aria-label="Main navigation"></nav>
-      <div class="sidebar-art" aria-hidden="true"></div>
-      <button class="help-card" data-action="support"><span data-icon="headphones"></span><span>Need help?<small>Talk to our team</small></span><span data-icon="chevron-right"></span></button>
+      <button class="help-card" data-action="support"><span data-icon="headphones"></span><span>Need help?<small>Talk to our team</small></span></button>
     </aside>
     <button class="sidebar-scrim" data-action="menu-close" aria-label="Close navigation" hidden></button>
     <div class="main-column">
-      <div class="header-art" aria-hidden="true"></div>
       <header class="topbar">
         <button class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><span data-icon="menu"></span></button>
         <button class="global-search" data-action="search" aria-label="Search settlements, beneficiaries and batches"><span data-icon="search"></span><span>Search settlements, beneficiaries, batches…</span><kbd>⌘ K</kbd></button>
-        <div class="topbar-account"><span class="preview-access-badge">Private preview</span><button class="notification-button icon-button" data-action="notifications" aria-label="Notifications, 3 unread"><span data-icon="bell"></span><i></i></button><span class="account-divider"></span><button class="account-button" data-action="account" aria-haspopup="dialog" aria-label="Sample profile menu for Rohit Mehta"><span class="avatar">RM</span><span class="account-copy"><strong>Rohit Mehta</strong><small>Acme Global Pvt Ltd</small></span><span data-icon="chevron-down"></span></button></div>
+        <div class="topbar-account"><span class="preview-access-badge">Private preview</span><button class="notification-button icon-button" data-action="notifications" aria-label="Notifications, 3 unread"><span data-icon="bell"></span><i></i></button><button class="account-button" data-action="account" aria-haspopup="dialog" aria-label="Sample profile menu for Rohit Mehta"><span class="avatar">RM</span><span class="account-copy"><strong>Rohit Mehta</strong><small>Acme Global Pvt Ltd</small></span><span data-icon="chevron-down"></span></button></div>
       </header>
-      <main id="workspace" tabindex="-1"><div class="initial-load">Opening your workspace…</div></main>
+      <main id="workspace" tabindex="-1"><p class="initial-load">Opening your workspace…</p></main>
+      <footer class="app-footer"><nav aria-label="Footer"><a href="/">Product</a><button data-action="support">Support</button><button data-action="system-status">Status</button></nav><p>Demo workspace. People. Payments. Progress.</p></footer>
     </div>
   </div>
-  <footer class="app-footer"><a href="/" aria-label="INRSettle website"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a><nav aria-label="Footer"><a href="/">Product</a><button data-action="support">Support</button><button data-action="system-status">Status</button><span class="demo-caption">Demo workspace</span></nav><p>People. Payments. Progress.</p></footer>
   <dialog class="dialog" id="app-dialog" aria-labelledby="dialog-title"><button class="icon-button dialog-close" data-action="dialog-close" aria-label="Close dialog"><span data-icon="x"></span></button><div id="dialog-content"></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">Please enable JavaScript to use the INRSettle workspace.</p></noscript>

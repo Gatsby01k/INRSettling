@@ -17,9 +17,5 @@ export function currencyIcon(code,modifier='') {
 }
 
 export function currencyPair({from,to}) {
-  return `<span class="route-pair" aria-label="${esc(from)} to ${esc(to)}"><span class="route-asset">${currencyIcon(from)}<span>${esc(from)}</span></span><svg viewBox="0 0 20 20" class="route-arrow" aria-hidden="true"><path d="M3 10h13m-4-4 4 4-4 4"/></svg><span class="route-asset">${currencyIcon(to)}<span>${esc(to)}</span></span></span>`;
-}
-
-export function rupeeMark() {
-  return '<svg class="rupee-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 7h17M8 12h17M10 7c11 0 11 11 0 11H8l12 10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return `<span class="route">${esc(from)}<svg viewBox="0 0 16 12" role="img" aria-label="to"><path d="M1 6h13m-4.5-4.5L14 6l-4.5 4.5"/></svg>${esc(to)}</span>`;
 }
