@@ -193,3 +193,18 @@ dd {
   * {
   scroll-behavior:auto}
 }
+
+:root { color:#10213b; background:linear-gradient(140deg,#f6f9fd,#eaf3fa 65%,#eff8f7); }
+header { background:#ffffffdb; box-shadow:0 5px 24px #203c5909; }
+.brand span { color:#0c7b84; }
+.intro { border-bottom:2px solid; border-image:linear-gradient(90deg,#e69b46,#71b3a4,#008a98) 1; padding-bottom:24px; margin-bottom:28px; }
+.intro h1 { color:#10213b; letter-spacing:-.055em; }
+section { background:linear-gradient(145deg,white,#f4f9fc); border-color:#cfdee7; border-radius:18px; box-shadow:inset 0 1px white,0 10px 28px -20px #24496566; }
+button:not(.secondary) { border:1px solid #294d62; border-radius:100px; background:linear-gradient(115deg,#19304b,#10213b 55%,#16505b); box-shadow:inset 0 1px #ffffff55,0 3px 9px #152f4e24; }
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible { outline:3px solid #087b89; outline-offset:2px; }
+@media(prefers-reduced-motion:no-preference) {
+  button { transition:transform .18s ease,box-shadow .18s ease; }
+  button:active:not(:disabled) { transform:scale(.98); }
+  #workspace:not([hidden]) { animation:workspace-in .24s ease-out; }
+  @keyframes workspace-in { from { opacity:.2; transform:translateY(6px); } }
+}

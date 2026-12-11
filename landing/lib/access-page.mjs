@@ -49,8 +49,10 @@ export function renderAccessPage({
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
   <link rel="stylesheet" href="/typography.css?v=20261003">
-  <link rel="stylesheet" href="/access.css?v=20261008">
+  <link rel="stylesheet" href="/access.css?v=20261126">
   <script src="/access.js?v=20261008" defer></script>
+  <link rel="stylesheet" href="/material.css" media="screen">
+  <link rel="stylesheet" href="/layouts.css" media="screen">
 </head>
 <body class="access-page">
   <a class="access-skip" href="#access-main">Skip to workspace access</a>
@@ -75,10 +77,7 @@ export function renderAccessPage({
         <p class="access-help">${unavailable ? 'Let’s discuss your workspace.' : signin ? 'Need workspace access?' : 'Need an access code?'} <a href="/#contact-dialog">Contact our team ${arrow}</a></p>
         ${signin ? '' : '<p class="access-preview-note">Sample data only. Payments are not connected.</p>'}
       </section>
-      <aside class="access-scene" aria-hidden="true">
-        <div class="access-art-frame"><div class="access-illustration"><img class="access-artwork" src="/assets/hero-plate.webp" width="1659" height="948" alt=""><img class="access-emblem" src="/assets/brand-symbol.svg" width="833" height="676" alt=""></div></div>
-        <div class="access-scene-copy"><p>India. Connected.</p><h2>A clearer path to<br>every settlement.</h2><div class="access-corridor"><span>INR</span><span class="access-corridor-line"></span>${arrow}<span>Global corridors</span></div></div>
-      </aside>
+      <aside class="access-scene" aria-hidden="true"><img class="access-artwork" src="/assets/settlement-sculpture.webp" width="1536" height="1024" alt=""></aside>
     </div>
   </main>
   <footer class="access-footer"><p>© ${escapeHtml(copyrightYear)} INRSettle</p><nav aria-label="Workspace access footer"><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></footer>

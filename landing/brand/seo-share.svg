@@ -1,22 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
-    <linearGradient id="base" x2="1" y2="1"><stop stop-color="#f3f7fc"/><stop offset="1" stop-color="#d5f0eb"/></linearGradient>
-    <linearGradient id="veil"><stop offset="0" stop-color="#f3f7fc"/><stop offset=".59" stop-color="#f3f7fc"/><stop offset="1" stop-color="#f3f7fc" stop-opacity="0"/></linearGradient>
+    <linearGradient id="accent"><stop stop-color="#cf6506"/><stop offset=".48" stop-color="#8a9341"/><stop offset="1" stop-color="#008e9a"/></linearGradient>
+    <linearGradient id="veil"><stop stop-color="#eff5fc"/><stop offset=".44" stop-color="#eff5fc"/><stop offset=".62" stop-color="#eff5fc" stop-opacity="0"/></linearGradient>
   </defs>
-  <rect width="1200" height="630" fill="url(#base)"/>
-  <rect width="960" height="630" fill="url(#veil)"/>
-  <image href="brand-symbol.svg" x="847" y="175" width="256" height="256"/>
-  <image href="brand-lockup.svg" x="58" y="50" width="330" height="54"/>
-  <g font-family="Helvetica, Arial, sans-serif">
-    <text x="60" y="167" fill="#536273" font-size="13" letter-spacing="3">GLOBAL SETTLEMENTS. A STRONGER INDIA.</text>
-    <g fill="#101d2d" font-size="54" font-weight="700" letter-spacing="-1.5">
-      <text x="58" y="250">Cross-border settlement</text>
-      <text x="58" y="316">infrastructure</text>
-      <text x="58" y="382" fill="#267d79">for India.</text>
-    </g>
-    <text x="60" y="443" fill="#536273" font-size="22">Liquidity · Routing · Reconciliation</text>
-    <rect x="60" y="479" width="295" height="38" rx="19" fill="#fff" fill-opacity=".8"/>
-    <text x="82" y="504" fill="#267d79" font-size="16">INR · Fiat · Stablecoin workflows</text>
-    <text x="60" y="579" fill="#101d2d" font-size="18">www.inrsettle.com</text>
+  <rect width="1200" height="630" fill="#edf5fc"/>
+  <image href="settlement-sculpture.webp" x="470" y="0" width="730" height="630" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="1200" height="630" fill="url(#veil)"/>
+  <image href="brand-wordmark.svg" x="54" y="49" width="246" height="25"/>
+  <g fill="#101f3b" font-family="Helvetica,Arial,sans-serif" font-size="73" font-weight="700" letter-spacing="-3">
+    <text x="52" y="245">Cross-border</text>
+    <text x="52" y="324">settlement.</text>
+    <text x="52" y="403" fill="url(#accent)">Built for India.</text>
   </g>
+  <text x="54" y="534" font-family="Helvetica,Arial,sans-serif" fill="#41556c" font-size="23">INR, fiat and stablecoin settlement</text>
 </svg>

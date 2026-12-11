@@ -1,5 +1,7 @@
 # Deploying the site
 
+For the enterprise site, structured commercial intake and founder queue, use the [commercial release runbook](../ops/commercial-release.md). The sections below describe the existing preview workspace and legacy delivery channel. The repository-root deployment supplies both sets of routes.
+
 One Vercel project, one domain, one repository. The site is `landing/public/`
 and the demo workspace is `landing/public/app/` inside it, so `/` and `/app/` come
 from the same deployment.
@@ -113,7 +115,7 @@ The demo workspace ships inside the site at `landing/public/app/` — static
 files and hash routing, sharing `/assets/` with the site. Financial interactions
 use sample data; the only server calls from the workspace close preview access.
 It needs no subdomain, no second Vercel project and no rewrite rules. Workspace
-and Explore App point at `/app`; Contact and Talk to Our Team open an inquiry.
+and Explore App point at `/app`; primary sales actions now reach the structured commercial intake.
 
 `landing/scripts/set-app-url.mjs` stays for the day the real product frontend gets
 its own deployment: it moves the Explore App link to an absolute URL and back,
@@ -169,7 +171,7 @@ online submission publicly.
 - [ ] `www.inrsettle.com` serves over HTTPS; `inrsettle.com` redirects to `www`, preserving path and query
 - [ ] Favicon in the tab; local Sora and Instrument Sans load
 - [ ] All three background renders appear: hero plate, city, flow
-- [ ] Contact / Talk to Our Team open the inquiry dialog; Workspace / Explore App opens `/app`
+- [ ] Primary sales actions open `/request`, and Workspace opens `/app`. Legacy contact links preserve the original path or redirect to the new intake.
 - [ ] LinkedIn, X and Telegram footer links point to the official profiles on every public page
 - [ ] The workspace's brand link in the sidebar returns to the site
 - [ ] With `APP_ACCESS_CODE` set, `/app` asks for it and `/app/workspace.js` is not served without it

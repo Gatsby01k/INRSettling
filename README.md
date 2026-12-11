@@ -1,5 +1,7 @@
 # INRSettle — vNext
 
+**Enterprise and commercial release.** The repository-root site includes the public planner, commercial intake and founder opportunity queue. See the [commercial architecture](docs/COMMERCIAL_ARCHITECTURE.md), [asset audit](docs/ASSET_AUDIT_2026.md), [India market evidence](docs/INDIA_MARKET_2027.md) and [release runbook](ops/commercial-release.md).
+
 **Cross-border settlement infrastructure for India.**
 
 INR ↔ STABLECOINS • GLOBAL SETTLEMENTS

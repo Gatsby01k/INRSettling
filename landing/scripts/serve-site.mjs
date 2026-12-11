@@ -4,16 +4,20 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import contact from '../../api/contact.js';
+import intake from '../../api/opportunities.js';
+import control from '../../api/commercial.js';
 import middleware from '../../middleware.js';
 import { Readable } from 'node:stream';
 import { legacyRedirects } from '../content/pages.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../public');
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.otf': 'font/otf', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain', '.md': 'text/plain; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.otf': 'font/otf', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain', '.md': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const server = createServer(async (req, res) => {
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400).end(); return; }
   if (path.startsWith('/api/')) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (path === '/api/contact') return contact(req, res);
+  if (path === '/api/opportunities') return intake(req, res);
+  if (['/api/commercial', '/control', '/control/callback'].includes(path)) return control(req, res);
   if (path === '/app' || path.startsWith('/app/')) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow, nosnippet');
     const hasBody = !['GET', 'HEAD'].includes(req.method);

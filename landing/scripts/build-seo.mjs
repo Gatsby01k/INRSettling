@@ -1,7 +1,9 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brand, origin, home, pages, shareImage, socialProfiles, twitterHandle } from '../content/pages.mjs';
+
+import { enterpriseForm } from '../content/enterprise.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../public');
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -54,7 +56,7 @@ function metadata(page) {
 }
 
 function navigation(current) {
-  return pages.filter(page => !page.parent && page.path !== '/privacy').map(page =>
+  return pages.filter(page => ['/products', '/industries', '/partners', '/developers', '/docs'].includes(page.path)).map(page =>
     `<a href="${page.path}"${current === page.path ? ' aria-current="page"' : ''}>${page.label}</a>`).join('');
 }
 
@@ -69,20 +71,68 @@ function socialNavigation() {
 }
 
 function footer(current) {
-  const section = hash => current === '/' ? hash : '/' + hash;
   const link = (label, href) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<footer class="site-footer">
     <div class="site-footer-grid">
-      <div class="site-footer-brand"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" width="934" height="152" alt=""></a><p>People. Payments. Progress.</p></div>
-      <nav class="site-footer-column site-footer-platform" aria-label="Footer platform"><h2>Platform</h2>${link('Product', section('#product'))}${link('Solutions', section('#solutions'))}${link('Corridors', section('#corridors'))}${link('Workspace', '/app')}</nav>
-      <nav class="site-footer-column site-footer-resources" aria-label="Footer resources"><h2>Resources</h2>${link('Developers', '/developers')}${link('Documentation', '/docs')}${link('Security', '/security')}</nav>
-      <div class="site-footer-connect"><h2>Connect</h2><a class="site-footer-email" href="mailto:info@inrsettle.com">info@inrsettle.com</a>${socialNavigation()}</div>
+      <div class="site-footer-brand"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" width="934" height="152" alt=""></a><p>Cross-border settlement infrastructure for India.</p></div>
+      <nav class="site-footer-column site-footer-platform" aria-label="Footer platform"><h2>Platform</h2>${link('Products', '/products')}${link('Industries', '/industries')}${link('Partnerships', '/partners')}${link('Corridor planner', '/plan')}</nav>
+      <nav class="site-footer-column site-footer-resources" aria-label="Footer resources"><h2>Resources</h2>${link('Developers', '/developers')}${link('Documentation', '/docs')}${link('Intelligence', '/intelligence')}${link('Security', '/security')}${link('Platform status', '/status')}</nav>
+      <div class="site-footer-connect"><h2>Connect</h2>${link('Company', '/company')}${link('Commercial contact', '/request')}<a class="site-footer-email" href="mailto:info@inrsettle.com">info@inrsettle.com</a>${socialNavigation()}</div>
     </div>
     <div class="site-footer-bottom"><p>© ${new Date().getUTCFullYear()} INRSettle</p>${link('Inquiry privacy', '/privacy')}</div>
   </footer>`;
 }
 
+const menuGroups = [
+  ['/products', 'Products', 'Explore the infrastructure and operating controls for an India-linked payment.'],
+  ['/industries', 'Industries', 'Review the payment and reconciliation requirements specific to your business.'],
+  ['/partners', 'Partners', 'Define how your payment business, desk or network could work with INRSettle.'],
+];
+
+function enterpriseNavigation(current) {
+  const anchor = page => `<a href="${page.path}"${page.path === current ? ' aria-current="page"' : ''}>${page.label}</a>`;
+  return `<nav class="enterprise-navigation" aria-label="Main navigation" data-enterprise-navigation>${menuGroups.map(([root, label, description]) =>
+    `<details><summary>${label}</summary><div class="enterprise-menu"><div><strong>${label}</strong><p>${description}</p></div><ul><li><a href="${root}">All ${label.toLowerCase()}</a></li>${pages.filter(page => page.parent === root).map(page => `<li>${anchor(page)}</li>`).join('')}</ul></div></details>`
+  ).join('')}${anchor(pages.find(page => page.path === '/developers'))}</nav>`;
+}
+
+function enterpriseDocument(page) {
+  const parent = pages.find(item => item.path === page.parent);
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f6f2">
+${metadata(page)}
+  <link rel="icon" type="image/svg+xml" href="/assets/brand-favicon.svg">
+  <link rel="stylesheet" href="/footer.css">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
+  <link rel="stylesheet" href="/commercial.css">
+  <script type="module" src="/enterprise-nav.js"></script>
+${page.script ? '  <script type="module" src="/commercial.js"></script>\n' : ''}</head>
+<body class="enterprise${page.variant ? ' enterprise-' + page.variant : ''}">
+  <a class="commercial-skip" href="#main">Skip to content</a>
+  <header class="enterprise-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" alt="INRSettle" width="934" height="152"></a>${enterpriseNavigation(page.path)}<a class="enterprise-button" href="${page.path === '/request' ? '/plan' : '/request'}">${page.path === '/request' ? 'Plan a corridor' : 'Contact sales'}</a></header>
+  <main id="main" class="enterprise-main">
+    <nav class="enterprise-crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<span aria-hidden="true">/</span><a href="${parent.path}">${parent.label}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span></nav>
+    <header class="enterprise-hero"><div><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p></div>${page.art ? `<img src="/assets/object-${page.art}.webp" alt="" width="400" height="400">` : ''}</header>
+    ${page.form ? enterpriseForm(page.form) : page.body}
+  </main>
+  ${footer(page.path)}
+</body>
+</html>
+`;
+}
+
 function document(page) {
+  if (page.enterprise) return enterpriseDocument(page);
+
+  const illustrations = {
+    '/developers': 'integration', '/docs': 'visibility', '/docs/integration': 'routing',
+    '/docs/reconciliation': 'reconciliation', '/security': 'treasury', '/privacy': 'reconciliation'
+  };
   const breadcrumb = `<a href="/">Home</a>${page.parent ? `<span aria-hidden="true">/</span><a href="${page.parent}">Documentation</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span>`;
   return `<!doctype html>
 <html lang="en">
@@ -96,15 +146,19 @@ ${metadata(page)}
   <link rel="apple-touch-icon" href="/assets/icon-180.png">
   <link rel="stylesheet" href="/resources.css">
   <link rel="stylesheet" href="/footer.css">
+  <link rel="stylesheet" href="/material.css" media="screen">
+  <link rel="stylesheet" href="/layouts.css" media="screen">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="resource-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a><nav aria-label="Main navigation">${navigation(page.path)}</nav><a class="resource-button" href="/#contact-dialog">Talk to our team <span aria-hidden="true">→</span></a></header>
+  <header class="resource-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" width="934" height="152" alt="INRSettle"></a><nav aria-label="Main navigation">${navigation(page.path)}</nav><a class="resource-button" href="/request?entry=developers">Talk to our team <span aria-hidden="true">→</span></a></header>
   <main id="main" class="resource-main">
+    <aside class="guide-nav"><p>Resource library</p><nav aria-label="Resource library">${pages.filter(item => !item.enterprise).map(item => `<a href="${item.path}"${page.path === item.path ? ' aria-current="page"' : ''}>${item.label}</a>`).join('')}</nav></aside><article class="guide-article">
     <nav class="breadcrumbs" aria-label="Breadcrumb">${breadcrumb}</nav>
-    <div class="resource-intro"><p class="resource-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p>${page.intro}</p></div>
+    <div class="resource-intro"><div class="resource-copy"><p class="resource-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p>${page.intro}</p></div><img class="resource-object" src="/assets/object-${illustrations[page.path]}.webp" width="400" height="400" alt=""></div>
     ${page.body}
-    <aside class="resource-cta"><p class="resource-eyebrow">From scope to integration</p><h2>Let’s define your India<br>settlement workflow.</h2><p>Bring your currencies, business use and operating requirements to a focused conversation with our team.</p><a class="resource-button" href="/#contact-dialog">Discuss your workflow <span aria-hidden="true">→</span></a></aside>
+    <aside class="resource-cta"><p class="resource-eyebrow">From scope to integration</p><h2>Let’s define your India<br>settlement workflow.</h2><p>Bring your currencies, business use and operating requirements to a focused conversation with our team.</p><a class="resource-button" href="/request?entry=developers">Discuss your workflow <span aria-hidden="true">→</span></a></aside>
+    </article>
   </main>
   ${footer(page.path)}
 </body>
@@ -125,6 +179,7 @@ for (const page of pages) {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, document(page));
 }
+await copyFile(new URL('../../reference/api/openapi.json', import.meta.url), resolve(root, 'docs/settlement-openapi.json'));
 await writeFile(resolve(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[home, ...pages].map(page => `  <url><loc>${url(page.path)}</loc></url>`).join('\n')}

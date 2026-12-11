@@ -47,3 +47,13 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 @media(max-width:800px){.resource-header{gap:20px}.resource-header nav{order:3;width:100%;margin-left:0;gap:18px}.resource-header>.resource-button{margin-left:auto}.resource-main{margin-top:32px}.resource-intro{padding:24px 0 32px}.resource-intro>p:last-child{font-size:18px}}
 @media(max-width:520px){.resource-header{padding:18px;width:92%}.resource-header img{width:150px}.resource-header>.resource-button{font-size:12px;padding:9px 13px;gap:8px}.resource-header nav{gap:16px}.resource-header nav a{font-size:13px}.resource-grid{grid-template-columns:1fr}.resource-main{width:88%}h2{font-size:26px}.resource-grid article,.resource-card{padding:22px}.resource-definitions>div{grid-template-columns:1fr;gap:4px}.resource-cta{padding:26px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+:root { --ink: #091a36; --muted: #526377; --teal: #097981; --line: #d4e0e8; }
+body { background: #f5f8fc; }
+.resource-header { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-inline: 0; background: transparent; box-shadow: none; }
+.resource-button { background: #101f3b; border-radius: 7px; box-shadow: none; }
+.resource-grid article, .resource-card, .resource-cta { background: #ffffff; border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+@font-face { font-family:"Instrument Sans"; src:url("/assets/fonts/instrument-sans-latin-variable.woff2") format("woff2"); font-weight:400 700; font-display:swap; }
+@font-face { font-family:Sora; src:url("/assets/fonts/sora-latin-variable.woff2") format("woff2"); font-weight:100 800; font-display:swap; }
+body { font-family:"Instrument Sans",Arial,sans-serif; }
+h1,h2,h3 { font-family:Sora,"Instrument Sans",Arial,sans-serif; }

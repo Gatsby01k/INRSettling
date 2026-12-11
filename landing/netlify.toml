@@ -25,12 +25,12 @@
 
 [[redirects]]
   from = "/contact.html"
-  to = "/#contact-dialog"
+  to = "/request"
   status = 301
 
 [[redirects]]
   from = "/contact"
-  to = "/#contact-dialog"
+  to = "/request"
   status = 301
 
 [[redirects]]

@@ -19,7 +19,7 @@
     },
     {
       "source": "/contact",
-      "destination": "/#contact-dialog",
+      "destination": "/request",
       "permanent": true
     }
   ],

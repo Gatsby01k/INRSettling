@@ -1,19 +1,21 @@
 // Public explanations of the product model. These do not announce live API access,
 // certifications, bank partnerships, prices or guaranteed corridor availability.
+import { enterprisePages } from './enterprise.mjs';
+
 export const origin = 'https://www.inrsettle.com';
 export const brand = 'INRSettle';
-export const shareImage = '/assets/seo-share-20261002.png';
+export const shareImage = '/assets/settlement-sculpture-card.png';
 export const socialProfiles = [
   { label: 'LinkedIn', url: 'https://www.linkedin.com/company/inrsettle/' },
   { label: 'X', url: 'https://x.com/INRSettle' },
   { label: 'Telegram', url: 'https://t.me/INRSettle' },
 ];
 export const twitterHandle = '@INRSettle';
-export const legacyRedirects = { '/legal/privacy': '/privacy', '/contact': '/#contact-dialog' };
+export const legacyRedirects = { '/legal/privacy': '/privacy', '/contact': '/request' };
 export const home = {
   path: '/',
   title: 'INRSettle | Cross-Border Settlement Infrastructure for India',
-  description: 'Connect INR, fiat and stablecoin settlement workflows for India. Coordinate liquidity, routing, payment requirements and reconciliation with INRSettle.',
+  description: 'Plan India-linked payment and settlement workflows. Review corridor requirements, reconciliation and professional partnerships with INRSettle.',
 };
 
 export const pages = [
@@ -25,7 +27,7 @@ export const pages = [
     intro: 'Bring India-linked settlement into your payment product through a shared workflow for beneficiaries, quotes, authorization, execution status and reconciliation.',
     body: `<section><h2>A recipient-first settlement workflow</h2><p>Start with a verified Indian beneficiary, the exact INR amount the recipient should receive and the commercial purpose. Funding currency, payment requirements, FX and provider execution belong to the same settlement record.</p><ol class="resource-steps"><li><h3>Prepare the instruction</h3><p>Define beneficiary, recipient amount, purpose and your own reference. Check the requirements and quote before asking for authorization.</p></li><li><h3>Authorize and observe</h3><p>Keep creation and authorization as separate permissions. Follow the recorded state and address a specific requirement when action is needed.</p></li><li><h3>Reconcile the result</h3><p>Connect delivery evidence, provider references and the final receipt to your own operating records.</p></li></ol></section>
       <section><h2>Integration boundaries to agree</h2><div class="resource-grid"><article><h3>Workspace and environment</h3><p>Credentials are scoped to a workspace and environment. Sandbox and live records remain separate.</p></article><article><h3>Safe retries</h3><p>Use a stable idempotency key for each logical settlement creation or authorization. An uncertain provider outcome needs review before resubmission.</p></article><article><h3>Event delivery</h3><p>Verify webhook signatures, record event identifiers and tolerate duplicate deliveries. Your system should not infer finality from a single provider response.</p></article><article><h3>Evidence and receipts</h3><p>Retain settlement references and reconciliation outcomes so your team can trace the result after execution.</p></article></div></section>
-      <section><h2>Plan an integration with our team</h2><p>Share your business role, jurisdictions, proposed funding currency, Indian destination, use case and indicative volume. We will discuss route eligibility, provider responsibilities, access and acceptance criteria.</p><p>The public workspace is a demonstration. API access, supported routes and commercial terms are confirmed during onboarding; this website does not issue production credentials or initiate payments.</p><a class="resource-link" href="/docs/integration">Review the provider integration model →</a></section>`,
+      <section><h2>Sandbox API reference</h2><p>Run the INRSettle partner runtime in your own sandbox or discuss test access. Use workspace-scoped sandbox credentials, the version header defined by the contract, and idempotency keys for retries.</p><p><a href="/docs/settlement-openapi.json">Download the sandbox OpenAPI specification</a> · <a href="/request?audience=payments&amp;entry=developers&amp;integration=api">Discuss sandbox integration</a></p></section><section><h2>Plan an integration with our team</h2><p>Share your business role, jurisdictions, proposed funding currency, Indian destination, use case and indicative volume. We will discuss route eligibility, provider responsibilities, access and acceptance criteria.</p><p>The public workspace is a demonstration. API access, supported routes and commercial terms are confirmed during onboarding; this website does not issue production credentials or initiate payments.</p><a class="resource-link" href="/docs/integration">Review the provider integration model →</a></section>`,
   },
   {
     path: '/docs', label: 'Documentation', eyebrow: 'Settlement documentation',
@@ -65,16 +67,18 @@ export const pages = [
     intro: 'The security model covers both access and financial integrity: who can act, which instruction they authorize and what evidence supports the result.',
     body: `<section><h2>The product security model</h2><div class="resource-grid"><article><h3>Workspace isolation</h3><p>Scope access to the authenticated workspace and environment. A request should not expose another workspace’s records.</p></article><article><h3>Separate permissions</h3><p>Creating an instruction, authorizing settlement and administering a workspace are separate capabilities. Separation of duties follows the workspace policy.</p></article><article><h3>Financial integrity</h3><p>Authorized terms stay attached to the instruction. Status changes, execution observations and reconciliation need a traceable record.</p></article><article><h3>Integration trust</h3><p>Keep credentials on server boundaries, verify incoming events and use idempotency for retryable operations.</p></article></div><p>These are product design principles. Deployment controls and assurance evidence should be reviewed for the specific engagement with our team.</p></section>
       <section><h2>What the public preview provides</h2><p>The website workspace runs on demonstration data. It has no connected payment provider or financial authorization and does not move money.</p><p>Private walkthroughs can use a shared access code enforced before workspace files are served. That preview gate is not customer account authentication or proof of production readiness.</p></section>
-      <section><h2>Discuss security requirements</h2><p>Contact our team to review your access model, data handling, operating responsibilities and integration acceptance criteria. This page does not claim a certification, regulatory approval or independently audited production deployment.</p><p>For an initial inquiry, share business context only. Do not submit account credentials, identity documents, bank details or sensitive customer records.</p><a class="resource-link" href="/privacy">Read about inquiry privacy →</a></section>`,
+      <section><h2>Commercial intake controls</h2><p>Commercial briefs are stored for authorised founder review. The commercial control center requires the designated operator’s account and a time-limited session. Reviews and status changes are recorded against the opportunity. Commercial assessment, sandbox access and any regulated execution have separate permissions.</p></section><section><h2>Discuss security requirements</h2><p>Contact our team to review your access model, data handling, operating responsibilities and integration acceptance criteria. This page does not claim a certification, regulatory approval or independently audited production deployment.</p><p>For an initial inquiry, share business context only. Do not submit account credentials, identity documents, bank details or sensitive customer records.</p><a class="resource-link" href="/privacy">Read about inquiry privacy →</a></section>`,
   },
   {
     path: '/privacy', label: 'Inquiry privacy', eyebrow: 'Business inquiries',
     title: 'Business Inquiry Privacy | INRSettle',
     description: 'Learn what to share in an INRSettle business inquiry, how the team receives your contact details and how to request a correction or deletion.',
     heading: 'Start a conversation.<br><span>Share only what is needed.</span>',
-    intro: 'The inquiry form is for business contact details and a short description of your settlement needs.',
-    body: `<section><h2>Information in an inquiry</h2><p>The form asks for your name, work email, company, inquiry topic and message. If you attach a workflow from the planner, the selected direction, currencies, use case and indicative volume are included as business context.</p><p>Do not include bank account details, identity documents, credentials or sensitive customer information.</p></section>
-      <section><h2>Delivery and response</h2><p>Your inquiry is submitted through the website to the INRSettle team using the configured delivery service: Telegram or email. The team uses your work email to reply.</p><p>Submission is confirmed after the delivery service acknowledges the inquiry. If confirmation fails, the form retains your details so you can retry. The public workspace and planner are demonstrations; sending an inquiry does not create a payment or account.</p></section>
-      <section><h2>Questions, corrections and deletion</h2><p>Inquiries are handled as business correspondence. For questions about your inquiry, a correction or a deletion request, contact <a href="mailto:info@inrsettle.com">info@inrsettle.com</a>.</p><p>This page covers the public business inquiry form. Data handling and contractual requirements for a production engagement are agreed separately.</p></section>`,
+    intro: 'This notice applies to requests made to INRSettle about a commercial relationship.',
+    body: `<section><h2>What we collect</h2><p>The commercial form asks for business contact details, your company and role, operating jurisdictions, corridor, indicative volume and requirements. It records the permitted attribution fields, the notice version, your choices and the submission time. Keep bank details, identity documents, account credentials, wallet addresses and customer information out of your inquiry.</p></section>
+      <section><h2>How we use your information</h2><p>INRSettle stores your submission in the private opportunity queue to evaluate the request and contact you using your work email. The earlier contact form can deliver a general inquiry to our team via the configured email or Telegram service. The website collects a short-lived keyed identifier for submission rate limits.</p></section>
+      <section><h2>Optional INRP2P introduction</h2><p>Eligible professional applicants can ask us to consider an introduction. We will confirm the proposed recipient and information with you before any sharing. You may withdraw your request by contacting us.</p></section>
+      <section><h2>Retention, correction and deletion</h2><p>We retain commercial records for follow-up and applicable recordkeeping obligations. New or declined briefs without activity are eligible for erasure after 180 days. For access, correction, withdrawal or deletion, email <a href="mailto:info@inrsettle.com">info@inrsettle.com</a> and include your reference. We may verify your authority before acting on the request.</p><p>Updated 10 December 2026.</p></section>`,
   },
+  ...enterprisePages,
 ];

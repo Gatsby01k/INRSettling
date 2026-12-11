@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node landing/scripts/build-seo.mjs",
-  "installCommand": "",
+  "installCommand": "pnpm install --prod --frozen-lockfile --ignore-scripts",
   "outputDirectory": "landing/public",
   "cleanUrls": true,
   "trailingSlash": false,
@@ -19,9 +19,13 @@
     },
     {
       "source": "/contact",
-      "destination": "/#contact-dialog",
+      "destination": "/request",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    { "source": "/control", "destination": "/api/commercial" },
+    { "source": "/control/callback", "destination": "/api/commercial?action=callback" }
   ],
   "headers": [
     {
@@ -40,7 +44,7 @@
     },
     {
       "source": "/api/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, nosnippet" }]
     },
     {
       "source": "/assets/(.*)",

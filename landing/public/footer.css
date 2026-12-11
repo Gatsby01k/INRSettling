@@ -60,3 +60,15 @@
   .site-footer-socials { margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .site-footer a { transition: none; } }
+
+.site-footer {
+  --footer-ink: #142941;
+  --footer-muted: #506174;
+  --footer-accent: #007c81;
+  background: #f5f8fc;
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid #ccd9e3;
+  border-radius: 0;
+  padding-inline: 0;
+}

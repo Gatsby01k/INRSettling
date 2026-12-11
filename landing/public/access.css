@@ -1,5 +1,5 @@
 /* Workspace entry: the landing's type and artwork, with room for one clear action. */
-.access-page { --access-ink: #14283d; --access-muted: #586f80; --access-accent: #137f77; min-width: 0; min-height: 100svh; margin: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 78% 42%, #dcefeb66, transparent 58%), #f1f7fb; color: var(--access-ink); font-family: var(--font-body); }
+.access-page { --access-ink: #091a36; --access-muted: #41556c; --access-accent: #007d80; min-width: 0; min-height: 100svh; margin: 0; display: flex; flex-direction: column; background: #f5f8fc; color: var(--access-ink); font-family: var(--font-body); }
 .access-page *, .access-page *::before, .access-page *::after { box-sizing: border-box; }
 .access-page a { color: inherit; text-decoration: none; }
 .access-page button, .access-page input { font: inherit; }
@@ -51,19 +51,8 @@
 .access-preview-note { margin: 26px 0 0; padding-top: 19px; border-top: 1px solid #c6dbe080; font-size: 12px; line-height: 1.6; color: #627986; }
 .access-notice { margin: -10px 0 24px; padding: 12px 0 12px 14px; border-left: 2px solid #63ac9c; font-size: 14px; line-height: 1.6; color: #36675f; }
 .access-notice-error { border-color: #bd624d; color: #9e3a2c; }
-.access-scene { min-width: 0; position: relative; min-height: 580px; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; isolation: isolate; }
-.access-art-frame { position: absolute; inset: 0 -90px 72px -30px; overflow: hidden; z-index: -1; mask-image: linear-gradient(180deg, transparent, #000 12%, #000 78%, transparent 99%); }
-.access-art-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #f1f7fb 0%, #f1f7fb00 18%, #f1f7fb00 80%, #f1f7fb 100%); }
-.access-illustration { position: absolute; width: 185%; left: -78%; top: -52px; }
+.access-scene { min-width: 0; position: relative; align-self: center; display: flex; align-items: flex-end; justify-content: center; isolation: isolate; }
 .access-artwork { display: block; width: 100%; max-width: none; height: auto; }
-.access-emblem { position: absolute; left: 60.2%; top: 38.15%; width: 13.1%; height: auto; transform: rotate(-3deg); filter: drop-shadow(2px 3px 2px #253f4925); }
-.access-scene-copy { position: relative; text-align: center; padding: 0 0 18px; width: 100%; }
-.access-scene-copy > p { margin: 0 0 13px; font-size: 10px; font-weight: 600; line-height: 1.6; letter-spacing: .18em; text-transform: uppercase; color: #46776e; }
-.access-scene-copy h2 { margin: 0; font-family: var(--font-display); font-size: 28px; line-height: 1.3; letter-spacing: -.045em; font-weight: 500; color: #2b5260; }
-.access-corridor { display: flex; justify-content: center; align-items: center; gap: 11px; max-width: 285px; margin: 23px auto 0; font-size: 11px; line-height: 1.5; color: #577b7e; }
-.access-corridor > span:first-child { color: #ab8237; font-weight: 600; }
-.access-corridor-line { flex: 1; height: 1px; min-width: 25px; background: linear-gradient(90deg, #d8af67, #77b7a8); }
-.access-corridor svg { width: 15px; height: 15px; color: #408e7f; }
 .access-footer { padding-block: 14px 24px; color: #627986; font-size: 12px; line-height: 1.6; }
 .access-footer p { margin: 0; }
 .access-footer nav { display: flex; gap: 24px; }
@@ -76,3 +65,6 @@
 @media (max-width: 374px) { .access-header, .access-footer, .access-main { width: calc(100% - 36px); } .access-brand img { width: 139px; } .access-back { font-size: 11px; gap: 5px; } .access-main { padding-top: 28px; } .access-panel h1 { font-size: 31px; } .access-help a { margin-left: 0; } .access-footer nav { gap: 16px; } }
 @media (prefers-reduced-motion: reduce) { .access-page *, .access-page *::before, .access-page *::after { animation: none !important; transition: none !important; } }
 @media (prefers-contrast: more) { .access-page { --access-muted: #354f60; } .access-input-shell { border-color: #617f87; background: white; } .access-field-hint, .access-preview-note, .access-footer { color: #3c5b6b; } }
+
+.access-artwork { border-radius: 5px; }
+.access-submit:not(:disabled) { background: #101f3b; border-radius: 7px; box-shadow: none; }

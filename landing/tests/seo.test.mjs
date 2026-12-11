@@ -1,11 +1,12 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { pages } from '../content/pages.mjs';
 import { readFile } from 'node:fs/promises';
 
 const repo = new URL('../../', import.meta.url);
 const origin = 'https://www.inrsettle.com';
-const paths = ['/', '/developers', '/docs', '/docs/integration', '/docs/reconciliation', '/security', '/privacy'];
+const paths = ['/', ...pages.map(page => page.path)];
 let preview;
 let base;
 const documents = new Map();
@@ -136,7 +137,7 @@ test('resource links and their fragments resolve to real pages', async () => {
   for (const [path, html] of documents) {
     for (const [, href] of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
       if (!href.startsWith('/') && !href.startsWith('#')) continue;
-      const link = new URL(href, origin + path);
+      const link = new URL(href.replaceAll('&amp;', '&'), origin + path);
       const destination = documents.get(link.pathname);
       if (destination) {
         if (link.hash) assert.ok(destination.includes(`id="${link.hash.slice(1)}"`), `${path} → ${href}`);
@@ -167,15 +168,20 @@ test('Vercel deployment configurations preserve domain paths and mark every app 
     for (const source of ['/app', '/app/(.*)']) {
       assert.ok(config.headers.find(item => item.source === source).headers.some(header => header.key === 'X-Robots-Tag' && header.value.includes('noindex')));
     }
+    assert.ok(config.headers.every(rule => Object.keys(rule).sort().join(',') === 'headers,source'));
+    if (file === 'vercel.json') {
+      assert.ok(config.rewrites.some(rule => rule.source === '/control' && rule.destination === '/api/commercial'));
+      assert.ok(config.rewrites.some(rule => rule.source === '/control/callback' && rule.destination === '/api/commercial?action=callback'));
+    }
     assert.equal(config.trailingSlash, false);
     assert.match(config.buildCommand, /build-seo\.mjs$/);
     assert.ok(config.redirects.some(item => item.source === '/legal/privacy' && item.destination === '/privacy' && item.permanent));
-    assert.ok(config.redirects.some(item => item.source === '/contact' && item.destination === '/#contact-dialog' && item.permanent));
+    assert.ok(config.redirects.some(item => item.source === '/contact' && item.destination === '/request' && item.permanent));
   }
 });
 
 test('legacy URLs reported by Search Console preserve their original intent', async () => {
-  for (const [source, target] of [['/legal/privacy.html', '/privacy'], ['/contact.html', '/#contact-dialog'], ['/docs/reconciliation.html', '/docs/reconciliation']]) {
+  for (const [source, target] of [['/legal/privacy.html', '/privacy'], ['/contact.html', '/request'], ['/docs/reconciliation.html', '/docs/reconciliation']]) {
     const response = await fetch(base + source + '?ref=legacy', { redirect: 'manual' });
     assert.equal(response.status, 308, source);
     const destination = new URL(response.headers.get('location'), base);

@@ -44,6 +44,9 @@
     "saber:check": "pnpm saber check",
     "test:saber": "vitest run packages/providers/src/__tests__/saber.test.ts apps/runtime/src/saber.test.ts"
   },
+  "dependencies": {
+    "postgres": "^3.4.5"
+  },
   "devDependencies": {
     "@storybook/addon-a11y": "^8.6.18",
     "@storybook/addon-essentials": "^8.6.14",
