@@ -44,7 +44,7 @@ const sector = [
   ['digital-assets', 'Separate VDA operations from merchant funds.', 'Exchanges, custodians and Web3 firms need to describe the economic activity and legal entity for each fiat and asset leg.', 'Review registration and contracted banking scope, custody and sanctions responsibilities, source of funds, applicable AML reporting and reconciled ledger evidence.', 'Share your business model and corporate treasury need. A merchant payment mandate and VDA dealing have separate review tracks.', 'digital-assets', 'treasury-liquidity'],
   ['regulated-trading', 'Identify exactly whose money moves.', 'Regulated platforms can have corporate payments, fees, segregated client funds and withdrawals. Those flows carry different obligations.', 'Identify the instrument, jurisdiction, customer class and regulator. Keep client assets and corporate funding distinct and establish bank and provider permissions before scoping execution.', 'Share your corporate or client-funds use case and the responsible licensed entity. Unauthorised investment flows are outside scope.', 'risk', 'treasury-liquidity'],
   ['entertainment', 'Plan permitted entertainment payments.', 'Non-wagering studios and platforms may sell subscriptions, digital goods or licensed content. Game classification, prizes and entry mechanics change the review.', 'Document revenue model, game classification, jurisdictions, refunds and chargebacks. Online money gaming, wagering and betting payments are excluded.', 'Share the public product and how revenue is generated, without player records.', 'payments', 'merchant-settlement'],
-  ['logistics', 'Reconcile freight and trade-service invoices.', 'Freight agents and service exporters can have multiple invoices and intermediaries for one movement. A transfer reference alone may leave receivables open.', 'Identify the entity named on each invoice, pass-through fees, purpose and bank documentation. Link shipment or commercial references to the payout and receipt.', 'Bring a sample field list for invoices, counterparties, fees and shipment references.', 'treasury', 'supplier-payments'],
+  ['logistics', 'Reconcile freight payments with their invoices.', 'Freight agents and service exporters can have multiple invoices and intermediaries for one movement. A transfer reference alone may leave receivables open.', 'Identify the entity named on each invoice, pass-through fees, purpose and bank documentation. Link shipment or commercial references to the payout and receipt.', 'Bring a sample field list for invoices, counterparties, fees and shipment references.', 'treasury', 'supplier-payments'],
 ];
 
 const partner = [
@@ -56,7 +56,8 @@ const partner = [
 
 const enterprise = (path, label, heading, intro, fields = {}) => ({ path, label, title: `${label} | INRSettle`, description: intro, heading, intro, enterprise: true, ...fields });
 const text = (title, paragraph) => `<section class="enterprise-section"><h2>${title}</h2><p>${paragraph}</p></section>`;
-const rowList = items => `<div class="enterprise-register">${items.map(([url, title, line]) => `<a href="${url}"><strong>${title}</strong><span>${line}</span><span aria-hidden="true">↗</span></a>`).join('')}</div>`;
+const rowList = items => `<ul class="enterprise-register" role="list">${items.map(([url, title, line]) => `<li><a href="${url}"><strong>${title}</strong><span>${line}</span><span class="enterprise-register-arrow" aria-hidden="true">↗</span></a></li>`).join('')}</ul>`;
+const directory = (title, items) => `<section class="enterprise-directory"><h2>${title}</h2>${rowList(items)}</section>`;
 const cta = (path, label) => `<a class="enterprise-button" href="${path}">${label}<span aria-hidden="true">↗</span></a>`;
 const artifact = (eyebrow, items) => `<div class="enterprise-spec"><p class="enterprise-eyebrow">${eyebrow}</p><dl>${items.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`;
 
@@ -93,38 +94,55 @@ const productJourneys = {
   },
 };
 
+const industryVisuals = {
+  'software-services': { art: 'integration', flow: ['Service invoice', 'Bank credit', 'Ledger match'] },
+  marketplace: { art: 'routing', flow: ['Customer order', 'Seller obligation', 'Payout evidence'] },
+  commerce: { art: 'reconciliation', flow: ['Order', 'Refunds and fees', 'Net settlement'] },
+  'digital-assets': { art: 'treasury', flow: ['Fiat leg', 'Asset leg', 'Reporting record'] },
+  'regulated-trading': { art: 'visibility', flow: ['Corporate funds', 'Client funds', 'Control owner'] },
+  entertainment: { art: 'timing', flow: ['Business model', 'Game classification', 'Payment review'] },
+  logistics: { scene: { src: '/assets/logistics-port.webp', width: 1200, height: 800 }, flow: ['Freight invoice', 'Bank reference', 'Reconciliation'] },
+};
+
+const partnerVisuals = {
+  payments: { art: 'routing', flow: ['Merchant onboarding', 'Payment execution', 'Settlement evidence'] },
+  liquidity: { art: 'treasury', flow: ['Funding owner', 'Operating window', 'Capacity review'] },
+  otc: { art: 'visibility', flow: ['Desk scope', 'Eligibility review', 'Consented handoff'] },
+  distribution: { art: 'integration', flow: ['Business introduction', 'Qualification', 'Agreed scope'] },
+};
+
 export const enterprisePages = [
   enterprise('/products', 'Products', 'Infrastructure for the India leg.', 'Define how an India-linked payment is funded, approved, delivered and reconciled. Explore what you can assess today and what requires a separate execution agreement.', {
-    eyebrow: 'Cross-border settlement infrastructure', art: 'routing',
-    body: rowList(products.map(([id, label, , , , status]) => [`/products/${id}`, label, status])) + text('Start with a route brief', 'Capture the entities, proposed currencies and operating responsibilities before asking a provider to price the flow.') + cta('/plan', 'Build a corridor brief'),
+    eyebrow: 'Cross-border settlement infrastructure', art: 'routing', action: ['/plan', 'Build a corridor brief'],
+    body: directory('Explore the platform', products.map(([id, label, , , , status]) => [`/products/${id}`, label, status])),
   }),
   ...products.map(([id, label, heading, intro, steps, status]) => {
     const journey = productJourneys[id];
     const [relatedPath, relatedLabel] = journey.related;
     return enterprise(`/products/${id}`, label, heading, intro, {
-      parent: '/products', eyebrow: label, action: journey.action,
+      parent: '/products', eyebrow: label, action: journey.action, flow: steps.map(([title]) => title),
       art: { payments: 'timing', settlement: 'routing', 'digital-assets': 'visibility', liquidity: 'timing', treasury: 'treasury', risk: 'reconciliation' }[id],
       body: `<div class="enterprise-split"><div>${steps.map(([title, description]) => text(title, description)).join('')}</div>${artifact('Preparing for review', [['Availability', status], ['Bring to the discussion', journey.requirements], ['Related resource', `<a href="${relatedPath}">${relatedLabel}</a>`]])}</div>`,
     });
   }),
   enterprise('/industries', 'Industries', 'Payments shaped by your business.', 'Find the questions that matter for your business model, including the parties responsible for onboarding, funding, delivery and financial evidence.', {
-    eyebrow: 'Merchant solutions', art: 'visibility', body: rowList(sector.map(([id, heading]) => [`/industries/${id}`, industries[id], heading])) + cta('/request?audience=merchant&entry=industries', 'Submit merchant requirements'),
+    eyebrow: 'Merchant solutions', scene: { src: '/assets/corridor-bridge.webp', width: 1983, height: 793 }, action: ['/request?audience=merchant&entry=industries', 'Discuss your business'], body: directory('Find your industry', sector.map(([id, heading]) => [`/industries/${id}`, industries[id], heading])),
   }),
   ...sector.map(([id, heading, intro, design, qualify, product, use]) => enterprise(`/industries/${id}`, industries[id], heading, intro, {
-    parent: '/industries', eyebrow: industries[id], variant: 'sector',
-    action: [`/request?audience=merchant&industry=${id}&use=${use}&entry=industries`, 'Submit industry requirements'],
+    parent: '/industries', eyebrow: industries[id], variant: 'sector', ...industryVisuals[id],
+    action: [`/request?audience=merchant&industry=${id}&use=${use}&entry=industries`, 'Discuss your workflow'],
     body: `<div class="enterprise-split"><div>${text('Design the operating flow', design)}${text('What to bring to a review', qualify)}</div>${artifact('Availability', [['Start here', 'Commercial assessment'], ['Activation', 'Separate review and agreed provider scope'], ['Infrastructure', `<a href="/products/${product}">${products.find(item => item[0] === product)[1]}</a>`]])}</div>`,
   })),
   enterprise('/partners', 'Partners', 'Build with the businesses that move money.', 'A professional partnership starts with the clients, technology, capital or distribution you already have and the responsibility each business is able to assume.', {
-    eyebrow: 'Professional network', art: 'integration', body: rowList(partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading])) + text('How we evaluate a partnership', 'We review verifiable business activity, permissions and decision ownership. Any shared commercial upside depends on a signed agreement and activity both sides can reconcile.'),
+    eyebrow: 'Professional network', art: 'integration', body: directory('Find your partnership', partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading])) + text('How we evaluate a partnership', 'We review verifiable business activity, permissions and decision ownership. Any shared commercial upside depends on a signed agreement and activity both sides can reconcile.'),
   }),
   ...partner.map(([id, label, heading, intro, evidence, operating, action]) => enterprise(`/partners/${id}`, label, heading, intro, {
-    parent: '/partners', eyebrow: label, variant: 'partner',
+    parent: '/partners', eyebrow: label, variant: 'partner', ...partnerVisuals[id],
     action: [`/request?audience=${id}&entry=partners${id === 'otc' ? '&use=otc-technology' : id === 'liquidity' ? '&use=treasury-liquidity' : ''}`, `Start a ${action.toLowerCase()}`],
     body: `<div class="enterprise-split"><div>${text('What to bring', evidence)}${text('How we would work together', operating)}${id === 'otc' ? text('About INRP2P Exchange', 'INRP2P controls its own onboarding, counterparties, pricing, escrow and dispute operations. The commercial brief stays with INRSettle unless you opt in and a permitted handoff is confirmed. <a href="https://inrp2p.com/" rel="external noreferrer">View INRP2P’s public product information</a>.') : ''}</div>${artifact('Partnership review', [['Intake', 'Existing businesses and professional operators'], ['Timing', 'Agreed after qualification'], ['Commercial terms', 'Written agreement before activation']])}</div>`,
   })),
   enterprise('/intelligence', 'Intelligence', 'Prepare for the India leg.', 'Operating guides for teams planning an India-linked flow. Use the underlying rules and your regulated provider’s requirements to verify the details of a specific transaction.', {
-    eyebrow: 'Research and resources', variant: 'sector', body: rowList([
+    eyebrow: 'Research and resources', art: 'visibility', body: directory('Operating guides', [
       ['/intelligence/india-corridors', 'India corridor readiness', 'Entities, purpose and delivery evidence'],
       ['/intelligence/provider-due-diligence', 'Provider due diligence', 'Permissions, responsibilities and operating proof'],
       ['/docs/reconciliation', 'Reconciliation and receipts', 'A verifiable result in your own books'],
@@ -142,8 +160,8 @@ export const enterprisePages = [
   enterprise('/status', 'Platform status', 'Check commercial intake availability.', 'This status check verifies whether the website can accept commercial briefs. Route coverage and financial execution require separate confirmation.', {
     eyebrow: 'Availability', variant: 'sector', script: true, body: '<section class="enterprise-section"><h2>Commercial intake</h2><p data-intake-availability role="status">Checking commercial intake availability.</p><noscript><p>Enable JavaScript for the availability check.</p></noscript></section>' + text('Settlement sandbox', 'The partner runtime is a separately provisioned environment. See the integration documentation for the operating model and access discussion.') + cta('/developers', 'View developer resources'),
   }),
-  enterprise('/plan', 'Corridor planner', 'Turn a payment requirement into a corridor brief.', 'Map the entity, direction, currencies and operating requirements. Take the resulting brief to your treasury, payments or provider team.', { eyebrow: 'Interactive corridor planner', variant: 'tool', form: 'planner', script: true }),
-  enterprise('/request', 'Commercial contact', 'Bring us a real requirement.', 'Choose your participant type and describe the proposed India-linked activity. INRSettle uses your brief to assess fit, responsibilities and the next commercial step.', { eyebrow: 'Commercial intake', variant: 'tool', form: 'intake', script: true }),
+  enterprise('/plan', 'Corridor planner', 'Turn a payment requirement into a corridor brief.', 'Map the entity, direction, currencies and operating requirements. Take the resulting brief to your treasury, payments or provider team.', { eyebrow: 'Interactive corridor planner', variant: 'tool', form: 'planner', script: true, flow: ['Operating requirements', 'Corridor brief', 'Commercial review'] }),
+  enterprise('/request', 'Commercial contact', 'Bring us a real requirement.', 'Choose your participant type and describe the proposed India-linked activity. INRSettle uses your brief to assess fit, responsibilities and the next commercial step.', { eyebrow: 'Commercial intake', variant: 'tool', form: 'intake', script: true, flow: ['Business requirements', 'Contact details', 'Commercial review'] }),
 ];
 
 function select(name, label, list, placeholder, selected = '') {

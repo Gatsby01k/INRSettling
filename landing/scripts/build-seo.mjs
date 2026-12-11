@@ -84,29 +84,39 @@ const menuGroups = [
   ['/partners', 'Partners', 'Define how your payment business, desk or network could work with INRSettle.'],
 ];
 
-function enterpriseNavigation(current, extraClass = '') {
+function enterpriseNavigation(current, extraClass = '', id = '') {
   const anchor = (path, label, className = '') => `<a href="${path}"${className ? ` class="${className}"` : ''}${path === current ? ' aria-current="page"' : ''}>${label}</a>`;
-  return `<nav class="site-primary-nav${extraClass ? ' ' + extraClass : ''}" aria-label="Main navigation" data-enterprise-navigation>${menuGroups.map(([root, label, description]) =>
+  return `<nav class="site-primary-nav${extraClass ? ' ' + extraClass : ''}"${id ? ` id="${id}"` : ''} aria-label="Main navigation" data-enterprise-navigation>${menuGroups.map(([root, label, description]) =>
     `<details><summary${current === root || current.startsWith(root + '/') ? ' class="current-group"' : ''}>${label}</summary><div class="site-nav-panel"><div><strong>${label}</strong><p>${description}</p></div><ul><li>${anchor(root, 'All ' + label.toLowerCase())}</li>${pages.filter(page => page.parent === root).map(page => `<li>${anchor(page.path, page.label)}</li>`).join('')}${root === '/products' ? `<li>${anchor('/plan', 'Corridor planner')}</li>` : ''}</ul></div></details>`
   ).join('')}${anchor('/developers', 'Developers')}${anchor('/plan', 'Planner', 'site-nav-planner')}</nav>`;
 }
 
 function siteHeader(page) {
   const contact = page.path === '/request' ? ['/plan', 'Plan a corridor'] : ['/request', 'Contact sales'];
-  return `<header class="site-page-header"><a href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" alt="INRSettle" width="934" height="152"></a>${enterpriseNavigation(page.path)}<a class="site-nav-cta" href="${contact[0]}">${contact[1]}</a></header>`;
+  return `<header class="site-page-header"><div class="site-page-bar"><a class="site-page-logo" href="/" aria-label="INRSettle home"><img src="/assets/brand-lockup.svg" alt="" width="934" height="152"></a><button class="site-menu-toggle" type="button" aria-label="Open navigation" aria-controls="site-page-navigation" aria-expanded="false" hidden><span aria-hidden="true"></span></button>${enterpriseNavigation(page.path, '', 'site-page-navigation')}</div><a class="site-nav-cta" href="${contact[0]}">${contact[1]}<span aria-hidden="true">→</span></a></header>`;
 }
 
 const navigationAssets = `  <link rel="stylesheet" href="/site-navigation.css">
   <script type="module" src="/enterprise-nav.js"></script>`;
 
+function heroVisual(page) {
+  const visual = page.scene || (page.art ? { src: `/assets/object-${page.art}.webp`, width: 400, height: 400 } : null);
+  const flow = page.flow ? `<ol class="enterprise-flow" role="list" aria-label="${page.form ? 'Commercial brief steps' : 'Workflow elements'}">${page.flow.map(item => `<li>${escape(item)}</li>`).join('')}</ol>` : '';
+  if (!visual) return flow;
+  return `<figure class="enterprise-visual enterprise-visual--${page.scene ? 'scene' : 'object'}">
+        <div class="enterprise-visual-art"><img src="${visual.src}" alt="" width="${visual.width}" height="${visual.height}" decoding="async"${page.scene ? ' fetchpriority="high"' : ''}></div>
+${flow ? `        <figcaption>${flow}</figcaption>\n` : ''}      </figure>`;
+}
+
 function enterpriseDocument(page) {
   const parent = pages.find(item => item.path === page.parent);
+  const visual = heroVisual(page);
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f1f6f2">
+  <meta name="theme-color" content="#eff6fb">
 ${metadata(page)}
   <link rel="icon" type="image/svg+xml" href="/assets/brand-favicon.svg">
   <link rel="stylesheet" href="/footer.css">
@@ -120,7 +130,9 @@ ${page.script ? '  <script type="module" src="/commercial.js"></script>\n' : ''}
   ${siteHeader(page)}
   <main id="main" class="enterprise-main">
     <nav class="enterprise-crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<span aria-hidden="true">/</span><a href="${parent.path}">${parent.label}</a>` : ''}<span aria-hidden="true">/</span><span aria-current="page">${page.label}</span></nav>
-    <header class="enterprise-hero"><div><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p>${page.action ? `<a class="enterprise-button enterprise-hero-action" href="${escape(page.action[0])}">${page.action[1]}<span aria-hidden="true">↗</span></a>` : ''}</div>${page.art ? `<img src="/assets/object-${page.art}.webp" alt="" width="400" height="400">` : ''}</header>
+    <header class="enterprise-hero${page.art || page.scene ? ' enterprise-hero--illustrated' : ''}">
+      <div class="enterprise-hero-copy"><p class="enterprise-eyebrow">${page.eyebrow}</p><h1>${page.heading}</h1><p class="enterprise-intro">${page.intro}</p>${page.action ? `<a class="enterprise-button enterprise-hero-action" href="${escape(page.action[0])}">${page.action[1]}<span aria-hidden="true">→</span></a>` : ''}</div>
+${visual ? `      ${visual}\n` : ''}    </header>
     ${page.form ? enterpriseForm(page.form) : page.body}
   </main>
   ${footer(page.path)}
@@ -153,7 +165,7 @@ ${metadata(page)}
   <link rel="stylesheet" href="/layouts.css" media="screen">
 ${navigationAssets}
 </head>
-<body>
+<body class="resource-page">
   <a class="skip-link" href="#main">Skip to content</a>
   ${siteHeader(page)}
   <main id="main" class="resource-main">
