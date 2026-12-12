@@ -135,7 +135,7 @@ export function place(fold, aspect, copy = [], lid = false) {
 }
 
 // Any fold can turn into any other: shape, camera and colour move together.
-const REST = { anchor: .5, x: 0, y: 0, yaw: 0, pitch: 0, tilt: 0, scale: 1 };
+const REST = { anchor: .5, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, tilt: 0, bank: 0, scale: 1, zoom: 1, shiftX: 0, shiftY: 0 };
 export function refold(from, to, t, out) {
   const pose = {};
   for (const key in REST) pose[key] = lerp(from.pose[key] ?? REST[key], to.pose[key] ?? REST[key], t);

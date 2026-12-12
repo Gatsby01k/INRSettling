@@ -1,9 +1,9 @@
 // The homepage opening: the S unfolds into one sample settlement as the page scrolls,
 // carries its data on the metal, and folds back once the record is matched.
-import { clamp, ease, emptyFold } from './fold.js';
+import { clamp, ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, place, refold } from './folds.js';
 import { STEPS, fitHero, fitStep, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
-import { createStage, recall, rupees, veil } from './stage.js';
+import { createStage, inked, recall, rupees, taken, veil } from './stage.js';
 import { drawRecord } from './surface.js';
 
 const root = document.querySelector('[data-opening]');
@@ -43,13 +43,12 @@ function engrave(key) {
 
 // Where every text stands, in view units, whether or not its step is showing yet.
 function makeRoom(aspect, height) {
-  const unit = 2 / height, range = document.createRange();
+  const unit = 2 / height;
   const boxes = (frame, scope, texts) => {
     const top = frame.getBoundingClientRect().top;
     return [...scope.querySelectorAll(texts)].filter(element => element.offsetWidth).map(element => {
-      range.selectNodeContents(element);
-      const text = range.getBoundingClientRect(), shift = parseFloat(getComputedStyle(element).translate.split(' ')[1]) || 0;
-      return { left: text.left * unit - aspect, right: text.right * unit - aspect, top: 1 - (text.top - shift - top) * unit, bottom: 1 - (text.bottom - shift - top) * unit };
+      const text = inked(element);
+      return { left: text.left * unit - aspect, right: text.right * unit - aspect, top: 1 - (text.top - top) * unit, bottom: 1 - (text.bottom - top) * unit };
     });
   };
   const hero = boxes(root, root, '.hero h1, .hero .lead, .hero-actions > *');
@@ -63,13 +62,14 @@ function makeRoom(aspect, height) {
   for (const [i, { key }] of STEPS.entries()) shows[key] = showing(i, aspect, clear, fits, written(key));
 }
 
-const before = FOLDS[recall('opening')] ?? FOLDS.flat, entering = emptyFold();
+const carried = taken(canvas), before = FOLDS[recall('opening')] ?? FOLDS.flat, entering = emptyFold();
 let from = null;
+flow = carried?.flow ?? 0;
 function frame({ clock, step, still, aspect, height, resized }) {
   if (tall !== isTall(aspect)) { tall = isTall(aspect); cut = new Set(); }
   if (resized || moved) {
     moved = false;
-    clear = 1 - 2 * (actions.getBoundingClientRect().bottom - root.getBoundingClientRect().top + (tall ? 20 : 46)) / height;
+    clear = 1 - 2 * (inked(actions, true).bottom - root.getBoundingClientRect().top + (tall ? 20 : 46)) / height;
     makeRoom(aspect, height);
   }
   // Follow the scrollbar with a little weight, as metal would.
@@ -77,17 +77,20 @@ function frame({ clock, step, still, aspect, height, resized }) {
   const state = pose(shown, aspect, clear, fits);
   flow += step * .05 * state.speed;
   if (state.record.key) engrave(state.record.key);
-  // On arrival the strip still has the last page's fold, or none, and folds into the letter.
-  // Scrolling away hurries it along.
+  // On arrival the strip is the one the last page handed over, or has that page's fold, or
+  // none, and folds into the letter. Scrolling away hurries it along.
+  let night = 0;
   if (arrival < 1) {
-    if (resized || !from) from = { fold: before.profile, pose: place(before, aspect, text), heat: before.heat };
+    if (resized || !from) from = carried?.from() ?? { fold: before.profile, pose: place(before, aspect, text), heat: before.heat };
     arrival = still ? 1 : Math.min(1, arrival + step / (target > .02 ? .7 : 2.1));
-    Object.assign(state, refold(from, state, ease(.08 + arrival * .92), entering));
+    const share = ease(carried ? arrival : .08 + arrival * .92);
+    Object.assign(state, refold(from, state, share, entering));
+    night = lerp(carried?.night ?? 0, 0, share);
     const [{ right, bottom }] = text;
     veil(canvas, (right + aspect) * height / 2, (1 - bottom) * height / 2 - scrollY, arrival);
   }
   if (isLive()) mark(stepAt(shown, tall), shown);
-  return { ...state, clock, flow, busy: shown !== target || arrival < 1 };
+  return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy: shown !== target || arrival < 1 };
 }
 
 let active = null, telling = null;

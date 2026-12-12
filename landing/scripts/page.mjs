@@ -2,7 +2,7 @@
 import { arrow } from '../content/marks.mjs';
 import { pages } from '../content/pages.mjs';
 import { enterpriseForm } from '../content/enterprise.mjs';
-import { escape, foldName, siteFooter, siteHeader } from './shell.mjs';
+import { carry, escape, foldName, siteFooter, siteHeader, stills } from './shell.mjs';
 
 const named = path => pages.find(page => page.path === path);
 const link = ([href, label], kind = 'text-link') => `<a class="${kind}" href="${escape(href)}">${label} ${arrow}</a>`;
@@ -21,26 +21,30 @@ function following(page) {
 }
 function next(page) {
   const after = following(page);
-  return after && `<a class="next" href="${after.path}"><span class="next-copy page"><span>Next</span><strong>${after.label}</strong>${arrow}</span><img src="/assets/folds/${foldName(after.path)}.webp" width="960" height="900" alt="" loading="lazy" decoding="async"></a>`;
+  return after && `<a class="next" href="${after.path}"><span class="next-copy page" data-reveal><span>Next</span><strong>${after.label}</strong>${arrow}</span><img src="${stills}/${foldName(after.path)}.webp" width="960" height="900" alt="" loading="lazy" decoding="async"></a>`;
 }
 
 function crumb(page) {
   const parent = named(page.parent);
-  return `<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a>${parent ? `<a href="${parent.path}">${parent.label}</a>` : ''}<span aria-current="page">${page.label}</span></nav>`;
+  return `<nav class="crumb" aria-label="Breadcrumb" data-enter><a href="/">Home</a>${parent ? `<a href="${parent.path}">${parent.label}</a>` : ''}<span aria-current="page">${page.label}</span></nav>`;
 }
 
 // The strip carries this page's own words along its edge.
 const engraving = page => [page.label, ...(page.words || page.flow || page.operatingSteps?.map(([title]) => title) || page.index?.items.map(([, title]) => title) || [])].join(' · ').toUpperCase() + ' · ';
-const still = page => `<img class="fold-still" src="/assets/folds/${foldName(page.path)}.webp" width="960" height="900" alt="" loading="lazy">`;
+const still = page => `<img class="fold-still" src="${stills}/${foldName(page.path)}.webp" width="960" height="900" alt="" loading="lazy">`;
 const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${still(page)}`;
+
+// The heading is written out a word at a time, each in a window it can rise into, so a page
+// opens without waiting for a script. A screen reader is given the sentence whole.
+const worded = text => text.trim().split(/\s+/).map(word => `<span class="word" aria-hidden="true"><span>${word}</span></span>`).join(' ');
 
 function copy(page) {
   const second = page.routes ? ['#directions', 'Explore both directions'] : page.operatingSteps ? ['#operating-model', 'See the operating model'] : page.index ? ['#index', page.index.title] : null;
   return `<div class="mast-copy page">
         ${crumb(page)}
-        <h1 id="page-title" data-clear>${page.heading}</h1>
-        <p class="lead" data-clear>${page.intro}</p>
-${page.action || second ? `        <div class="mast-actions" data-clear>${page.action ? link(page.action, 'button') : ''}${second ? link(second) : ''}</div>\n` : ''}      </div>`;
+        <h1 id="page-title" data-clear data-enter aria-label="${escape(page.heading)}">${worded(page.heading)}</h1>
+        <p class="lead" data-clear data-enter>${page.intro}</p>
+${page.action || second ? `        <div class="mast-actions" data-clear data-enter>${page.action ? link(page.action, 'button') : ''}${second ? link(second) : ''}</div>\n` : ''}      </div>`;
 }
 
 const mast = page => `<section class="mast${page.night ? ' night' : ''}${page.form ? ' mast--tool' : ''}" aria-labelledby="page-title">
@@ -53,33 +57,35 @@ const folio = page => `<section class="folio${page.night ? ' night' : ''}" aria-
       <div class="folio-track" aria-hidden="true"><div class="folio-stage">${canvas(page, ' data-folio')}</div></div>
       ${copy(page)}
       <nav class="index page" id="index" aria-labelledby="index-title">
-        <h2 id="index-title">${page.index.title}</h2>
-        <ul>${page.index.items.map(([href, title, line]) => `<li><a href="${href}" data-refold="${foldName(href)}"><span class="index-copy"><strong>${title}</strong><span>${line}</span></span><img src="/assets/folds/${foldName(href)}-s.webp" width="176" height="120" alt="" loading="lazy" decoding="async"></a></li>`).join('')}</ul>
+        <h2 id="index-title" data-lines>${page.index.title}</h2>
+        <ul data-stagger>${page.index.items.map(([href, title, line]) => `<li><a href="${href}" data-refold="${foldName(href)}"><span class="index-copy"><strong>${title}</strong><span>${line}</span></span><img src="${stills}/${foldName(href)}-s.webp" width="176" height="120" alt="" loading="lazy" decoding="async"></a></li>`).join('')}</ul>
       </nav>
     </section>`;
 
-const bars = items => `<ol class="bars page">${items.map(item => `<li>${item}</li>`).join('')}</ol>`;
+const bars = items => `<ol class="bars page" data-stagger>${items.map(item => `<li>${item}</li>`).join('')}</ol>`;
 
 const explorer = routes => `<section class="directions" id="directions" aria-labelledby="directions-title">
-      <div class="page directions-head"><h2 id="directions-title">Either direction, one record.</h2>
-        <fieldset class="switch"><legend class="sr-only">Choose a settlement direction</legend>${routes.map(({ direction, label }, index) => `<label><input type="radio" name="settlement-direction" value="${direction}"${index ? '' : ' checked'}><span>${label}</span></label>`).join('')}</fieldset></div>
-      <div class="corridor-stage" aria-hidden="true"><canvas data-corridor-ribbon data-from="WORLD" data-to="INDIA"></canvas><picture><source media="(min-width: 100rem)" srcset="/assets/folds/corridor-wide.webp"><img class="fold-still corridor-still" src="/assets/folds/corridor.webp" width="1600" height="440" alt="" loading="lazy" decoding="async"></picture></div>
-${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements">${stages.map(([title, detail]) => `<li><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
+      <div class="page directions-head"><h2 id="directions-title" data-lines>Either direction, one record.</h2>
+        <fieldset class="switch" data-reveal><legend class="sr-only">Choose a settlement direction</legend>${routes.map(({ direction, label }, index) => `<label><input type="radio" name="settlement-direction" value="${direction}"${index ? '' : ' checked'}><span>${label}</span></label>`).join('')}</fieldset></div>
+      <div class="corridor-stage" aria-hidden="true"><canvas data-corridor-ribbon data-from="WORLD" data-to="INDIA"></canvas><picture><source media="(min-width: 100rem)" srcset="${stills}/corridor-wide.webp"><img class="fold-still corridor-still" src="${stills}/corridor.webp" width="1600" height="440" alt="" loading="lazy" decoding="async"></picture></div>
+${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements" data-stagger>${stages.map(([title, detail]) => `<li><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
     </section>`;
 
-const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title"><div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows">${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
+const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title" data-reveal><div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows" data-stagger>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
 
 const model = page => `<section class="model page" id="operating-model" aria-labelledby="model-title">
-      <div class="model-steps"><h2 id="model-title">Define the operating model.</h2>
-        <ol class="strip-list">${page.operatingSteps.map(([title, detail], index) => `<li id="step-${index + 1}"><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol></div>
+      <div class="model-steps"><h2 id="model-title" data-lines>Define the operating model.</h2>
+        <ol class="strip-list" data-stagger>${page.operatingSteps.map(([title, detail], index) => `<li id="step-${index + 1}"><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol></div>
       ${sheet(page.sheet)}
     </section>`;
 
-const notes = page => `<div class="notes page${page.sheet ? '' : ' notes--plain'}"><div class="prose">${page.body}</div>${page.sheet ? sheet(page.sheet) : ''}</div>`;
+// What a page says comes up a section at a time, and each section's heading a line at a time.
+const told = body => body.replaceAll('<h2>', '<h2 data-lines>').replace(/class="(pairs|states|strip-list)"/g, 'class="$1" data-stagger');
+const notes = page => `<div class="notes page${page.sheet ? '' : ' notes--plain'}"><div class="prose" data-stagger>${told(page.body)}</div>${page.sheet ? sheet(page.sheet) : ''}</div>`;
 
 const library = page => {
   const others = pages.filter(item => item.library);
-  return `<div class="article page"><nav class="library" aria-labelledby="library-title"><h2 id="library-title">Resource library</h2><ul>${others.map(item => `<li><a href="${item.path}"${item === page ? ' aria-current="page"' : ''}>${item.label}</a></li>`).join('')}</ul></nav><article class="prose">${page.body}<section class="ask"><h2>Let’s define your India settlement workflow.</h2>${link(['/request?entry=developers', 'Contact our team'], 'button')}</section></article></div>`;
+  return `<div class="article page"><nav class="library" aria-labelledby="library-title"><h2 id="library-title">Resource library</h2><ul>${others.map(item => `<li><a href="${item.path}"${item === page ? ' aria-current="page"' : ''}>${item.label}</a></li>`).join('')}</ul></nav><article class="prose" data-stagger>${told(page.body)}<section class="ask"><h2>Let’s define your India settlement workflow.</h2>${link(['/request?entry=developers', 'Contact our team'], 'button')}</section></article></div>`;
 };
 
 function content(page) {
@@ -88,7 +94,7 @@ function content(page) {
   if (page.flow && !page.form) parts.push(bars(page.flow));
   if (page.routes) parts.push(explorer(page.routes));
   if (page.operatingSteps) parts.push(model(page));
-  else if (page.form) parts.push(`<section class="tool page" aria-label="${page.label}">${enterpriseForm(page.form)}</section>`);
+  else if (page.form) parts.push(`<section class="tool page" aria-label="${page.label}" data-reveal>${enterpriseForm(page.form)}</section>`);
   else if (page.library) parts.push(library(page));
   else parts.push(notes(page));
   // The rest of the page is the next sheet of paper; the strip runs underneath it.
@@ -109,7 +115,7 @@ ${metadata}
   <link rel="apple-touch-icon" href="/assets/inrsettle-icon-180.png">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
-  <script>document.documentElement.classList.add('js')</script>
+  <script>document.documentElement.classList.add('js');${carry}</script>
   <link rel="stylesheet" href="/system.css">
   <link rel="stylesheet" href="/pages.css">
   <link rel="modulepreload" href="/ribbon/metal.js">

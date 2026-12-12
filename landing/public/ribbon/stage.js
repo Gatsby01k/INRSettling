@@ -2,13 +2,18 @@
 // sharp at its real size and steps the resolution down if the device falls behind.
 import { createMetal } from './metal.js';
 import { drawPrint, loadFaces } from './surface.js';
-import { clamp } from './fold.js';
+import { SAMPLES, clamp } from './fold.js';
 import { createRun } from './run.js';
 
 export const LINES = {
   upper: 'INRSETTLE · INSTRUCTION · PREFLIGHT · SETTLEMENT · RECONCILIATION · ',
   lower: 'CROSS-BORDER SETTLEMENT INFRASTRUCTURE FOR INDIA · ',
 };
+
+// What every strip on the page last drew, and a call the page makes once a strip is first
+// seen: a page that was waiting to show itself for that can now do so.
+const drawn = new Map();
+const seen = () => { globalThis.stripDrawn?.(); };
 
 export async function createStage({ canvas, frame, idle = true, lines = LINES, limit = 3.4e6, onlost }) {
   await loadFaces();
@@ -17,8 +22,8 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
   try {
     metal = createMetal(canvas, { print: drawPrint({ ...LINES, ...lines, width: small ? 2048 : 4096 }), shadow: small ? 768 : 1024 });
   } catch { /* An old driver can reject the shaders; the still image stays in place. */ }
-  if (!metal) return null;
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); run.end(); onlost?.(); }, { once: true });
+  if (!metal) { seen(); return null; }
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); run.end(); drawn.delete(canvas); onlost?.(); }, { once: true });
 
   let width = 0, height = 0, detail = 1, slow = 0, frames = 0, resized = true;
   const size = () => {
@@ -33,6 +38,8 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
       const { busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height });
       resized = false;
       metal.render(state);
+      if (!drawn.has(canvas)) seen();
+      drawn.set(canvas, state);
       // Judge speed only on consecutive frames, never across a pause.
       if (time.step) { frames++; if (time.step > .026) slow++; }
       if (frames === 48) { if (slow > 20 && detail > .55) { detail *= .78; size(); } frames = slow = 0; }
@@ -46,16 +53,41 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
   return { metal, run };
 }
 
+// How far below its place a text now is because it, or something it stands in, is still
+// rising into view. The strip keeps clear of where the text will stand.
+function rising(element) {
+  let down = 0;
+  for (let node = element; node && node !== document.body; node = node.parentElement) down += parseFloat(getComputedStyle(node).translate.split(' ')[1]) || 0;
+  return down;
+}
+
+// The box of an element's text where it will stand, in window pixels. A heading whose words
+// are still coming up is measured by the windows they come up into, which are larger than
+// the words by their padding. `whole` measures the element itself and not its text.
+let reach = null;
+export function inked(element, whole = false) {
+  const words = whole ? [] : [...element.querySelectorAll('.word')], down = rising(element);
+  let box;
+  if (words.length) {
+    const style = getComputedStyle(words[0]), side = parseFloat(style.paddingRight) || 0, over = parseFloat(style.paddingTop) || 0, under = parseFloat(style.paddingBottom) || 0;
+    const boxes = words.map(word => word.getBoundingClientRect());
+    box = { left: Math.min(...boxes.map(box => box.left)) + side, right: Math.max(...boxes.map(box => box.right)) - side, top: Math.min(...boxes.map(box => box.top)) + over, bottom: Math.max(...boxes.map(box => box.bottom)) - under };
+  } else if (whole) box = element.getBoundingClientRect();
+  else { reach ??= document.createRange(); reach.selectNodeContents(element); box = reach.getBoundingClientRect(); }
+  return { left: box.left, right: box.right, top: box.top - down, bottom: box.bottom - down };
+}
+
 // While one fold turns into another, the ends of the strip sweep through the text beside it.
-// The picture fades out there and is whole again once the strip has settled. `right` and
+// The picture thins out to a ghost there and is whole again once the strip has settled. `right` and
 // `bottom` are the edges of that text in pixels, `share` how far the change has come.
 export function veil(canvas, right, bottom, share) {
   canvas.classList.toggle('is-veiled', share < 1);
-  if (share < 1) for (const [name, value] of [['--veil-x', right.toFixed(1) + 'px'], ['--veil-y', bottom.toFixed(1) + 'px'], ['--through', clamp((share - .86) / .14).toFixed(3)]]) canvas.style.setProperty(name, value);
+  if (share < 1) for (const [name, value] of [['--veil-x', right.toFixed(1) + 'px'], ['--veil-y', bottom.toFixed(1) + 'px'], ['--through', (.1 + .9 * clamp((share - .84) / .16)).toFixed(3)]]) canvas.style.setProperty(name, value);
 }
 
-// It is the same strip on every page, so it arrives still folded as the last page left it.
-const KEY = 'inrsettle:fold';
+// It is the same strip on every page. A page that has no strip in view when it is left says
+// only which fold it was, and the next page starts from that fold.
+const KEY = 'inrsettle:fold', STRIP = 'inrsettle:strip';
 export function leave(name) { try { sessionStorage.setItem(KEY, name); } catch { /* Storage can be blocked. */ } }
 export function recall(name) {
   let last = null;
@@ -63,6 +95,65 @@ export function recall(name) {
   leave(name);
   addEventListener('pageshow', event => { if (event.persisted) leave(name); });
   return last ?? 'flat';
+}
+
+// A page that is left with a strip in view hands that strip on as it stands: its shape, its
+// colour, the time on its clock and where it is in the window. The next page draws it there
+// first, so nothing jumps between the two, and then folds it into its own.
+export const pack = values => btoa(String.fromCharCode(...new Uint8Array(new Float32Array(values).buffer)));
+export const unpack = text => new Float32Array(Uint8Array.from(atob(text), letter => letter.charCodeAt(0)).buffer);
+// The pose that shows, on a canvas standing at `now`, what `pose` showed on one that stood at
+// `was`: every point of the strip stays on the same pixel of the window. Boxes are in pixels.
+export function through(pose, [left, top, width, height], now) {
+  const wide = width / now.width, high = height / now.height;
+  return {
+    ...pose, zoom: (pose.zoom ?? 1) * high,
+    shiftX: (pose.shiftX ?? 0) * wide + (left - now.left) * 2 / now.width + wide - 1,
+    shiftY: (pose.shiftY ?? 0) * high + 1 - (top - now.top) * 2 / now.height - high,
+  };
+}
+const showing = box => Math.max(0, Math.min(box.right, innerWidth) - Math.max(box.left, 0)) * Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0));
+function hand() {
+  let most = innerWidth * innerHeight * .2, best = null;
+  for (const [canvas, state] of drawn) {
+    const box = canvas.getBoundingClientRect(), area = showing(box);
+    if (area > most && getComputedStyle(canvas).opacity > .5) { most = area; best = { state, box }; }
+  }
+  try {
+    if (!best) return sessionStorage.removeItem(STRIP);
+    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0 }, box } = best;
+    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night }));
+  } catch { /* As above. */ }
+}
+// The click that leaves comes first; the browser then says when it is about to take its
+// last picture of the page, which is the moment that counts where it does say so.
+if (typeof document !== 'undefined') {
+  addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (link && link.origin === location.origin && !link.target && !link.hasAttribute('download') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button)) hand();
+  }, true);
+  addEventListener('pageswap', hand);
+  addEventListener('pagehide', hand);
+}
+
+// The strip handed over by the last page, if it was left a moment ago and this canvas is where
+// the visitor is looking. `from` says where it stood, in the terms of this canvas as it is now.
+export function taken(canvas) {
+  let held = null;
+  try { held = JSON.parse(sessionStorage.getItem(STRIP)); sessionStorage.removeItem(STRIP); } catch { /* Blocked, or not ours. */ }
+  if (!held || Date.now() - held.at > 9000 || !showing(canvas.getBoundingClientRect())) return null;
+  let fold = null;
+  try { fold = { bend: unpack(held.bend), roll: unpack(held.roll) }; } catch { return null; }
+  if (fold.bend.length !== SAMPLES || fold.roll.length !== SAMPLES) return null;
+  const { pose, heat, clock = 0, flow = 0, night = 0, box } = held;
+  return {
+    clock, flow, night,
+    from() {
+      const now = canvas.getBoundingClientRect();
+      if (!now.width || !now.height) return null;
+      return { fold, heat, pose: through(pose, box, now) };
+    },
+  };
 }
 
 export const rupees = value => '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value);

@@ -96,8 +96,10 @@ p, li, dd { text-wrap: pretty; }
 /* The workspace entrance carries no inline script, so its still simply waits for the live strip. */
 .is-still canvas, :root:not(.js) :is(.mast-stage, .folio-stage, .corridor-stage, .closing-stage) canvas { display: none; }
 canvas[data-fold], canvas[data-corridor-ribbon] { opacity: 0; transition: opacity .5s; }
-.is-veiled { --seen: rgb(0 0 0 / var(--through)); --veil: linear-gradient(90deg, var(--seen) var(--veil-x), #000 calc(var(--veil-x) + 8rem)), linear-gradient(var(--seen) var(--veil-y), #000 calc(var(--veil-y) + 5rem)); -webkit-mask: var(--veil); mask: var(--veil); }
+.is-veiled { --seen: rgb(0 0 0 / var(--through)); --veil: linear-gradient(90deg, var(--seen) calc(var(--veil-x) - 2rem), rgb(0 0 0 / calc(.5 + var(--through) / 2)) calc(var(--veil-x) + 5rem), #000 calc(var(--veil-x) + 14rem)), linear-gradient(var(--seen) calc(var(--veil-y) - 1rem), rgb(0 0 0 / calc(.5 + var(--through) / 2)) calc(var(--veil-y) + 3.5rem), #000 calc(var(--veil-y) + 9rem)); -webkit-mask: var(--veil); mask: var(--veil); }
 .is-live canvas { opacity: 1; }
+/* A strip handed over by the last page is there from the first picture, with no fade. */
+.carried :is(.opening-canvas, canvas[data-first]) { opacity: 1; transition: none; }
 
 /* Choices and fields */
 legend, .field { font-size: var(--size-small); color: var(--ink-2); font-weight: 500; }
@@ -136,10 +138,14 @@ legend, .field { font-size: var(--size-small); color: var(--ink-2); font-weight:
 /* Three stages, each topped by a cut length of strip: steel, saffron, teal. */
 .scenario-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem .375rem; margin-top: clamp(2rem, 4vw, 3.5rem); }
 .scenario-steps li { padding-right: 1.5rem; }
-.scenario-steps li::before { content: ""; display: block; height: .625rem; margin: 0 -1.5rem 1.25rem 0; background: linear-gradient(90deg, #8c99a6, #c6d0d9 60%, #98a5b1); clip-path: polygon(0 0, 100% 0, calc(100% - .4rem) 100%, 0 100%); }
+.scenario-steps li::before { content: ""; display: block; height: .625rem; margin: 0 -1.5rem 1.25rem 0; background: linear-gradient(90deg, #8c99a6, #c6d0d9 60%, #98a5b1); clip-path: polygon(0 0, 100% 0, calc(100% - .4rem) 100%, 0 100%); transform-origin: 0 50%; }
 .scenario-steps li:nth-child(2)::before { background: linear-gradient(90deg, #f28a00, #e3ae1c); }
 .scenario-steps li:nth-child(3)::before { background: linear-gradient(90deg, #4ba863, #00837c 70%); }
 .scenario-steps p { margin-top: .5rem; color: var(--ink-2); font-size: 1rem; line-height: 1.5; }
+/* The three lengths are laid down one after another as they come into view. */
+:is(.scenario-steps, .bars) li:nth-child(2) { --nth: 1; } :is(.scenario-steps, .bars) li:nth-child(3) { --nth: 2; }
+.js :is(.scenario-steps, .bars) li::before { transform-origin: 0 50%; transition: transform 1.1s var(--out) calc(var(--wait, 0s) + .2s + var(--nth, 0) * .1s); }
+.js .reveal:not(.is-seen) .scenario-steps li::before, .js :is(.scenario-steps, .bars) li.reveal:not(.is-seen)::before { transform: scaleX(0); transition: none; }
 
 /* The corridor strip spans the page and turns over when the direction changes. */
 .corridor-stage { position: relative; height: clamp(13rem, 25vw, 28rem); margin-block: clamp(.25rem, 1vw, 1rem); }
@@ -177,6 +183,12 @@ code, pre { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consola
 .site-nav details[open] summary { background-size: 0 1.5px; }
 .site-menu-panel { position: absolute; left: 50%; top: calc(100% + .5rem); width: var(--page); translate: -50% 0; display: grid; grid-template-columns: minmax(14rem, 1fr) 3fr; gap: clamp(2rem, 4vw, 4.5rem); padding: clamp(1.75rem, 2.6vw, 2.75rem); background: var(--white); border-radius: 8px; box-shadow: 0 2px 6px rgb(7 26 47 / .05), 0 40px 90px -30px rgb(7 26 47 / .34); animation: unroll .55s var(--out); }
 @keyframes unroll { from { opacity: 0; clip-path: inset(0 0 60% 0); } to { opacity: 1; clip-path: inset(0 -10% -60% -10%); } }
+/* What a menu holds comes up after it, an entry at a time. */
+.site-menu-intro > *, .site-menu-list li { animation: come .6s var(--out) backwards; }
+.site-menu-intro > :nth-child(2) { animation-delay: .05s; } .site-menu-intro > :nth-child(3) { animation-delay: .1s; }
+.site-menu-list li:nth-child(1) { animation-delay: .06s; } .site-menu-list li:nth-child(2) { animation-delay: .09s; } .site-menu-list li:nth-child(3) { animation-delay: .12s; } .site-menu-list li:nth-child(4) { animation-delay: .15s; }
+.site-menu-list li:nth-child(5) { animation-delay: .18s; } .site-menu-list li:nth-child(6) { animation-delay: .21s; } .site-menu-list li:nth-child(7) { animation-delay: .24s; } .site-menu-list li:nth-child(n+8) { animation-delay: .27s; }
+@keyframes come { from { opacity: 0; translate: 0 .75rem; } }
 .site-menu-intro strong { display: block; font: 600 var(--size-3)/1.1 var(--display); letter-spacing: -.035em; }
 .site-menu-intro p { margin: .75rem 0 1.25rem; color: var(--ink-2); font-size: var(--size-small); line-height: 1.5; max-width: 17rem; }
 .site-menu-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1.5rem; align-content: start; }
@@ -199,12 +211,38 @@ code, pre { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consola
 .site-footer-socials svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .site-footer-mark { display: block; width: var(--page); margin: clamp(3.5rem, 8vw, 8rem) auto 0; }
 .site-footer-mark svg { width: 100%; }
+/* The name settles when it is reached: cold steel first, then the heat runs along it. */
+.mark-cold { fill: #62717f; }
+.mark-heat { clip-path: inset(-5% -1%); transition: clip-path 2.1s var(--both) .2s; }
+.js .site-footer-mark.reveal { opacity: 1; translate: none; }
+.js .site-footer-mark.reveal:not(.is-seen) .mark-heat { clip-path: inset(-5% 101% -5% -1%); transition: none; }
 .site-footer .microprint { margin-top: clamp(1.5rem, 2.6vw, 2.75rem); color: var(--ink-3); }
 .site-footer-bottom { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1.25rem 1.75rem; font-size: var(--size-small); color: var(--ink-2); }
 .site-footer-bottom a { display: inline-flex; align-items: center; min-height: 2rem; text-underline-offset: .3em; }
 
+/* A page opens by itself, with the first paint and without waiting for a script: its heading
+   a word at a time, then what stands under it. After a move from another page the opening
+   holds back until that page's text has gone. */
+[data-enter]:not(h1) { animation: enter 1.1s var(--out) backwards; animation-delay: calc(var(--held, 0s) + var(--after, 0s)); }
+h1[data-enter] .word > span { animation: enter-word 1.05s var(--out) backwards; animation-delay: calc(var(--held, 0s) + 60ms + var(--word, 0) * 45ms); }
+@keyframes enter { from { opacity: .16; translate: 0 1.75rem; } }
+@keyframes enter-word { from { translate: 0 118%; } }
+.arriving { --held: .17s; }
+h1[data-enter] ~ [data-enter] { --after: .32s; }
+h1[data-enter] ~ [data-enter] ~ [data-enter] { --after: .41s; }
+.word:nth-child(2) { --word: 1; } .word:nth-child(3) { --word: 2; } .word:nth-child(4) { --word: 3; } .word:nth-child(5) { --word: 4; } .word:nth-child(6) { --word: 5; }
+.word:nth-child(7) { --word: 6; } .word:nth-child(8) { --word: 7; } .word:nth-child(9) { --word: 8; } .word:nth-child(n + 10) { --word: 9; }
+/* Further down, content settles in as it is reached: a heading a line at a time, the rest
+   rising after it. The script gives these classes, so nothing waits for a script that never runs. */
 .js .reveal { opacity: 0; translate: 0 1.75rem; }
-.js .reveal.is-seen { opacity: 1; translate: 0 0; transition: opacity .9s var(--out), translate 1.1s var(--out); transition-delay: var(--wait, 0s); }
+.js .reveal.is-seen { opacity: 1; translate: 0 0; transition: opacity .9s var(--out) var(--wait, 0s), translate 1.1s var(--out) var(--wait, 0s); }
+/* Each word stands in a window of its own height and comes up into it. The window is a
+   little larger than the word, so no letter is cut where it overhangs. */
+.word { display: inline-block; max-width: 100%; overflow: hidden; overflow: clip; vertical-align: top; padding: .1em .05em .22em; margin: -.1em -.05em -.22em; }
+.word > span { display: inline-block; }
+.lines .word > span { translate: 0 118%; }
+.lines.is-seen .word > span { translate: 0 0; transition: translate 1.05s var(--out) calc(var(--wait, 0s) + var(--line, 0) * 85ms); }
+.lines.is-still .word > span { transition: none; }
 
 @media (max-width: 60rem) {
   :root { --header: 4rem; }
@@ -221,6 +259,8 @@ code, pre { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consola
   .menu-button[aria-expanded="true"] span::after { translate: 0 -5px; rotate: -28deg; }
   .site-nav { position: absolute; left: 0; right: 0; top: 100%; display: grid; gap: 0; max-height: calc(100dvh - var(--header)); overflow: auto; overscroll-behavior: contain; padding: .5rem var(--gutter) 2rem; background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: 0 40px 60px -30px rgb(7 26 47 / .3); }
   .js .site-header:not([data-mobile-open]) .site-nav, :root:not(.js) .menu-button { display: none; }
+  .js .site-header[data-mobile-open] .site-nav > * { animation: come .55s var(--out) backwards; }
+  .js .site-nav > :nth-child(2) { animation-delay: .04s; } .js .site-nav > :nth-child(3) { animation-delay: .08s; } .js .site-nav > :nth-child(4) { animation-delay: .12s; } .js .site-nav > :nth-child(5) { animation-delay: .16s; } .js .site-nav > :nth-child(6) { animation-delay: .2s; }
   /* Without scripts the whole menu stands open under the logo. */
   :root:not(.js) .site-header { height: auto; }
   :root:not(.js) .site-header-bar { flex-wrap: wrap; padding-top: 1.25rem; }
@@ -243,16 +283,17 @@ code, pre { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consola
   .sheet-head { flex-direction: column; align-items: flex-start; gap: .75rem; }
 }
 @media (max-width: 30rem) { .button { white-space: normal; } }
-@media print { .site-header, .site-footer, canvas { display: none !important; } body { background: #fff; } }
+@media print { .site-header, .site-footer, canvas { display: none !important; } body { background: #fff; } .js .reveal { opacity: 1 !important; translate: none !important; } [data-enter], .word > span { animation: none !important; translate: none !important; } }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  ::view-transition-group(root) { animation-duration: .42s; }
+  ::view-transition-group(root) { animation-duration: .3s; }
   .site-header { view-transition-name: site-header; }
 }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .js .reveal { opacity: 1; translate: none; }
+  [data-enter], .word > span { animation: none; }
 }
 /* High contrast drops every fill. What only a fill says is said again in the system's colours. */
 @media (forced-colors: active) {

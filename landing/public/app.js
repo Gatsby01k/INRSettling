@@ -189,6 +189,16 @@ import { setupSettlementTour } from './settlement-tour.js';
     });
   }
   $$('.app-nav').forEach(button => button.setAttribute('aria-label', button.textContent.trim()));
+  // The chart's bars stand up when the preview reaches the middle of the window.
+  if (!prefersReducedMotion.matches) {
+    const preview = $('.dashboard');
+    preview.classList.add('is-unread');
+    new IntersectionObserver(([entry], watch) => {
+      if (!entry.isIntersecting) return;
+      preview.classList.remove('is-unread');
+      watch.disconnect();
+    }, { rootMargin: '0px 0px -52% 0px' }).observe(preview);
+  }
   let searchTimer;
   $('#app-search').addEventListener('input', () => {
     clearTimeout(searchTimer);

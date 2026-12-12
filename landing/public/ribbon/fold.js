@@ -111,3 +111,47 @@ export function trace({ bend, roll }, pose = {}, out = new Float32Array(SAMPLES 
   }
   return out;
 }
+
+// What each face of the strip looks at. For every station and both faces: how much of the
+// space in front of the face other stretches of the strip fill (0 to 1), and how far along
+// the strip those stretches lie on average, which says what colour they are. A fold that
+// lies close over itself is dark and coloured there; an open one sees only the room.
+// Works on traced frames, so it holds in any pose. Every second station is worked out and
+// the ones between take the mean, which is as fine as the picture needs.
+export function facing(frames, scale = 1, width = .5, out = new Float32Array(SAMPLES * 4)) {
+  const row = SAMPLES * 4, both = row * 2, step = LENGTH / (SAMPLES - 1), long = step * scale, wide = width * scale / 3;
+  const reach = (width * 2.2 * scale) ** 2, close = (long * 9) ** 2, apart = (width * 1.3 * scale) ** 2, least = (long * .5) ** 2;
+  for (let i = 0; i < SAMPLES; i += 2) {
+    const o = i * 4, px = frames[o], py = frames[o + 1], pz = frames[o + 2], nx = frames[row + o], ny = frames[row + o + 1], nz = frames[row + o + 2];
+    let front = 0, frontAt = 0, back = 0, backAt = 0;
+    for (let j = 0; j < SAMPLES; j += 4) {
+      const middle = Math.min(SAMPLES - 1, j + 2), m = middle * 4, cx = frames[m] - px, cy = frames[m + 1] - py, cz = frames[m + 2] - pz, away = cx * cx + cy * cy + cz * cz;
+      if (away > reach) continue;
+      // Far off, four stations count as one patch across the whole width. Close by, each
+      // station counts alone, in three patches across.
+      const near = away <= close, first = near ? j : middle, last = near ? Math.min(SAMPLES - 1, j + 3) : middle, sides = away > apart ? 0 : 1;
+      const area = long * (near ? 1 : 4) * (sides ? wide : wide * 3) / Math.PI;
+      for (let k = first; k <= last; k++) {
+        if (k === i) continue;
+        const q = k * 4, mx = frames[row + q], my = frames[row + q + 1], mz = frames[row + q + 2];
+        for (let side = -sides; side <= sides; side++) {
+          const shift = side * wide, x = frames[q] + frames[both + q] * shift - px, y = frames[q + 1] + frames[both + q + 1] * shift - py, z = frames[q + 2] + frames[both + q + 2] * shift - pz;
+          const far = Math.max(least, x * x + y * y + z * z), up = x * nx + y * ny + z * nz, share = Math.abs(up * (x * mx + y * my + z * mz)) * area / (far * far);
+          if (up > 0) { front += share; frontAt += share * k; } else { back += share; backAt += share * k; }
+        }
+      }
+    }
+    // Layers behind the nearest one are hidden by it, so many layers count for little more than one.
+    out[o] = 1 - Math.exp(-1.4 * front); out[o + 1] = front ? frontAt / front * step : 0;
+    out[o + 2] = 1 - Math.exp(-1.4 * back); out[o + 3] = back ? backAt / back * step : 0;
+  }
+  for (let i = 1; i < SAMPLES; i += 2) {
+    const o = i * 4, a = o - 4, b = i + 1 < SAMPLES ? o + 4 : a;
+    for (const face of [0, 2]) {
+      const weight = out[a + face] + out[b + face];
+      out[o + face] = weight / 2;
+      out[o + face + 1] = weight ? (out[a + face] * out[a + face + 1] + out[b + face] * out[b + face + 1]) / weight : 0;
+    }
+  }
+  return out;
+}

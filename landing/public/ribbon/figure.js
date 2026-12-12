@@ -1,17 +1,16 @@
 // Folds outside the homepage opening: one per inner page, the corridor strip that turns
 // over with each choice, and the scene that closes the homepage.
-import { ease, emptyFold } from './fold.js';
+import { ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, place, refold } from './folds.js';
-import { createStage, leave, recall, veil } from './stage.js';
+import { createStage, inked, leave, recall, taken, veil } from './stage.js';
 import { turningStrip } from './turn.js';
 
 // Where the text beside a fold ends, in view units. The opening of a page also runs under the
 // menu, which stays with the window when the page is scrolled.
 function copyBeside(canvas, aspect) {
-  const frame = canvas.getBoundingClientRect(), unit = 2 / frame.height, range = document.createRange();
+  const frame = canvas.getBoundingClientRect(), unit = 2 / frame.height;
   const measure = (elements, top) => [...elements].filter(element => element.offsetWidth).map(element => {
-    range.selectNodeContents(element);
-    const box = (element.matches('a, nav') ? element : range).getBoundingClientRect();
+    const box = inked(element, element.matches('a, nav'));
     return { right: (box.right - frame.left) * unit - aspect, bottom: 1 - (box.bottom - top) * unit };
   });
   const menu = canvas.hasAttribute('data-first') ? document.querySelector('.site-header') : null;
@@ -27,8 +26,10 @@ const hold = ({ fold, pose, heat }) => ({ fold: { bend: fold.bend.slice(), roll:
 
 function foldScene(canvas) {
   const name = canvas.dataset.fold, first = canvas.hasAttribute('data-first'), night = canvas.closest('.night') ? 1 : 0;
-  const last = first ? recall(name) : 'flat', out = emptyFold();
-  let goal = name, before = FOLDS[last] ? last : 'flat', time = 1.9, arrival = before === name ? 1 : 0, started = first;
+  const carried = first ? taken(canvas) : null, last = first ? recall(name) : 'flat', out = emptyFold();
+  // The strip sets out from the one the last page handed over, from that page's fold, or flat.
+  let goal = name, before = FOLDS[last] ? last : 'flat', time = 1.9, arrival = !carried && before === name ? 1 : 0, started = first;
+  let origin = carried ? () => carried.from() : null, lead = carried ? 0 : .06;
   let from = null, to = null, state = null, stage = null, heat = null, text = null;
   const scene = createStage({
     canvas, limit: first ? 3e6 : 2.4e6,
@@ -38,16 +39,18 @@ function foldScene(canvas) {
         // In a directory the stage itself stands beside the text and fades out towards it.
         const beside = copyBeside(canvas, aspect), copy = canvas.hasAttribute('data-folio') ? [] : beside, lid = !beside.length;
         to = stand(goal, aspect, copy, lid);
-        if (before) from = stand(before, aspect, copy, lid);
+        if (before) from = origin?.() ?? stand(before, aspect, copy, lid);
         // Under the menu only, or under nothing, there is no text to keep clear of.
         const low = copy.filter(text => text.bottom < .7);
         text = low.length ? [Math.max(...low.map(text => text.right)) + aspect, 1 - Math.min(...low.map(text => text.bottom))].map(value => value * height / 2) : null;
       }
       arrival = still ? 1 : started ? Math.min(1, arrival + step / time) : arrival;
-      state = arrival < 1 ? refold(from, to, ease(before ? .06 + arrival * .94 : arrival), out) : to;
+      const share = ease(lead + arrival * (1 - lead));
+      state = arrival < 1 ? refold(from, to, share, out) : to;
       if (text) veil(canvas, ...text, arrival);
       if (heat) to.heat = to.heat.map((value, i) => still ? heat[i] : value + (heat[i] - value) * (1 - Math.exp(-step * 5)));
-      return { ...state, clock, flow: clock * .045, busy: arrival < 1, ...(night ? { night, shade: [0, 0, 0, .34], bounce: 1 } : {}) };
+      const time0 = carried?.clock ?? 0;
+      return { ...state, clock: clock + time0, flow: (carried?.flow ?? 0) + clock * .045, busy: arrival < 1, night: carried && before ? lerp(carried.night, night, share) : night };
     },
   });
   canvas.addEventListener('inrsettle:heat', ({ detail }) => { heat = detail; stage?.run.wake(); });
@@ -56,7 +59,7 @@ function foldScene(canvas) {
   }, { threshold: .4 }).observe(canvas);
   const follow = canvas.hasAttribute('data-folio') && browse(name, next => {
     if (next === goal || !state) return;
-    from = hold(state); before = null; goal = next; time = 1.05; arrival = 0;
+    from = hold(state); before = null; lead = 0; goal = next; time = 1.05; arrival = 0;
     to = stand(goal, canvas.clientWidth / canvas.clientHeight, []);
     leave(goal);
     stage?.run.wake();

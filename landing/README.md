@@ -39,8 +39,11 @@ The S of the mark is a folded strip of metal, and the whole site is that one str
 - **On a settlement record** the same S is engraved in fine lines, banknote style. Its
   pattern comes from the settlement's number.
 
-The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Where
-WebGL2 or scripts are missing, the stills in `public/assets/folds/` take its place and the
+The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Its metal
+reflects a room of lamps and dark cards that `studio.js` works out once. Each face is darkened
+and coloured by the layers of the strip that lie in front of it, and the strip throws a soft
+shadow on the page. Where
+WebGL2 or scripts are missing, the stills in `public/assets/folds-2/` take its place and the
 homepage story becomes an ordinary page. With reduced motion each scene is a single still
 image. Scenes rest while they are offscreen or the tab is hidden, and a movement cut short
 that way goes on from where it stopped. The artwork does not follow the cursor, and there is
@@ -64,6 +67,32 @@ no pause control: both are owner decisions.
   text shows only then.
 - **While the strip refolds** it may cross the text. A veil in the colour of the page keeps
   the text readable until the strip has settled.
+
+### How a page moves
+
+- **A page opens by itself.** The heading of every page is written into the HTML a word at a
+  time, and the stylesheet brings the words up with the first paint. The text and the buttons
+  under it stand there from that paint as a faint impression and then take their ink. No script
+  is involved, so the opening neither waits for one nor stutters while the strip is set up.
+  The elements of an opening carry `data-enter`.
+- **Further down, content settles in as it is reached.** `site.js` brings a heading marked
+  `data-lines` up a line at a time, lets anything marked `data-reveal` rise after it, and each
+  child of `data-stagger` a beat apart. `data-reveal="whole"` waits until all of the element is
+  in the window. What a reader goes straight past is simply there when they come back up. The
+  classes that hide anything are given by the script, so nothing waits for a script that never
+  runs.
+- **From page to page the strip is handed on.** The page being left writes down the fold, the
+  pose and the colour of its strip. The next page starts from exactly that picture and folds
+  into its own shape while the two pages cross-fade. A browser without view transitions between
+  pages shows the same refold after a plain change of page.
+- **The workspace preview stands up as it enters the window**, and its chart grows once it is
+  read. Where a browser cannot tie an animation to the scroll, the preview rises like any other
+  block.
+- **With reduced motion** none of this moves. Everything is simply there, and each scene is a
+  single still. In print the page is whole as well.
+
+A stylesheet that comes later replaces an animation of the same name without a word, so every
+`@keyframes` name is used once across the site. A test holds this.
 
 ### Without the scene
 
@@ -96,6 +125,7 @@ landing/
       folds.js            one fold per page, and how it is placed beside the text
       script.js           the homepage timeline, as data
       metal.js            the WebGL2 renderer
+      studio.js           the room the metal reflects, worked out once
       surface.js          the lettering cut into the metal
       run.js, stage.js    the frame loop, canvas size and quality
       opening.js          the homepage opening
@@ -121,8 +151,14 @@ landing/
    page's or covers the text.
 2. Run `node landing/scripts/build-seo.mjs`.
 3. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.
+   `render-share.mjs` redraws the picture for link previews the same way.
 
-`/assets/*` is cached for a year, so changed artwork needs a new file name.
+The build writes a page's heading out a word at a time, so its copy stays plain text.
+
+`/assets/*` is cached for a year, so changed artwork needs a new file name. Stills that are
+drawn again go into a new folder, named once as `stills` in `scripts/shell.mjs` and by hand in
+`public/index.html` and `lib/access-page.mjs`; the picture for link previews is named in
+`content/pages.mjs`. A test fails if a page still names an older folder.
 
 ## Typography
 

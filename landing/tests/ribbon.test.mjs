@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { pages } from '../content/pages.mjs';
-import { foldName } from '../scripts/shell.mjs';
+import { foldName, stills } from '../scripts/shell.mjs';
 import { initialSettlements } from '../public/app/data.js';
 import { engraving, ink } from '../public/ribbon/engrave.js';
-import { EYE, LENGTH, SAMPLES, blend, trace } from '../public/ribbon/fold.js';
+import { EYE, LENGTH, SAMPLES, blend, facing, trace } from '../public/ribbon/fold.js';
 import { FOLDS, outline, place, refold } from '../public/ribbon/folds.js';
 import { createRun } from '../public/ribbon/run.js';
+import { pack, through, unpack } from '../public/ribbon/stage.js';
+import { ROOM, SOFT, bake, mapped, studio } from '../public/ribbon/studio.js';
 import { frameStrip } from '../public/ribbon/turn.js';
 import { STEPS, fitHero, fitStep, isTall, pose, restAt, showing, stepAt } from '../public/ribbon/script.js';
 
@@ -48,9 +50,15 @@ test('every page has a fold of its own, drawn live and kept as a still', async (
     assert.match(html, new RegExp(`<canvas[^>]*data-fold="${foldName(page.path)}"`), page.path);
   }
   const files = (await readdir(site, { recursive: true })).filter(name => name.endsWith('.html'));
-  for (const file of files) for (const [, still] of (await readFile(new URL(file, site), 'utf8')).matchAll(/"(\/assets\/folds\/[^"]+)"/g)) {
-    await assert.doesNotReject(access(new URL('.' + still, site)), `${file} shows ${still}`);
+  // Artwork is cached for a year, so every still is named in the one folder that holds this drawing of them.
+  const entry = await readFile(new URL('../lib/access-page.mjs', import.meta.url), 'utf8');
+  for (const [file, html] of [['the workspace entry', entry], ...await Promise.all(files.map(async file => [file, await readFile(new URL(file, site), 'utf8')]))]) {
+    for (const [, still] of html.matchAll(/["' ,](\/assets\/folds[^"' ,]+)/g)) {
+      assert.ok(still.startsWith(stills + '/'), `${file} shows ${still}`);
+      await assert.doesNotReject(access(new URL('.' + still, site)), `${file} shows ${still}`);
+    }
   }
+  assert.match(entry, /\/assets\/folds/);
 });
 
 test('a fold never lies over the text beside it, and never takes its bends out of the window to avoid it', () => {
@@ -269,6 +277,76 @@ test('a movement cut short by scrolling away goes on when the scene is back', ()
   assert.equal(frames.size, 0);
   handlers.seen(false); handlers.seen(true);
   assert.equal(frames.size, 0, 'a finished scene does not start again');
+});
+
+test('the room the metal reflects is worked out once, each copy half the size of the last', () => {
+  const room = bake();
+  assert.equal(bake(), room, 'baked once');
+  assert.equal(room.length, SOFT.length);
+  for (const [level, { size, data }] of room.entries()) {
+    assert.equal(size, ROOM >> level);
+    assert.equal(data.length, size * size * 4);
+    assert.ok(data.every(value => Number.isFinite(value) && value >= 0), `copy ${level} holds only light`);
+  }
+  // A softer copy spreads its lamps out, so none is brighter in it than in the copy before.
+  const peak = ({ data }) => data.reduce((most, value, i) => i % 4 < 3 ? Math.max(most, value) : most, 0);
+  for (let level = 1; level < room.length; level++) assert.ok(peak(room[level]) <= peak(room[level - 1]), `copy ${level}`);
+  assert.ok(peak(room[0]) > 8, 'the sharpest copy holds the bare tubes');
+});
+
+test('a lamp hides the wall behind it, and the room is read as the metal reads it', () => {
+  const key = [-.5, .58, .64], length = Math.hypot(...key), [red, green, blue, wall] = studio(key.map(value => value / length));
+  assert.ok(red > 4 && green > 4 && blue > 3.5, 'the key light is bright');
+  assert.equal(wall, 0, 'and no wall shows through it');
+  const floor = studio([0, -1, 0]);
+  assert.deepEqual(floor.slice(0, 3), [0, 0, 0], 'no lamp stands under the strip');
+  assert.ok(floor[3] > 0, 'only the wall is seen there');
+  // Straight at the viewer is the middle of the picture; the far wall is its rim, met without a jump.
+  assert.deepEqual(mapped([0, 0, 1]), [0, 0]);
+  for (const angle of [0, 1.1, 2.6, 4.4]) {
+    const side = [Math.cos(angle) * .8, Math.sin(angle) * .8], near = mapped([...side, -.6 + 1e-9]), far = mapped([...side.map(value => value * .5), -.95]);
+    assert.ok(Math.abs(Math.hypot(...near) - 1) < 1e-6 && Math.abs(Math.hypot(...far) - 1) < 1e-9);
+    assert.ok(Math.hypot(near[0] - far[0], near[1] - far[1]) < 1e-6);
+  }
+});
+
+test('a face of the strip is shaded only by what lies in front of it, in any pose', () => {
+  assert.ok(facing(trace({ bend: new Float32Array(SAMPLES), roll: new Float32Array(SAMPLES) })).every(value => value === 0), 'a flat strip faces nothing');
+  const looks = facing(trace(FOLDS.opening.profile));
+  let most = 0;
+  for (let i = 0; i < SAMPLES; i++) for (const face of [0, 2]) {
+    const cover = looks[i * 4 + face], along = looks[i * 4 + face + 1];
+    assert.ok(cover >= 0 && cover <= 1 && along >= 0 && along <= LENGTH + 1e-4, `station ${i}`);
+    most = Math.max(most, cover);
+  }
+  assert.ok(most > .35, 'the layers of the S cover each other');
+  // Turned, moved and drawn larger, it is the same strip and is covered the same.
+  const scale = 1.7, turned = facing(trace(FOLDS.opening.profile, { yaw: .6, pitch: -.3, x: .4, y: -.2, scale }), scale);
+  let apart = 0;
+  for (let i = 0; i < SAMPLES; i++) for (const face of [0, 2]) apart = Math.max(apart, Math.abs(turned[i * 4 + face] - looks[i * 4 + face]));
+  assert.ok(apart < .02, `${apart}`);
+});
+
+test('a strip handed from one page to the next stays on the same pixels of the window', () => {
+  const bend = Float32Array.from({ length: SAMPLES }, (_, i) => Math.sin(i * .37) * 3.2);
+  assert.deepEqual(unpack(pack(bend)), bend, 'its shape survives the journey');
+  // Where a renderer puts a point: a pose magnifies about the middle of its canvas and shifts by parts of it.
+  const pixel = ({ zoom = 1, shiftX = 0, shiftY = 0 }, { left, top, width, height }, [u, v]) =>
+    [left + (zoom * u * height / width + shiftX + 1) / 2 * width, top + (1 - zoom * v - shiftY) / 2 * height];
+  const list = ({ left, top, width, height }) => [left, top, width, height];
+  const was = { left: 0, top: -240, width: 1440, height: 900 }, pose = { x: .3, yaw: .2, scale: 1.1 };
+  const boxes = [{ left: 0, top: 0, width: 1440, height: 900 }, { left: 677, top: 0, width: 763, height: 900 }, { left: 0, top: 96, width: 390, height: 540 }];
+  for (const now of boxes) {
+    const next = through(pose, list(was), now);
+    assert.deepEqual([next.x, next.yaw, next.scale], [.3, .2, 1.1], 'the fold itself is not touched');
+    for (const point of [[0, 0], [-1.4, .8], [2.1, -.95]]) {
+      const before = pixel(pose, was, point), after = pixel(next, now, point);
+      assert.ok(Math.hypot(before[0] - after[0], before[1] - after[1]) < 1e-9, `${before} and ${after}`);
+    }
+    // Handing it on twice comes to the same as handing it on once.
+    const twice = through(next, list(now), boxes[2]), once = through(pose, list(was), boxes[2]);
+    for (const name of ['zoom', 'shiftX', 'shiftY']) assert.ok(Math.abs(twice[name] - once[name]) < 1e-9, name);
+  }
 });
 
 // The owner asked for artwork that does not follow the cursor and for no pause control.

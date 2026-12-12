@@ -5,7 +5,7 @@ import { arrow } from './marks.mjs';
 
 export const origin = 'https://www.inrsettle.com';
 export const brand = 'INRSettle';
-export const shareImage = '/assets/share-one-ribbon.png';
+export const shareImage = '/assets/share-one-ribbon-2.png';
 export const socialProfiles = [
   { label: 'LinkedIn', url: 'https://www.linkedin.com/company/inrsettle/' },
   { label: 'X', url: 'https://x.com/INRSettle' },

@@ -1,116 +1,160 @@
 // Draws one strip of anodised metal with WebGL2. Bare steel takes colour where the
-// settlement has reached it: saffron first, teal once it has settled.
-import { EYE, LENGTH, MIDDLE, SAMPLES, trace } from './fold.js';
+// settlement has reached it: saffron first, teal once it has settled. The metal is brushed
+// along its length, sealed under a clear oxide, and lit by the room in studio.js.
+import { EYE, LENGTH, MIDDLE, SAMPLES, facing, trace } from './fold.js';
+import { SOFT, bake } from './studio.js';
 
 const STRIP = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aRing; layout(location=1) in float aIndex;
 uniform highp sampler2D uFrames; uniform mat4 uView; uniform vec2 uSize;
-out vec3 vP, vN, vB, vT, vS; out float vK;
+out vec3 vP, vN, vB, vT, vS; out vec2 vX;
 void main(){
   int i=int(aIndex);
-  vec4 a=texelFetch(uFrames,ivec2(i,0),0), n=texelFetch(uFrames,ivec2(i,1),0), b=texelFetch(uFrames,ivec2(i,2),0);
+  vec4 a=texelFetch(uFrames,ivec2(i,0),0), n=texelFetch(uFrames,ivec2(i,1),0), b=texelFetch(uFrames,ivec2(i,2),0), x=texelFetch(uFrames,ivec2(i,3),0);
   vP=a.xyz+b.xyz*aRing.x*uSize.x+n.xyz*aRing.y*uSize.y;
   vN=b.xyz*aRing.z+n.xyz*aRing.w; vB=b.xyz; vT=cross(n.xyz,b.xyz);
-  vS=vec3(n.w,aRing.x+.5,aRing.w); vK=a.w;
+  vS=vec3(n.w,aRing.x+.5,aRing.w); vX=aRing.w>0.?x.xy:x.zw;
   gl_Position=uView*vec4(vP,1.);
 }`;
+// What the strip looks like from a lamp: how settled it is, whether it is coloured at all, and
+// how far in front of the page it stands.
 const COVER = `#version 300 es
 precision highp float;
-in vec3 vS; uniform sampler2D uRamp; uniform vec2 uHeat; out vec4 o;
-void main(){ float t=uHeat.x+uHeat.y*(vS.x-${MIDDLE.toFixed(1)}); o=vec4(mix(vec3(.16,.24,.33),texture(uRamp,vec2(clamp(t,.004,.996),.5)).rgb,smoothstep(0.,.05,t)),1.); }`;
+in vec3 vP, vS; uniform vec2 uHeat; uniform float uFloor; out vec4 o;
+void main(){ float t=uHeat.x+uHeat.y*(vS.x-${MIDDLE.toFixed(1)}); o=vec4(clamp(t,0.,1.),smoothstep(0.,.05,t),clamp((vP.z-uFloor)*.5,0.,1.),1.); }`;
 const SCREEN = `#version 300 es
 out vec2 vUV; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); vUV=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
-const BLUR = `#version 300 es
+const blur = taps => `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uTex; uniform vec2 uStep; out vec4 o;
-void main(){ vec4 sum=vec4(0.); float total=0.; for(int i=-14;i<=14;i++){ float k=float(i)/6.5, g=exp(-.5*k*k); sum+=texture(uTex,vUV+uStep*float(i))*g; total+=g; } o=sum/total; }`;
+void main(){ vec4 sum=vec4(0.); float total=0.; for(int i=-${taps};i<=${taps};i++){ float k=float(i)/${(taps / 2.15).toFixed(2)}, g=exp(-.5*k*k); sum+=texture(uTex,vUV+uStep*float(i))*g; total+=g; } o=sum/total; }`;
 const FLOOR = `#version 300 es
 precision highp float;
 uniform mat4 uView,uLight; uniform vec3 uPlane; out vec3 vL;
 void main(){ vec2 c=vec2(gl_VertexID%2==0?-1.:1.,gl_VertexID<2?-1.:1.); vec4 p=vec4(c*uPlane.xy,uPlane.z,1.); vL=(uLight*p).xyz*.5+.5; gl_Position=uView*p; }`;
+// The shadow on the page. Close to the page it is tight and dark; under a part of the strip
+// that stands away it spreads and thins. The metal also throws some of its colour back.
 const SHADE = `#version 300 es
 precision highp float;
-in vec3 vL; uniform sampler2D uTex; uniform vec4 uShade; uniform float uBounce; out vec4 o;
-void main(){ vec2 e=smoothstep(vec2(0.),vec2(.06),vL.xy)*smoothstep(vec2(0.),vec2(.06),1.-vL.xy); vec4 m=texture(uTex,vL.xy)*e.x*e.y; float a=uShade.a*m.a; o=vec4(mix(uShade.rgb,pow(m.rgb/max(m.a,.001),vec3(1./2.2))*.62,uBounce)*a,a); }`;
+in vec3 vL; uniform sampler2D uNear,uFar,uHalo,uRamp; uniform vec4 uShade; uniform float uBounce,uSpill; out vec4 o;
+vec3 tone(vec4 m){ float a=max(m.a,.001); return pow(mix(vec3(.16,.24,.33),texture(uRamp,vec2(clamp(m.r/a,.004,.996),.5)).rgb,clamp(m.g/a,0.,1.)),vec3(1./2.2)); }
+void main(){
+  vec2 e=smoothstep(vec2(0.),vec2(.06),vL.xy)*smoothstep(vec2(0.),vec2(.06),1.-vL.xy); float edge=e.x*e.y;
+  vec4 near=texture(uNear,vL.xy)*edge, far=texture(uFar,vL.xy)*edge, halo=texture(uHalo,vL.xy)*edge;
+  float away=smoothstep(.08,.5,far.b/max(far.a,.001)*2.);
+  float a=uShade.a*mix(near.a*1.1,far.a,away), spill=uSpill*halo.a*(1.-.5*a);
+  vec3 lent=tone(halo), c=mix(uShade.rgb,lent*.62,uBounce);
+  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  o=vec4(c*a*(1.-spill)+lent*spill,a+spill-a*spill)*(1.+grain*.03);
+}`;
 const METAL = `#version 300 es
-precision highp float; precision highp sampler2DShadow;
-in vec3 vP,vN,vB,vT,vS; in float vK; out vec4 o;
-uniform vec3 uEye,uRecord,uScan; uniform vec2 uHeat,uSize; uniform mat4 uLight;
-uniform sampler2DShadow uDepth; uniform sampler2D uPrint,uRamp,uMark;
-uniform float uTile,uClock,uNight,uFlow,uTurned;
+precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
+in vec3 vP,vN,vB,vT,vS; in vec2 vX; out vec4 o;
+uniform vec3 uEye,uRecord,uScan,uWalls; uniform vec2 uHeat,uSize,uDrift; uniform mat4 uLight;
+uniform sampler2DShadow uDepth; uniform sampler2D uPrint,uRamp,uMark,uRoom;
+uniform float uTile,uFlow,uTurned,uLamps,uGap,uGlow;
 const float PI=3.14159265;
-float panel(vec3 d, vec3 l, vec3 up, vec2 size, float soft){
-  float z=dot(d,l); if(z<=.02) return 0.; vec2 q=vec2(dot(d,up),dot(d,cross(l,up)))/z;
-  vec2 a=smoothstep(size+soft,size-soft,abs(q)); return a.x*a.y;
+// The room is a picture of every direction, flat about the one that points at the viewer.
+// The lamps drift a little, so the room is turned before it is read.
+vec3 room(vec3 d, float level){
+  d=normalize(d); d.xz=mat2(uDrift.x,-uDrift.y,uDrift.y,uDrift.x)*d.xz;
+  vec2 at=d.xy; float z=d.z; if(z<-.6){ at=normalize(at+1e-5)*.8; z=-.6; }
+  vec4 seen=textureLod(uRoom,at/(1.+z)*.25+.5,level);
+  return seen.rgb*uLamps+uWalls*seen.a;
 }
-// The room the metal reflects: a wide key light, two slim edge lights and dark flags between them.
-vec3 room(vec3 d, float r){
-  float drift=sin(uClock*.31)*.13, sky=smoothstep(-.5-r,.95+r,d.y);
-  vec3 c=mix(mix(vec3(.075,.10,.14),vec3(.47,.525,.59),sky),mix(vec3(.008,.015,.026),vec3(.04,.072,.115),sky),uNight);
-  c*=1.-.68*smoothstep(.30+r,.0,abs(d.y+.10));
-  c*=1.-.62*smoothstep(.36+r,.0,abs(d.x-.40-drift))*smoothstep(-.1,.5,d.y);
-  vec3 k=normalize(vec3(-.50+drift,.78,.50)), ku=vec3(.85,.2,.45);
-  c+=vec3(1.5,1.48,1.43)*panel(d,k,normalize(ku-k*dot(ku,k)),vec2(.38,.25),.20+r);
-  vec3 f=normalize(vec3(.62+drift,.62,.48));
-  c+=vec3(.95,1.02,1.1)*panel(d,f,normalize(ku-f*dot(ku,f)),vec2(.13,.5),.14+r);
-  vec3 a=normalize(vec3(.95,.06+drift*.4,.30));
-  c+=vec3(1.5,1.6,1.7)*panel(d,a,normalize(cross(a,vec3(0.,1.,0.))),vec2(.10,1.2),.05+r);
-  vec3 b=normalize(vec3(-.96,.02,.28));
-  c+=vec3(1.1,1.08,1.02)*panel(d,b,normalize(cross(b,vec3(0.,1.,0.))),vec2(.07,1.2),.05+r);
-  float wave=.5+.5*cos(6.2832*((d.x*1.1-d.z*.18+drift*.5)*.95+.12));
-  c+=vec3(.66,.69,.73)*wave*wave*smoothstep(.10,.55,d.y)*smoothstep(1.04,.78,d.y)*(1.-.6*uNight);
-  c+=vec3(1.2,1.26,1.32)*panel(d,normalize(vec3(.1+drift,.98,-.30)),vec3(1.,0.,0.),vec2(2.2,.08),.07+r);
-  return c;
-}
+float blurred(float soft){ return soft<${SOFT[1]}?soft/${SOFT[1]}:1.+log2(soft/${SOFT[1]}); }
 float lit(vec3 p, vec3 n){
   vec3 q=(uLight*vec4(p+n*.012,1.)).xyz*.5+.5; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) return 1.;
+  // Eight looks around the point, each turned on from the last by the golden angle.
   float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*2.*PI, s=0.;
-  for(int i=0;i<14;i++){ float f=float(i)+.5, r=sqrt(f/14.)*.011, t=a+f*2.39996; s+=texture(uDepth,vec3(q.xy+vec2(cos(t),sin(t))*r,q.z-.0012)); }
-  return s/14.;
+  vec2 arm=vec2(cos(a),sin(a))*.011;
+  for(int i=0;i<8;i++){ s+=texture(uDepth,vec3(q.xy+arm*sqrt((float(i)+.5)/8.),q.z-.0012)); arm=mat2(-.7373688,.6754903,-.6754903,-.7373688)*arm; }
+  return s/8.;
+}
+float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
+// Brushing: fine lines that run the length of the strip, never two alike.
+float brushed(float y, float lines){
+  float i=floor(y*lines), f=fract(y*lines);
+  return (mix(hash(i),hash(i+1.),f*f*(3.-2.*f))-.5)*(1.-smoothstep(.22,.55,lines*fwidth(y)));
 }
 // Compress brightness without shifting hue, so saffron stays saffron under the key light.
-vec3 expose(vec3 c){ float m=max(c.r,max(c.g,c.b))+1e-5; vec3 h=c/m; h=mix(h,vec3(1.),smoothstep(1.3,5.,m)*.7); return h*(1.-exp(-1.42*m)); }
+vec3 expose(vec3 c){ float m=max(c.r,max(c.g,c.b))+1e-5; vec3 h=c/m; h=mix(h,vec3(1.),smoothstep(1.4,6.,m)*.72); return h*(1.-exp(-1.42*m)); }
 void main(){
-  vec3 V=normalize(uEye-vP), N=normalize(vN), B=normalize(vB), T=normalize(vT);
+  vec3 V=normalize(uEye-vP), G=normalize(vN), B=normalize(vB), T=normalize(vT);
   float face=vS.z, plate=smoothstep(.55,.95,abs(face)); bool front=face>0.;
   // Read both faces the right way up, whether the strip was folded over or twisted over.
   bool twisted=!front&&uTurned>.5; float v=twisted?1.-vS.y:vS.y, m=vS.x-uFlow;
-  vec4 ink=texture(uPrint,vec2((front||twisted?m:-m)/uTile,v));
-  float grain=ink.b-.5;
-  N=normalize(N+(B*grain*.17+T*(sin(vS.x*5.1)*.006+sin(vS.x*11.7+1.3)*.004))*plate);
-  float NV=clamp(dot(N,V),.001,1.);
+  vec2 at=vec2((front||twisted?m:-m)/uTile,v), ax=dFdx(at), ay=dFdy(at);
+  vec4 ink=texture(uPrint,at);
+  float grain=(ink.b-.5)+brushed(vS.y+.004*sin(vS.x*2.3),150.)*.5+brushed(vS.y,46.)*.2;
   float t=uHeat.x+uHeat.y*(vS.x-${MIDDLE.toFixed(1)})+(vS.y-.5)*.16*abs(uHeat.y);
   float oxide=smoothstep(-.015,.05,t);
-  vec3 heat=texture(uRamp,vec2(clamp(clamp(t,0.,1.)+(1.-NV)*.07-.02*grain,.004,.996),.5)).rgb;
-  vec3 steel=vec3(.635,.66,.69);
   float etch=ink.r*plate, line=ink.g*plate;
+  // How steeply the lettering falls away, read from the print itself: across one pixel of
+  // the screen or one of the print, whichever is the larger.
+  vec2 reach=max(1./vec2(textureSize(uPrint,0)),.7*vec2(length(vec2(ax.x,ay.x)),length(vec2(ax.y,ay.y))));
+  float coarse=log2(max(reach.x*float(textureSize(uPrint,0).x),reach.y*float(textureSize(uPrint,0).y)));
+  vec2 fall=vec2(textureLod(uPrint,at+vec2(reach.x,0.),coarse).r-textureLod(uPrint,at-vec2(reach.x,0.),coarse).r,textureLod(uPrint,at+vec2(0.,reach.y),coarse).r-textureLod(uPrint,at-vec2(0.,reach.y),coarse).r)/(2.*reach);
+  vec2 rise=vec2(dot(fall,ax),dot(fall,ay))*plate;
   vec2 ruv=vec2((vS.x-uRecord.x)/uRecord.y,v); if(!front&&!twisted) ruv.x=1.-ruv.x;
-  vec2 dx=dFdx(ruv), dy=dFdy(ruv);
   if(uRecord.z>0.&&ruv.x>0.&&ruv.x<1.){
     line*=1.-.82*uRecord.z*smoothstep(0.,.03,ruv.x)*smoothstep(1.,.97,ruv.x)*smoothstep(.2,.26,v)*smoothstep(.8,.74,v);
     // Red is cut into the upper face and green into the underside.
-    vec2 cut=textureGrad(uMark,ruv,dx,dy).rg; etch=max(etch,(front?cut.r:cut.g)*plate*uRecord.z);
+    vec2 rx=dFdx(ruv), ry=dFdy(ruv), far=max(1./vec2(textureSize(uMark,0)),.7*vec2(length(vec2(rx.x,ry.x)),length(vec2(rx.y,ry.y))));
+    #define CUT(by) (front?textureGrad(uMark,ruv+by,rx,ry).r:textureGrad(uMark,ruv+by,rx,ry).g)
+    float cut=CUT(vec2(0.))*plate*uRecord.z;
+    if(cut>etch){
+      etch=cut; fall=vec2(CUT(vec2(far.x,0.))-CUT(vec2(-far.x,0.)),CUT(vec2(0.,far.y))-CUT(vec2(0.,-far.y)))/(2.*far);
+      rise=vec2(dot(fall,rx),dot(fall,ry))*plate*uRecord.z;
+    }
   }
+  // A letter is cut into the metal, so its walls turn the light: one side of every stroke
+  // catches a lamp and the other falls dark.
+  vec3 px=dFdx(vP), py=dFdy(vP), r1=cross(py,G), r2=cross(G,px); float det=dot(px,r1);
+  vec3 wall=sign(det)*(rise.x*r1+rise.y*r2)/(abs(det)+1e-9)*uSize.x*.0042;
+  wall*=min(1.,1.3/(length(wall)+1e-5));
+  vec3 N=normalize(G+(B*grain*.15+T*(sin(vS.x*5.1)*.012+sin(vS.x*11.7+1.3)*.008))*plate+wall);
+  float NV=clamp(dot(N,V),.001,1.);
+  vec3 dye=texture(uRamp,vec2(clamp(clamp(t,0.,1.)+(1.-NV)*.07-.02*grain,.004,.996),.5)).rgb;
+  vec3 steel=vec3(.5,.525,.56);
   // Etching cuts through the colour to bright metal, and darkens bare steel.
-  vec3 F0=mix(steel,heat,oxide);
+  vec3 F0=mix(steel,dye,oxide);
   F0=mix(F0,mix(vec3(.05,.085,.135),vec3(.95,.97,.98),oxide),etch*.94);
   F0*=1.-line*mix(.40,.32,oxide);
-  float rough=mix(.10,.16,oxide)+.06*line+.05*etch;
-  vec3 spec=vec3(0.); float total=0.;
-  for(int i=-4;i<=4;i++){ float k=float(i)/4., w=exp(-2.2*k*k); vec3 n=normalize(N+B*k*mix(.02,.34,plate)); spec+=room(normalize(reflect(-V,n)+vP*vec3(.52,.24,.2)),rough)*w; total+=w; }
-  spec=spec/total*(1.+grain*mix(.62,.40,oxide)*plate);
-  vec3 F=F0+(1.-F0)*pow(1.-NV,5.)*.85;
-  float seen=lit(vP,N), soft=clamp(dot(N,normalize(vec3(-.45,.8,.62)))*.6+.4,0.,1.);
-  float ao=1.-.55*clamp(vK*sign(face)*uSize.x*.55,0.,1.)*plate;
-  vec3 satin=mix(steel*.23,heat*.56,oxide)*mix(vec3(1.),vec3(.35,.42,.5),uNight);
-  satin=mix(satin,mix(vec3(.035,.055,.085),vec3(.74,.765,.785),oxide),etch*.92);
-  vec3 c=spec*F*mix(.46,1.,seen)*ao+satin*(soft*mix(.35,1.,seen)+.22)*ao*.62;
-  c*=1.-.62*etch*(1.-oxide);
+  float soft=mix(.085,.115,oxide)+.04*line+.16*etch, spread=mix(.02,.21,plate)*(1.-.55*etch);
+  // The lamps are near, so what a point reflects depends on where it is on the strip.
+  vec3 place=vP*vec3(.52,.24,.2), base=vec3(0.), coat=vec3(0.); float total=0., level=blurred(soft);
+  for(int i=-2;i<=2;i++){ float k=float(i)/2., w=exp(-2.*k*k); base+=room(reflect(-V,normalize(N+B*k*spread))+place,level)*w; total+=w; }
+  base/=total;
+  // An engraved line is a groove; it shows a different part of the room than the face it is cut in.
+  if(line>.02) base=mix(base,room(reflect(-V,normalize(N+T*.32))+place,level),line*.6);
+  // The seal over the colour is smooth, so it shows the lamps nearly as they are.
+  coat=room(reflect(-V,normalize(mix(G,N,.45)+wall*.4))+place,blurred(.042));
+  vec3 around=room(N,blurred(.95));
+  // Where the strip lies over itself, a face reflects the strip and not the room.
+  float tn=uHeat.x+uHeat.y*(vX.y-${MIDDLE.toFixed(1)}), cover=vX.x*plate, met=cover*smoothstep(.08,.65,NV);
+  vec3 other=mix(steel,texture(uRamp,vec2(clamp(tn,.004,.996),.5)).rgb,smoothstep(-.015,.05,tn))*mix(.62,.16,cover)*uGap;
+  base=mix(base,other,met); coat=mix(coat,other,met); around=mix(around,other*1.3,cover*.85);
+  float key=mix(.5,1.,lit(vP,G));
+  float glance=pow(1.-NV,5.);
+  vec3 F=F0+(1.-F0)*glance*.85;
+  // The sealed oxide over the colour reflects a little of everything, more at a glancing angle.
+  float seal=(.04+.96*glance)*oxide*(1.-etch)*plate*.9;
+  float satin=mix(.05,.14,oxide)*(1.+1.4*etch);
+  vec3 c=(base*key*(1.+grain*mix(.5,.34,oxide)*plate)*F+around*F0*satin*mix(.7,1.,key))*(1.-seal)+coat*key*seal;
+  c*=1.-.5*etch*(1.-oxide);
   // A single reading light passes along the strip during preflight.
-  float beam=(vS.x-uScan.x)/uScan.y; c+=mix(vec3(.9,.95,1.),heat+.35,oxide)*exp(-beam*beam)*uScan.z*(.35+.65*NV)*plate;
-  o=vec4(pow(expose(c),vec3(1./2.2)),1.);
+  float beam=(vS.x-uScan.x)/uScan.y; c+=mix(vec3(.9,.95,1.),dye+.35,oxide)*exp(-beam*beam)*uScan.z*(.35+.65*NV)*plate;
+  if(uGlow>.5){ float peak=max(c.r,max(c.g,c.b)); o=vec4(mix(c/max(peak,1e-4),vec3(1.),.45)*(1.-exp(-.55*max(peak-1.7,0.))),1.); return; }
+  float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  o=vec4(pow(expose(c),vec3(1./2.2))+noise/255.,1.);
 }`;
+// The glow of the brightest reflections, added to the picture as a lens would add it.
+const BLOOM = `#version 300 es
+precision highp float;
+in vec2 vUV; uniform sampler2D uTex; uniform float uGain; out vec4 o;
+void main(){ o=vec4(texture(uTex,vUV).rgb*uGain,0.); }`;
 
 function program(gl, vertex, fragment) {
   const id = gl.createProgram();
@@ -152,7 +196,7 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: keep, failIfMajorPerformanceCaveat: strict });
   if (!gl) return null;
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  const passes = { metal: program(gl, STRIP, METAL), cover: program(gl, STRIP, COVER), blur: program(gl, SCREEN, BLUR), floor: program(gl, FLOOR, SHADE) };
+  const passes = { metal: program(gl, STRIP, METAL), cover: program(gl, STRIP, COVER), wide: program(gl, SCREEN, blur(14)), tight: program(gl, SCREEN, blur(4)), floor: program(gl, FLOOR, SHADE), bloom: program(gl, SCREEN, BLOOM) };
 
   // Cross-section: two flat faces joined by rolled edges.
   const ring = [], r = thick / width;
@@ -175,27 +219,39 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
 
   const texture = (min, wrap, fill) => {
     const id = gl.createTexture(), mip = min === gl.LINEAR_MIPMAP_LINEAR;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, id); fill();
-    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, id);
+    if (fill() !== false && mip) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mip ? gl.LINEAR : min);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (mip && aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(12, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     return id;
   };
   const empty = (format, w, h, kind, type) => () => gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, kind, type, null);
-  const frames = texture(gl.NEAREST, gl.CLAMP_TO_EDGE, empty(gl.RGBA32F, SAMPLES, 3, gl.RGBA, gl.FLOAT));
+  const frames = texture(gl.NEAREST, gl.CLAMP_TO_EDGE, empty(gl.RGBA32F, SAMPLES, 4, gl.RGBA, gl.FLOAT));
   const colours = texture(gl.LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 1, 0, gl.RGBA, gl.FLOAT, ramp(HEAT)));
   const paper = texture(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, print));
+  // Every copy of the room is given as it is; the smaller ones are blurred, not just shrunk.
+  const room = texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => {
+    const copies = bake();
+    for (const [level, { size, data }] of copies.entries()) gl.texImage2D(gl.TEXTURE_2D, level, gl.RGBA16F, size, size, 0, gl.RGBA, gl.FLOAT, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, copies.length - 1);
+    return false;
+  });
   const depth = texture(gl.LINEAR, gl.CLAMP_TO_EDGE, () => { empty(gl.DEPTH_COMPONENT24, shadow, shadow, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT)(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); });
-  const flat = size => texture(gl.LINEAR, gl.CLAMP_TO_EDGE, empty(gl.RGBA8, size, size, gl.RGBA, gl.UNSIGNED_BYTE));
-  const target = (colour, attach) => { const id = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, id); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colour, 0); attach?.(); return id; };
-  const SOFT = 256, GROUND = 512, cast = flat(GROUND), across = flat(SOFT), down = flat(SOFT);
-  const toLight = target(flat(shadow), () => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0));
-  const toGround = target(cast, () => { gl.bindRenderbuffer(gl.RENDERBUFFER, gl.createRenderbuffer()); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, GROUND, GROUND); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, gl.getParameter(gl.RENDERBUFFER_BINDING)); });
-  const toAcross = target(across), toDown = target(down);
+  const flat = (w, h = w) => texture(gl.LINEAR, gl.CLAMP_TO_EDGE, empty(gl.RGBA8, w, h, gl.RGBA, gl.UNSIGNED_BYTE));
+  const deep = (w, h) => { const id = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, id); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); return id; };
+  const target = (colour, attach) => { const id = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, id); if (colour) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colour, 0); attach?.(); return id; };
+  const GROUND = 512, FAR = 256, HALO = 128, cast = flat(GROUND), nearA = flat(GROUND), nearB = flat(GROUND), farA = flat(FAR), farB = flat(FAR), haloA = flat(HALO), haloB = flat(HALO);
+  const toLight = target(null, () => { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); });
+  const toGround = target(cast, () => gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep(GROUND, GROUND)));
+  const to = new Map([nearA, nearB, farA, farB, haloA, haloB].map(colour => [colour, target(colour)]));
+  // The glow is drawn at a quarter of the size of the picture, whatever that is.
+  const glow = { w: 0, h: 0, a: flat(1), b: flat(1), depth: deep(1, 1) };
+  glow.toA = target(glow.a, () => gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, glow.depth)); glow.toB = target(glow.b);
   const marks = new Map(), blank = texture(gl.LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)));
 
-  const data = new Float32Array(SAMPLES * 12), eye = EYE;
+  const data = new Float32Array(SAMPLES * 16), looks = data.subarray(SAMPLES * 12), eye = EYE;
+  let folded = NaN;
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function lamp(aspect, direction) {
     const length = Math.hypot(...direction), z = direction.map(v => v / length), side = Math.hypot(z[2], z[0]);
@@ -213,39 +269,81 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, source)));
       if (old) gl.deleteTexture(old);
     },
-    render({ fold, pose, heat = [.35, .23], clock = 0, night = 0, flow = 0, turned = 0, record, scan = [0, 1, 0], floor = -.42, shade = [.09, .22, .36, .27], bounce = .55, blur = .0034, sun = [-.16, .42, .9] }) {
+    // `night` runs from 0, the lit page, to 1, the dark one, and sets the shadow, the light the
+    // strip throws back and its glow unless a scene names them.
+    render({ fold, pose, heat = [.35, .23], clock = 0, night = 0, flow = 0, turned = 0, record, scan = [0, 1, 0], floor = -.42, shade, bounce, blur: soften = .0034, sun = [-.16, .42, .9], spill, bloom }) {
+      const dusk = (day, dark) => day + (dark - day) * night;
+      shade ??= [dusk(.09, 0), dusk(.22, 0), dusk(.36, 0), dusk(.27, .34)]; bounce ??= dusk(.55, 1); spill ??= dusk(.035, .3); bloom ??= dusk(.32, .8);
       const scale = pose.scale || 1, size = [width * scale, thick * scale], aspect = canvas.width / canvas.height, near = .5, far = eye + 8;
       trace(fold, pose, data);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SAMPLES, 3, gl.RGBA, gl.FLOAT, data);
-      const view = new Float32Array([eye / aspect, 0, 0, 0, 0, eye, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, -eye * (far + near) / (near - far) + 2 * far * near / (near - far), eye]);
+      // What the faces look at depends on the shape alone, so it is worked out again only
+      // when the fold has changed.
+      let shape = 0;
+      for (let i = 0; i < SAMPLES; i += 3) shape += fold.bend[i] * (i % 11 + 1) + fold.roll[i] * (i % 7 + 3);
+      if (shape !== folded) { facing(data, scale, width, looks); folded = shape; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SAMPLES, 4, gl.RGBA, gl.FLOAT, data);
+      // The lens can be moved off its axis and its picture enlarged, which is how a strip
+      // handed over from another page first stands exactly where that page showed it.
+      const { zoom = 1, shiftX = 0, shiftY = 0 } = pose;
+      const view = new Float32Array([zoom * eye / aspect, 0, 0, 0, 0, zoom * eye, 0, 0, -shiftX, -shiftY, (far + near) / (near - far), -1, shiftX * eye, shiftY * eye, -eye * (far + near) / (near - far) + 2 * far * near / (near - far), eye]);
       const high = lamp(aspect, [-.42, .74, .62]), low = lamp(aspect, sun);
       const paint = (pass, fbo, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); gl.useProgram(pass.id); return pass.at; };
       const sheet = () => gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_INT, 0);
+      const smear = (pass, from, mid, out, pixels, x, y) => {
+        for (const [source, colour, dx, dy] of [[from, mid, x, 0], [mid, out, 0, y]]) {
+          const u = paint(pass, to.get(colour), pixels, pixels);
+          bind(0, source, u.uTex); gl.uniform2f(u.uStep, dx, dy); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+      };
 
+      const metalled = (fbo, pixels, lines, glowing) => {
+        const u = paint(passes.metal, fbo, pixels, lines);
+        bind(0, frames, u.uFrames); bind(1, depth, u.uDepth); bind(2, paper, u.uPrint); bind(3, colours, u.uRamp); bind(4, marks.get(record?.key) || blank, u.uMark); bind(5, room, u.uRoom);
+        gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, high); gl.uniform3f(u.uEye, 0, 0, eye);
+        gl.uniform2fv(u.uSize, size); gl.uniform2fv(u.uHeat, heat); gl.uniform1f(u.uTile, width * 32 / 3); gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uTurned, turned);
+        gl.uniform2f(u.uDrift, Math.cos(drift), Math.sin(drift)); gl.uniform1f(u.uLamps, dusk(1, .9)); gl.uniform1f(u.uGap, dusk(1, .8)); gl.uniform1f(u.uGlow, glowing);
+        gl.uniform3f(u.uWalls, dusk(1, .016), dusk(1.02, .03), dusk(1.05, .05));
+        gl.uniform3fv(u.uScan, scan); gl.uniform3f(u.uRecord, record?.at ?? 0, record?.length ?? LENGTH, record?.mix ?? 0);
+        sheet();
+      };
+      const w = Math.max(1, canvas.width >> 2), h = Math.max(1, canvas.height >> 2), drift = Math.sin(clock * .31) * .1;
+      if (w !== glow.w || h !== glow.h) {
+        Object.assign(glow, { w, h });
+        for (const id of [glow.a, glow.b]) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, id); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+        gl.bindRenderbuffer(gl.RENDERBUFFER, glow.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      }
+
+      // Everything that is drawn aside comes first, so the picture itself is drawn in one go.
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.bindVertexArray(strip);
       for (const [fbo, light, pixels] of [[toLight, high, shadow], [toGround, low, GROUND]]) {
         const u = paint(passes.cover, fbo, pixels, pixels);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        bind(0, frames, u.uFrames); bind(1, colours, u.uRamp); gl.uniform2fv(u.uHeat, heat); gl.uniform2fv(u.uSize, size); gl.uniformMatrix4fv(u.uView, false, light);
+        bind(0, frames, u.uFrames); gl.uniform2fv(u.uHeat, heat); gl.uniform2fv(u.uSize, size); gl.uniform1f(u.uFloor, floor); gl.uniformMatrix4fv(u.uView, false, light);
         sheet();
       }
+      // The strip once more, small, keeping only what glows.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, glow.toA); gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      metalled(glow.toA, w, h, 1);
       gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(bare);
-      for (const [fbo, source, x, y] of [[toAcross, cast, blur, 0], [toDown, across, 0, blur * 1.25]]) {
-        const u = paint(passes.blur, fbo, SOFT, SOFT);
+      smear(passes.tight, cast, nearA, nearB, GROUND, soften * .42, soften * .52);
+      smear(passes.wide, cast, farA, farB, FAR, soften, soften * 1.25);
+      smear(passes.wide, farB, haloA, haloB, HALO, soften * 2.6, soften * 3.2);
+      for (const [source, fbo, x, y] of [[glow.a, glow.toB, 1.1 / w, 0], [glow.b, glow.toA, 0, 1.1 / h]]) {
+        const u = paint(passes.wide, fbo, w, h);
         bind(0, source, u.uTex); gl.uniform2f(u.uStep, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
+
+      // The page behind the strip, the strip, and its glow over both.
       let u = paint(passes.floor, null, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, low); gl.uniform3f(u.uPlane, aspect * 1.5 + .4, 1.9, floor); gl.uniform4fv(u.uShade, shade); gl.uniform1f(u.uBounce, bounce);
-      bind(0, down, u.uTex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
+      gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, low); gl.uniform3f(u.uPlane, aspect * 1.5 + .4, 1.9, floor); gl.uniform4fv(u.uShade, shade); gl.uniform1f(u.uBounce, bounce); gl.uniform1f(u.uSpill, spill);
+      bind(0, nearB, u.uNear); bind(1, farB, u.uFar); bind(2, haloB, u.uHalo); bind(3, colours, u.uRamp); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(strip);
-      u = paint(passes.metal, null, canvas.width, canvas.height);
-      bind(0, frames, u.uFrames); bind(1, depth, u.uDepth); bind(2, paper, u.uPrint); bind(3, colours, u.uRamp); bind(4, marks.get(record?.key) || blank, u.uMark);
-      gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, high); gl.uniform3f(u.uEye, 0, 0, eye);
-      gl.uniform2fv(u.uSize, size); gl.uniform2fv(u.uHeat, heat); gl.uniform1f(u.uTile, width * 32 / 3); gl.uniform1f(u.uClock, clock); gl.uniform1f(u.uNight, night); gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uTurned, turned);
-      gl.uniform3fv(u.uScan, scan); gl.uniform3f(u.uRecord, record?.at ?? 0, record?.length ?? LENGTH, record?.mix ?? 0);
-      sheet(); gl.bindVertexArray(null);
+      metalled(null, canvas.width, canvas.height, 0);
+      gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(bare);
+      u = paint(passes.bloom, null, canvas.width, canvas.height);
+      bind(0, glow.a, u.uTex); gl.uniform1f(u.uGain, bloom); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindVertexArray(null);
     },
   };
 }
