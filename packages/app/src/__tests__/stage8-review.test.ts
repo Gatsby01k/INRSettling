@@ -133,7 +133,10 @@ describe('a customer event envelope', () => {
     expect(sent).not.toBe('')
     // Not "the payload happens not to be here" — the internal vocabulary is
     // absent from the whole document, which is the property § 10.2 states.
-    expect(sent).not.toMatch(/T01|DRAFT|internal_note|do not ship this/)
+    // The envelope's own timestamps are left out of the search: one written in
+    // the hour of 01 UTC spells `T01` with no help from the event row.
+    const worded = sent.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, '')
+    expect(worded).not.toMatch(/T01|DRAFT|internal_note|do not ship this/)
     expect(sent).not.toMatch(/"transition"/)
 
     const envelope = JSON.parse(sent) as Record<string, unknown>
