@@ -63,16 +63,17 @@ Still to be checked on the hosted preview: physical phones, assistive technology
 
 ## Studio metal and motion
 
-11 December 2026 · The strip is drawn by a new renderer, every page opens with a short movement of its own, content further down settles in as it is reached, and the strip is handed from one page to the next. The [site README](../landing/README.md#how-a-page-moves) describes the motion. Routes, claims, structured data, the inquiry and intake paths and the workspace's seven sections are unchanged. All checks ran against the local preview.
+11 December 2026 · The strip is drawn by a new renderer, every page opens with a short movement of its own, content further down settles in as it is reached, and the strip is handed from one page to the next. The [site README](../landing/README.md#how-a-page-moves) describes the motion. Routes, claims, structured data, the inquiry and intake paths and the workspace's seven sections are unchanged. The checks ran against the local preview, and after the release on 12 December against the live site where the table says so.
 
 | Acceptance area | Evidence |
 | --- | --- |
-| Build and regression | The site suite passed: 101 tests, of which the two that need PostgreSQL were skipped. Lint and the repository's motion and style checks passed. The other steps of `pnpm run verify` were not run again for this change. |
+| Build and regression | Locally the type check, lint, every repository check and the site suite passed: 101 tests, of which the two that need PostgreSQL were skipped. CI then ran `pnpm run verify` on the released commit. Every step before the application tests passed, the site suite with all 101 tests. Of the 1,705 application tests one failed, and not because of this change: a webhook test searched a whole event for the internal code `T01` and found it in a timestamp written in the hour of 01 UTC. That test no longer searches timestamps. |
 | Public pages | 35 pages were opened in Chromium at 390 × 844 and 1440 × 900 px, with motion and with reduced motion. Across the 140 renders there were no axe violations, horizontal overflow, script errors or failed page resources. Every heading that is split into words carried its sentence as a label, and after a walk down each page nothing was left out of sight. |
 | Safari engine | The WebKit engine of macOS opened the homepage at five positions and four inner pages at 390 and 1440 px, at three positions each. The opening of two pages and a move from one page to the next were captured frame by frame. |
 | Fallbacks | Checked without scripts, without WebGL2, with the main script failing to load, without view transitions between pages, and with back and forward. In each the text is present and the strip or its still is shown. Firefox itself was not run. |
 | Loading | With 1.6 Mbps, 150 ms of latency and a CPU slowed four times, the first paint and the largest paint came together: after 1.5 s on the homepage and after 1.2 s on a product page, the planner and the developers page, with no layout shift. |
 | Artwork | The 65 stills and the picture for link previews were drawn again by the new renderer. They are saved under new names, because artwork is cached for a year. |
+| Live site | After the release the same 35 pages were opened on the live site at both sizes, with motion: no axe violations, horizontal overflow, script errors or failed page resources. Pages are revalidated on every visit. The stills and the picture for link previews are served from their new addresses with a one-year immutable cache, and the old addresses answer 404. The opening of two pages and a move from the homepage to the developers page were captured frame by frame. |
 
 Found and fixed along the way:
 
@@ -81,4 +82,6 @@ Found and fixed along the way:
 - A heading that was out of sight while the script split it into words lost its label for screen readers.
 - Safari could play the exit of the empty toast as the homepage loaded.
 
-Still to be checked on the hosted preview: physical phones, assistive technology, Firefox and the deployed cache headers.
+Open: a move to a page whose tab is not being painted logs one console error, because the browser calls the change of pages off before the page can answer it. Nothing on screen is affected.
+
+Still to be checked: physical phones, assistive technology and Firefox.
