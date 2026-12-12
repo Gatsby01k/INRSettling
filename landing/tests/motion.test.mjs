@@ -89,7 +89,7 @@ test('every page hands the strip on, and takes it, with the same script', () => 
 
 test('each capability in the register carries the line its dialog opens with', async () => {
   const home = documents.get('index.html');
-  const rows = [...home.matchAll(/<li><(?:button type="button" data-feature="([a-z]+)" aria-haspopup="dialog"|a href="([^"]+)")><span class="register-name">([^<]+)<\/span><span class="register-line">([^<]+)<\/span>/g)];
+  const rows = [...home.matchAll(/<li><(?:button type="button" data-feature="([a-z]+)" aria-haspopup="dialog"|a href="([^"]+)")><svg class="mark" data-mark="[a-z]+"[^>]*>.*?<\/svg><span class="register-name">([^<]+)<\/span><span class="register-line">([^<]+)<\/span>/g)];
   assert.equal(rows.length, 6);
   for (const [, feature, link, name, line] of rows) {
     if (feature) assert.equal(app.match(new RegExp(`\\b${feature}: \\{\\s*title: '([^']+)'`))?.[1], line, name);

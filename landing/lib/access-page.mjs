@@ -60,7 +60,7 @@ export function renderAccessPage({
   </header>
   <main id="access-main" tabindex="-1">
     <section aria-labelledby="access-heading">
-      <div class="access-stage" aria-hidden="true"><canvas data-fold="access" data-first data-line="WORKSPACE · PRIVATE PREVIEW · SAMPLE DATA · "></canvas><img class="fold-still" src="/assets/folds-2/access.webp" width="960" height="900" alt=""></div>
+      <div class="access-stage" aria-hidden="true"><canvas data-fold="access" data-first data-line="WORKSPACE · PRIVATE PREVIEW · SAMPLE DATA · "></canvas><img class="fold-still" src="/assets/folds-3/access.webp" width="960" height="900" alt=""></div>
       <div class="access-panel page">
         <h1 id="access-heading" data-clear>${heading}</h1>
         <p class="lead" data-clear>${description}</p>

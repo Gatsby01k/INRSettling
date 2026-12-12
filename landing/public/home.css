@@ -1,19 +1,38 @@
 /* Homepage. The opening works as plain content first; `live` adds the pinned scene. */
 
 /* Opening */
-.opening { --first: max(100svh, 34rem); position: relative; margin-top: calc(var(--header) * -1); }
+.opening { --first: max(100svh, 34rem); --hero-size: clamp(2.75rem, min(5.9vw, 9.2svh), 7.25rem); --hero-top: clamp(1.5rem, 6.4svh, 5rem); --hero-lead: clamp(1rem, 2.5svh, 1.75rem); --hero-actions: clamp(1.125rem, 2.8svh, 2rem); position: relative; margin-top: calc(var(--header) * -1); }
 .opening-track { position: absolute; inset: 0; pointer-events: none; }
 .opening-stage { position: relative; height: var(--first); overflow: clip; }
 .opening-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.opening-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
 .ribbon-ready .opening-canvas { opacity: 1; }
-:is(.js:not(.no-ribbon), .ribbon-ready) .opening-still { display: none; }
+/* Where the scene cannot be drawn, a picture of the strip stands in for it, and the measures of
+   the hero's own text place it, so that it keeps out from under that text on any screen.
+   `--hero-edge` is as far right as the text can reach and `--hero-foot` is where it ends.
+   The wide picture is 1.3 frames across, a frame being what a screen of 16 to 10 shows. Its loop
+   begins .475 of a frame in and stays right of the edge; its lower length, whose top is .434 of
+   a frame's width down where it passes the edge, stays below the foot. Where the picture is
+   too small to reach the left of the screen, its end fades out. */
+.opening-still { --hero-edge: calc(max(var(--gutter), (100vw - 96rem) / 2) + max(6.9 * var(--hero-size), 25 * var(--size-lead), 29.5rem));
+  --hero-foot: calc(var(--header) + var(--hero-top) + 4 * var(--hero-size) + var(--hero-lead) + 2.92 * var(--size-lead) + var(--hero-actions) + 3.5rem);
+  --frame: min((100vw - var(--hero-edge) - 1.5rem) / .56, max(100vw, var(--first) * 1.6), var(--first) * 2.08);
+  position: absolute; right: 0; top: max((var(--first) - var(--frame) / 1.6) / 2, var(--hero-foot) + 1.25rem - var(--frame) * .434); width: calc(var(--frame) * 1.3); max-width: none; height: auto;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 7%), linear-gradient(#000 90%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 7%), linear-gradient(#000 90%, transparent); mask-composite: intersect; }
+/* On a tall or a narrow screen the picture follows the text instead, down to the foot of the
+   first screen, and nothing can stand under what comes before it. */
+.hero-still { display: none; }
+@media (max-aspect-ratio: 11/10), (max-width: 59.99rem) {
+  .opening-still { display: none; }
+  :root:is(:not(.js), .no-ribbon) .opening { overflow-x: clip; } :root:is(:not(.js), .no-ribbon) .hero { display: flex; flex-direction: column; }
+  .hero-still { display: block; flex: 1 0 10rem; align-self: center; width: 100vw; max-width: none; min-height: 10rem; margin-top: clamp(1.25rem, 3svh, 2.5rem); object-fit: cover; object-position: 50% 0; -webkit-mask: linear-gradient(#000 calc(100% - 4.5rem), transparent); mask: linear-gradient(#000 calc(100% - 4.5rem), transparent); }
+}
+:is(.js:not(.no-ribbon), .ribbon-ready) :is(.opening-still, .hero-still) { display: none; }
 /* Where the scene ends and the page goes on, the shadow under the strip thins out first. */
 .opening-stage::after { content: ""; position: absolute; inset: auto 0 0; height: 4.5rem; background: linear-gradient(rgb(238 244 248 / 0), rgb(238 244 248 / .6) 45%, rgb(238 244 248 / .92) 80%, var(--paper)); transition: opacity .6s; }
-.hero { position: relative; min-height: var(--first); padding-top: calc(var(--header) + clamp(1.5rem, 6.4svh, 5rem)); }
-.hero h1 { font-size: clamp(2.75rem, min(5.9vw, 9.2svh), 7.25rem); max-width: 6.9em; text-wrap: initial; }
-.hero .lead { max-width: 25em; margin-top: clamp(1rem, 2.5svh, 1.75rem); }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.875rem; margin-top: clamp(1.125rem, 2.8svh, 2rem); }
+.hero { position: relative; min-height: var(--first); padding-top: calc(var(--header) + var(--hero-top)); }
+.hero h1 { font-size: var(--hero-size); max-width: 6.9em; text-wrap: initial; }
+.hero .lead { max-width: 25em; margin-top: var(--hero-lead); }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.875rem; max-width: 29.5rem; margin-top: var(--hero-actions); }
 
 .story { position: relative; padding: clamp(3rem, 8vw, 7rem) 0; }
 .story-intro h2 { max-width: 10em; }
@@ -30,6 +49,13 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .etch-line { display: flex; align-items: baseline; gap: .08em; margin-top: .125rem; width: fit-content; font: 600 clamp(2rem, 3.6vw, 3.5rem)/1.15 var(--display); letter-spacing: -.04em; background: linear-gradient(var(--ink), var(--ink)) 0 100% / 100% 2px no-repeat; }
 .etch input { width: 6.6em; padding: 0; border: 0; background: none; outline: 0; letter-spacing: inherit; caret-color: var(--saffron); font-variant-numeric: tabular-nums; }
 .etch-line:focus-within { background-image: var(--heat); background-size: 100% 4px; }
+/* The amount as a cheque spells it, and on the two scales it is counted in. */
+.story-detail--amount .etch-words { margin-top: .5rem; color: var(--ink); font-weight: 600; } .etch-words [data-story-scale] { color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The dot between the words and the scales stands in the space to the left of the scales, and
+   that space is cut off at the start of a line: where the scales wrap, no dot leads them. */
+.etch-words { display: flex; flex-wrap: wrap; margin-left: -1.25em; clip-path: inset(0 0 0 1.25em); } .etch-words > span { position: relative; padding-left: 1.25em; }
+.etch-words [data-story-scale]::before { content: "·"; position: absolute; left: 0; width: 1.25em; text-align: center; } .etch-words [data-story-scale]:empty { display: none; }
+.story-detail dt .mark { display: inline-block; width: 1.25rem; height: 1.25rem; margin-right: .45rem; vertical-align: -.28em; stroke-width: 2.4; color: var(--ink-2); }
 .story-detail--amount p { margin-top: .625rem; font-size: var(--size-small); color: var(--ink-2); }
 .story-nav { display: none; }
 
@@ -73,12 +99,13 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .role-tab[aria-selected="true"] { color: var(--ink); padding-left: 1.3em; }
 .role-tab[aria-selected="true"]::before { transform: none; }
 .role-panel { padding-top: .5rem; min-height: 31rem; }
+.role-mark { display: block; margin-bottom: 1.25rem; } .role-mark .mark { display: block; width: clamp(2.75rem, 4.2vw, 4rem); height: clamp(2.75rem, 4.2vw, 4rem); }
 .role-panel h3 { max-width: 17em; }
 .role-panel .lead { margin-top: 1rem; max-width: 32em; }
 .role-panel > .text-link { margin-top: 1.75rem; }
 /* Another role: its text comes up a part at a time and the three lengths are laid down again. */
 .role-panel.is-changing > :not(.sr-only) { animation: swap .7s var(--out) backwards; }
-.role-panel.is-changing > :nth-child(2) { animation-delay: .05s; } .role-panel.is-changing > :nth-child(3) { animation-delay: .1s; } .role-panel.is-changing > :nth-child(4) { animation-delay: .24s; }
+.role-panel.is-changing > :nth-child(3) { animation-delay: .05s; } .role-panel.is-changing > :nth-child(4) { animation-delay: .1s; } .role-panel.is-changing > :nth-child(5) { animation-delay: .24s; }
 .role-panel.is-changing .scenario-steps li::before { animation: lay .95s var(--out) backwards; animation-delay: calc(.16s + var(--nth, 0) * .12s); }
 @keyframes swap { from { opacity: 0; translate: 0 .75rem; } }
 @keyframes lay { from { transform: scaleX(0); } }
@@ -88,11 +115,13 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .capabilities h3 { padding-bottom: 1rem; font: 500 1.0625rem/1.5 var(--text); letter-spacing: 0; color: var(--ink-2); }
 .register { counter-reset: row; border-top: 1px solid var(--line); }
 .register li { counter-increment: row; }
-.register :is(a, button) { position: relative; display: grid; grid-template-columns: clamp(3rem, 8.5vw, 10.25rem) minmax(0, 6fr) minmax(0, 5fr) auto; align-items: baseline; gap: .25rem 1.5rem; width: 100%; padding-block: clamp(1.125rem, 1.9vw, 1.75rem); border-bottom: 1px solid var(--line); text-decoration: none; transition: opacity .45s; }
+.register :is(a, button) { position: relative; display: grid; grid-template-columns: 2.5rem clamp(2.75rem, 5.4vw, 6.25rem) minmax(0, 6fr) minmax(0, 5fr) auto; align-items: baseline; gap: .25rem 1.5rem; width: 100%; padding-block: clamp(1.125rem, 1.9vw, 1.75rem); border-bottom: 1px solid var(--line); text-decoration: none; transition: opacity .45s; }
 .register :is(a, button)::before { content: counter(row, decimal-leading-zero); content: counter(row, decimal-leading-zero) / ""; font-size: var(--size-small); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .register :is(a, button)::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--heat); transform: scaleX(0); transform-origin: 0 50%; transition: transform .8s var(--out); }
 .register-name { font: 600 clamp(1.625rem, 3.15vw, 3.25rem)/1.1 var(--display); letter-spacing: -.04em; transition: translate .7s var(--out); }
 .register-line { font-size: var(--size-lead); line-height: 1.3; letter-spacing: -.012em; color: var(--ink-2); }
+.register .mark { align-self: center; width: clamp(2rem, 3.2vw, 3.125rem); height: clamp(2rem, 3.2vw, 3.125rem); }
+.register :is(a, button):is(:hover, :focus-visible) .mark-ink { animation: mark-draw .9s var(--out); } .register :is(a, button):is(:hover, :focus-visible) .mark-strip { animation: mark-lay .7s var(--out) .3s backwards; }
 .register .icon { align-self: center; width: clamp(1.25rem, 1.9vw, 1.875rem); height: clamp(1.25rem, 1.9vw, 1.875rem); margin-right: .5rem; transition: translate .7s var(--out); }
 .register :is(a, button):is(:hover, :focus-visible)::after { transform: none; }
 .register :is(a, button):is(:hover, :focus-visible) .register-name { translate: .75rem 0; }
@@ -110,6 +139,14 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .corridor-legs dt { font-size: var(--size-small); color: var(--ink-2); }
 .corridor-legs strong { display: block; font: 600 var(--size-3)/1.2 var(--display); letter-spacing: -.035em; }
 .corridor-legs span { color: var(--ink-2); font-size: var(--size-small); }
+/* Each leg leads with the coin of its currency and tells the hour there, since the two sides
+   of a corridor into India are never a whole number of hours apart from UTC. */
+.corridor-legs dd { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; align-items: center; margin-top: .5rem; }
+.leg-coin { grid-row: 1 / span 3; align-self: start; } .leg-coin .mark { display: block; width: clamp(2.75rem, 3.6vw, 3.5rem); height: clamp(2.75rem, 3.6vw, 3.5rem); }
+.leg-clock { font-variant-numeric: tabular-nums; } .leg-clock:empty { display: none; }
+.corridor-legs .leg-gap { grid-column: 1 / -1; display: flex; gap: .75rem; margin-top: -.5rem; font-size: var(--size-small); } .corridor-legs .leg-gap[hidden] { display: none; }
+.corridor-legs .leg-gap dd { display: block; margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.corridor-checks li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .875rem; align-items: start; } .corridor-checks .mark { grid-row: 1 / span 2; width: 1.75rem; height: 1.75rem; margin-top: .1rem; }
 .corridor-brief h3 { margin-top: 1.75rem; font-size: var(--size-4); }
 .corridor-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2rem; margin-top: 1rem; }
 .corridor-checks strong { font-weight: 600; }
@@ -187,6 +224,7 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .integration-copy .lead { margin-top: 1.5rem; max-width: 25em; }
 .calls { margin-top: 2.25rem; border-bottom: 1px solid var(--line); } .calls li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem 1.5rem; padding: .8rem 0; border-top: 1px solid var(--line); } .calls span { color: var(--ink-2); }
 .calls code { font-weight: 600; letter-spacing: -.01em; }
+.calls li { position: relative; padding-left: 2.75rem; } .calls .mark { position: absolute; left: 0; top: .72rem; width: 1.625rem; height: 1.625rem; }
 .integration-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.875rem; margin-top: 2.25rem; }
 
 /* Questions */
@@ -248,10 +286,11 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 }
 @media (max-width: 48rem) {
   .register :is(a, button) { grid-template-columns: 2.25rem minmax(0, 1fr) auto; }
-  .register-line { grid-area: 2 / 2; font-size: 1rem; } .register .icon { grid-area: 1 / 3 / span 2; }
+  .register-name { grid-area: 1 / 2; } .register-line { grid-area: 2 / 2; font-size: 1rem; } .register .icon { grid-area: 1 / 3 / span 2; }
+  .register .mark { grid-area: 2 / 1; align-self: start; width: 1.5rem; height: 1.5rem; margin-top: .1rem; }
 }
 @media (max-aspect-ratio: 102/100) {
-  .hero h1 { font-size: clamp(2.375rem, min(13.1vw, 8.4svh), 7rem); }
+  .opening { --hero-size: clamp(2.375rem, min(13.1vw, 8.4svh), 7rem); }
   .live .story { height: 500svh; }
   .live .story-copy p { font-size: 1.0625rem; } .live .story-copy h3 { font-size: clamp(1.75rem, 7.6vw, 3.5rem); } .live .story-intro .lead { max-width: 28em; }
   .live .story-intro, .live .story-step { top: calc(var(--header) + 1rem); bottom: 4.75rem; }
@@ -262,6 +301,7 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 @media (max-width: 40rem) {
   .story-step { grid-template-columns: 1fr; }
   .corridor-checks { grid-template-columns: 1fr; } .corridor-selects { grid-template-columns: 1fr; }
+  .corridor-legs { grid-template-columns: 1fr; gap: 1.125rem; } .corridor-legs .leg-gap { margin-top: 0; }
   .dashboard { grid-template-columns: 1fr; min-height: 0; } .dashboard-sidebar { flex-direction: row; padding: .5rem; border: 0; border-bottom: 1px solid var(--line-soft); overflow-x: auto; } .dashboard-sidebar nav { display: flex; } .dashboard-brand { display: none; }
   /* A row of a table folds into two lines, two cells in each. */
   .app-table, .app-table tbody { display: block; } .app-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -275,6 +315,7 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
   .live :is(.story-detail--checks, .story-detail--legs) { grid-template-columns: 1fr; gap: .3125rem; }
   .live :is(.story-detail--checks, .story-detail--legs) > div:is(div) { justify-self: stretch; display: grid; grid-template-columns: 5.75rem 1fr; align-items: baseline; }
   .live :is(.story-detail--checks, .story-detail--legs) dd { margin: 0; font: 600 .9375rem/1.4 var(--text); letter-spacing: -.01em; }
+  .live :is(.story-detail--checks, .story-detail--legs) dt .mark { display: none; }
   .live .if-room { display: none; }
 }
 @media (max-width: 22.5rem) { .story-nav a { font-size: .75rem; } .live .story-detail--match dd { font-size: .875rem; } }

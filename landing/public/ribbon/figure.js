@@ -4,6 +4,7 @@ import { ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, place, refold } from './folds.js';
 import { createStage, inked, leave, recall, taken, veil } from './stage.js';
 import { turningStrip } from './turn.js';
+import { COINS } from '../marks.js';
 
 // Where the text beside a fold ends, in view units. The opening of a page also runs under the
 // menu, which stays with the window when the page is scrolled.
@@ -94,7 +95,9 @@ function browse(home, turnTo) {
   return update;
 }
 
-// Both faces of the strip carry a pair of currencies.
+// Both faces of the strip carry a pair of currencies, each led by its coin, and an arrow from
+// the one to the other.
+const HOME = ['INR', 'INDIA'], sign = code => COINS[code] ? { coin: code } : { icon: HOME.includes(code) ? 'rupee' : 'globe' };
 function corridorScene(canvas) {
   const code = id => document.getElementById(id)?.textContent.trim();
   const start = [canvas.dataset.from ?? code('plan-source-code') ?? 'USDC', canvas.dataset.to ?? code('plan-destination-code') ?? 'INR'];
@@ -113,9 +116,11 @@ function corridorScene(canvas) {
     canvas, faces,
     share: width => Math.min(1, (column?.offsetWidth ?? width) / width / .91),
     marks: ([source, destination]) => [
-      { text: source, at: .012, size: .46, room: .43 },
-      { text: destination, at: .988, size: .46, align: 'right', room: .43 },
+      { text: source, ...sign(source), at: .012, size: .46, room: .41 },
+      { mark: 'send', at: .5, size: .22, align: 'center' },
+      { text: destination, ...sign(destination), at: .988, size: .46, align: 'right', room: .41 },
     ],
+    trade: ([, destination]) => HOME.includes(destination) ? 1 : 0,
     heat: (pair, reach) => [FOLDS.corridor.heat[0], .45 / reach],
   }).then(made => strip = made);
 }

@@ -23,11 +23,12 @@ export function frameStrip(aspect, { spread = .68, most = 2.55, headroom = 0 } =
   return { pose, reach: aspect / scale, wave: calm(pose, aspect, .97 - headroom * 2) };
 }
 
-// `faces` holds what each side says. `marks` turns one of them into lettering and `heat` into
-// colour, given half the length of strip they have. That is the length in view, or the part
+// `faces` holds what each side says. `marks` turns one of them into lettering, `heat` into
+// colour and `trade` into whether it is delivered in rupees (1) or funded in them (0), given
+// half the length of strip they have. That is the length in view, or the part
 // of it `share` returns for a canvas of this width in pixels. With `from`, the strip first
 // unfolds out of that shape, for which it needs the headroom.
-export async function turningStrip({ canvas, faces, marks, heat, share = () => 1, spread, most, from, headroom = 0, resolution = 2048, ...options }) {
+export async function turningStrip({ canvas, faces, marks, heat, trade = () => 1, share = () => 1, spread, most, from, headroom = 0, resolution = 2048, ...options }) {
   const wave = emptyFold(), out = emptyFold();
   let side = 0, turns = 0, progress = 1, view = null, cut = true, stage = null, colour = null, queued = null;
   let arrival = from ? 0 : 1;
@@ -82,7 +83,7 @@ export async function turningStrip({ canvas, faces, marks, heat, share = () => 1
         state = refold({ fold: from.profile, pose: { ...pose, y: pose.y - headroom }, heat: from.heat }, state, ease(arrival), out);
       }
       return {
-        ...state, clock, flow: 0, turned: 1, busy: progress < 1 || arrival < 1 || warming,
+        ...state, clock, flow: 0, turned: 1, calm: 1, trade: faces.map(face => trade(face)), busy: progress < 1 || arrival < 1 || warming,
         record: { key: 'pair', at: C - view.said * .86, length: span, mix: ease(arrival * 2 - 1) },
       };
     },

@@ -85,3 +85,32 @@ Found and fixed along the way:
 Open: a move to a page whose tab is not being painted logs one console error, because the browser calls the change of pages off before the page can answer it. Nothing on screen is affected.
 
 Still to be checked: physical phones, assistive technology and Firefox.
+
+## Coins, marks and India in the details
+
+12 December 2026 · The strip now carries a print of currency coins, and they turn into rupee coins where its colour crosses from funded to delivered. Every record cut into the strip is led by a sign. The site has one family of 47 pictograms and 8 coins, drawn in [marks.js](../landing/public/marks.js) and used on the homepage and on every inner page. The homepage spells its sample amount the way an Indian cheque does and gives it on the lakh and the million scale, and its corridor guide tells the time at both ends of a corridor. The [site README](../landing/README.md#marks-and-coins) describes all of it. Routes, claims, structured data, the inquiry and intake paths and the workspace's seven sections are unchanged. The checks ran against the local preview.
+
+What the new details leave unsaid: there is no map, no emblem or flag, no logo of a bank, a card scheme or a payment rail, and no rail is named. A coin is a ring or a hexagon around the sign of a currency. The bank code in the sample record, `DEMO0000482`, is not a real IFSC. The clocks give the time in two places and the difference between them, and say nothing about opening hours.
+
+| Acceptance area | Evidence |
+| --- | --- |
+| Build and regression | Locally the type check, lint, every repository check and the site suite passed: 111 tests, of which the two that need PostgreSQL were skipped. Ten of the tests are new and hold the marks, the coins and the print to their rules. Nothing outside `landing/` changed, and the Storybook build and the application tests were left to CI. |
+| Public pages | 35 pages were opened in Chromium at 390 × 844 and 1440 × 900 px, with motion and with reduced motion. Across the 140 renders there were no axe violations, horizontal overflow, script errors or failed page resources, and after a walk down each page nothing was left out of sight. |
+| Marks | Every flow, operating step, route stage, sheet row, list step and paired card carries a mark, and a test fails if a page names one that has none. The only headings left without a mark are eight value labels of the homepage's sample record. All marks and coins were looked at together at 56 and 20 px, on the light ground and the dark one, and the way a mark is drawn on was captured frame by frame. |
+| Strip | The six moments of the homepage's story were captured at seven sizes from 360 × 740 to 1920 × 1080 px. At each the amount, its coin and the signs can be read, and no coin is left half cleared beside a record. The corridor guide was switched to the other direction and to the euro, and the strip, the coins and the clocks followed. |
+| Safari engine | The WebKit engine of macOS opened the homepage at eight positions at 1440 px and at six at 390 px, and four inner pages at two positions each. The strip, its coins and records, the marks and the clocks were drawn, and no page error was logged. |
+| Loading | With 1.6 Mbps, 150 ms of latency and a CPU slowed four times, the first paint and the largest paint came together: after 1.6 s on the homepage and after 1.2 s on a product page and the planner, with no layout shift. The drawings are a module of 3.5 kB compressed, and the homepage's document grew from 12.3 to 14.6 kB. |
+| Artwork | The 65 stills and the picture for link previews were drawn again with the print of coins. Each still sets its border between two coins. They are saved under new names, because artwork is cached for a year. |
+| Without WebGL2 | The picture that stands in for the homepage's scene is now placed by the measures of the hero's text: beside and below it on a wide screen, after it on a tall or narrow one. With WebGL2 switched off, the first screen was measured at 111 window sizes from 320 × 568 to 3440 × 1440 px, and at none did the picture stand under a line of text. Before the change it did at 51 of them. The first screen was then looked at at eight sizes without WebGL2 and at two without scripts. |
+| Workspace | The strip of the sample workspace leads its two amounts with their coins. It was looked at at 1440 and 390 px through a local preview with the access gate on. |
+
+Found and fixed along the way:
+
+- A coin of the print could be left half cleared beside the lettering of a record. The print now gives way one whole coin at a time.
+- A still could freeze a coin on the border, half changed.
+- A mark caught while it was being drawn printed blank. Print now shows every mark whole. A printed homepage still shows its skip link and leaves one sheet empty.
+- On a phone the second scale of the amount opened a line with its dot, the two legs of a corridor stood too close, and the two amounts on the workspace's strip nearly met.
+
+Open, as before: a move to a page whose tab is not being painted logs one console error.
+
+Still to be checked: physical phones, assistive technology and Firefox. The browser pane of the desktop app drew about two frames a second during these checks, so motion was judged from frame captures in Chromium.

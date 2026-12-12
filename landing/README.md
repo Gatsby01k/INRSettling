@@ -38,16 +38,59 @@ The S of the mark is a folded strip of metal, and the whole site is that one str
   is typed. Inside, one strip stands for one settlement and is as warm as it is far along.
 - **On a settlement record** the same S is engraved in fine lines, banknote style. Its
   pattern comes from the settlement's number.
+- **It carries money across a border.** Along the middle of the strip runs a line of coins,
+  each with its code and a dotted route to the next. On the side a payment is funded from
+  they are the currencies a corridor can be scoped in; on the side it is delivered to they
+  are rupees. The sides meet where saffron turns to green, along one fine engraved line on
+  the slant of the mark, and a coin that crosses it becomes a rupee. A payment out of India
+  has the sides the other way round (`trade` in `metal.js`).
+- **A record is signed.** Every cut in a record can be led or followed by a mark or a coin
+  (`drawRecord()` in `surface.js`), and the amount is spelt out beneath the figure the way an
+  Indian cheque spells it. Beside a record a coin is there whole or not at all.
 
 The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Its metal
 reflects a room of lamps and dark cards that `studio.js` works out once. Each face is darkened
 and coloured by the layers of the strip that lie in front of it, and the strip throws a soft
 shadow on the page. Where
-WebGL2 or scripts are missing, the stills in `public/assets/folds-2/` take its place and the
+WebGL2 or scripts are missing, the stills in `public/assets/folds-3/` take its place and the
 homepage story becomes an ordinary page. With reduced motion each scene is a single still
 image. Scenes rest while they are offscreen or the tab is hidden, and a movement cut short
 that way goes on from where it stopped. The artwork does not follow the cursor, and there is
 no pause control: both are owner decisions.
+
+### Marks and coins
+
+`public/marks.js` holds every pictogram of the site, and both the pages and the strip draw
+from it.
+
+- **A mark** is a few strokes of ink on a 32-unit grid and one slanted length of the strip,
+  filled with the strip's colours. `mark(name)` returns its SVG.
+- **A coin** is a ring around the sign of a currency, six-sided for a digital one.
+  `coin(code)` returns it. Only the rupee is in colour, and its sign is the site's own
+  drawing. These coins are plain drawings, not the logo of an issuer or a network. The sample
+  workspace has currency artwork of its own, credited in `public/assets/currencies/`.
+- **The colours** come from one gradient, `#strip-heat`, which `shell.mjs` writes into the
+  header's wordmark on every page. In print a mark falls back to ink.
+- **Which mark stands for what** is listed in `content/marks.mjs`, by the title a page gives
+  a step, a part of its operating model, a row of its sheet or a card. `page.mjs` looks a
+  title up there. A test fails if a page names something that has no mark.
+- **On the homepage** the marks are written into `index.html`. The build rewrites each of
+  them from its drawing, so a mark is changed in `marks.js` and nowhere else.
+- **As a block arrives** its marks are drawn: first the ink, then the strip is laid. With
+  reduced motion they are simply there. A mark is an ornament beside words that already say
+  it, so every one is hidden from assistive technology.
+
+### India in the details
+
+- **An amount is spelt out** in lakh and crore, as on an Indian cheque, and given on both
+  scales: `12.5 lakh · 1.25 million`. `rupeesInWords()` and `scales()` are in
+  `ribbon/stage.js`; a shortened figure says so and is never rounded up past the amount.
+- **Each side of a corridor tells its own time.** `clocks()` in `settlement-planner.js` gives
+  the hour in the funding currency's home market and in India, and the difference between
+  them, which with India always ends in half an hour. A digital currency keeps UTC.
+- **The sample record** names an Indian bank account by a specimen IFSC that begins `DEMO`.
+- None of this states coverage, a rate, a route or a regulatory position. The marks name no
+  payment rail and no bank, and the map of no country is drawn.
 
 ### Where a fold stands
 
@@ -109,13 +152,14 @@ A stylesheet that comes later replaces an animation of the same name without a w
 landing/
   content/
     pages.mjs, enterprise.mjs   page copy, metadata and social profiles
-    marks.mjs                   inline arrows and small marks
+    marks.mjs                   the inline arrow, and which mark stands for which title
   public/
     index.html            the homepage: semantic markup, icon sprite, dialogs
     system.css            tokens, type, buttons, fields, header and footer
     home.css, pages.css   the homepage, and every generated page
     access.css, control.css   the workspace entry, and the private operator queue
     app.js, site.js       dialogs and inquiry on the homepage; shared navigation
+    marks.js              every pictogram and coin, for the pages and for the strip
     market.js             corridor guide and inquiry handoff
     settlement-planner.js validated discovery selections and downloadable briefs
     settlement-tour.js    the guided sample settlement
@@ -126,7 +170,7 @@ landing/
       script.js           the homepage timeline, as data
       metal.js            the WebGL2 renderer
       studio.js           the room the metal reflects, worked out once
-      surface.js          the lettering cut into the metal
+      surface.js          the print of coins and the lettering cut into the metal
       run.js, stage.js    the frame loop, canvas size and quality
       opening.js          the homepage opening
       figure.js, turn.js  inner pages, and the strip that turns over
@@ -149,9 +193,11 @@ landing/
 1. Add its copy to `content/` and give it a fold in `public/ribbon/folds.js` under its
    path, with slashes as hyphens. A test fails if the fold is missing, repeats another
    page's or covers the text.
-2. Run `node landing/scripts/build-seo.mjs`.
-3. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.
-   `render-share.mjs` redraws the picture for link previews the same way.
+2. Give every step, part and sheet row it names a mark in `content/marks.mjs`.
+3. Run `node landing/scripts/build-seo.mjs`.
+4. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.
+   `render-share.mjs` redraws the picture for link previews the same way. A still is drawn
+   with the border on the dotted route between two coins, so no coin is caught half changed.
 
 The build writes a page's heading out a word at a time, so its copy stays plain text.
 

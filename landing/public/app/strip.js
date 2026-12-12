@@ -18,7 +18,9 @@ export function stripLevel(record) {
   return (done + (steps[done].phase === 'pending' ? .12 : .62)) / STEPS;
 }
 
-const read = record => ({ from: money(record.send, record.from), to: money(record.receive, record.to), level: stripLevel(record) });
+// Each amount is led by the coin of its currency, so the sign is not written twice.
+const bare = (value, currency) => money(value, currency).replace(/^\S+\s/, '');
+const read = record => ({ from: bare(record.send, record.from), to: bare(record.receive, record.to), coins: [record.from, record.to], level: stripLevel(record), home: record.to === 'INR' ? 1 : 0 });
 const present = () => { if (slot && works !== null) { slot.classList.toggle('is-live', works); slot.classList.toggle('is-still', !works); } };
 
 export function showOnStrip(record) {
@@ -48,10 +50,12 @@ export function mountStrip(place, record) {
     share: width => Math.min(1, (slot.closest('#workspace')?.clientWidth ?? width) / width),
     lines: { upper: 'SETTLEMENT READY · COMPLIANCE CLEARED · LIQUIDITY SECURED · PAYOUT CONFIRMED · SETTLED · ', lower: 'SAMPLE WORKSPACE · NO FUNDS MOVE · ' },
     marks: value => value ? [
-      { text: value.from, at: .012, size: .4, room: .47 },
-      { text: value.to, at: .988, size: .4, align: 'right', room: .47 },
+      // The two amounts keep a clear space between them, however long they are.
+      { text: value.from, coin: value.coins[0], at: .012, size: .4, room: .445 },
+      { text: value.to, coin: value.coins[1], at: .988, size: .4, align: 'right', room: .445 },
     ] : [],
     heat: ({ level }, reach) => [SLOPE * reach * (2 * level - 1), -SLOPE],
+    trade: value => value?.home ?? 1,
     onlost() { works = false; present(); },
   }).then(made => {
     strip = made; works = Boolean(made); present();

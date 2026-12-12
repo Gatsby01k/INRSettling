@@ -1,10 +1,13 @@
 // Documents for every page except the homepage.
-import { arrow } from '../content/marks.mjs';
+import { arrow, SIGNS } from '../content/marks.mjs';
+import { mark } from '../public/marks.js';
 import { pages } from '../content/pages.mjs';
 import { enterpriseForm } from '../content/enterprise.mjs';
 import { carry, escape, foldName, siteFooter, siteHeader, stills } from './shell.mjs';
 
 const named = path => pages.find(page => page.path === path);
+// The mark a title goes by, if it has one.
+const sign = title => SIGNS[title] ? mark(SIGNS[title]) : '';
 const link = ([href, label], kind = 'text-link') => `<a class="${kind}" href="${escape(href)}">${label} ${arrow}</a>`;
 
 // The link at the foot of a page: the next one in its section, then the next section.
@@ -62,25 +65,27 @@ const folio = page => `<section class="folio${page.night ? ' night' : ''}" aria-
       </nav>
     </section>`;
 
-const bars = items => `<ol class="bars page" data-stagger>${items.map(item => `<li>${item}</li>`).join('')}</ol>`;
+const bars = items => `<ol class="bars page" data-stagger>${items.map(item => `<li>${sign(item)}${item}</li>`).join('')}</ol>`;
 
 const explorer = routes => `<section class="directions" id="directions" aria-labelledby="directions-title">
       <div class="page directions-head"><h2 id="directions-title" data-lines>Either direction, one record.</h2>
         <fieldset class="switch" data-reveal><legend class="sr-only">Choose a settlement direction</legend>${routes.map(({ direction, label }, index) => `<label><input type="radio" name="settlement-direction" value="${direction}"${index ? '' : ' checked'}><span>${label}</span></label>`).join('')}</fieldset></div>
       <div class="corridor-stage" aria-hidden="true"><canvas data-corridor-ribbon data-from="WORLD" data-to="INDIA"></canvas><picture><source media="(min-width: 100rem)" srcset="${stills}/corridor-wide.webp"><img class="fold-still corridor-still" src="${stills}/corridor.webp" width="1600" height="440" alt="" loading="lazy" decoding="async"></picture></div>
-${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements" data-stagger>${stages.map(([title, detail]) => `<li><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
+${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements" data-stagger>${stages.map(([title, detail]) => `<li>${sign(title)}<h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
     </section>`;
 
-const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title" data-reveal><div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows" data-stagger>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
+const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title" data-reveal><div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows" data-stagger>${rows.map(([name, value]) => `<div><dt>${sign(name)}${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
 
 const model = page => `<section class="model page" id="operating-model" aria-labelledby="model-title">
       <div class="model-steps"><h2 id="model-title" data-lines>Define the operating model.</h2>
-        <ol class="strip-list" data-stagger>${page.operatingSteps.map(([title, detail], index) => `<li id="step-${index + 1}"><h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol></div>
+        <ol class="strip-list" data-stagger>${page.operatingSteps.map(([title, detail], index) => `<li id="step-${index + 1}">${sign(title)}<h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol></div>
       ${sheet(page.sheet)}
     </section>`;
 
 // What a page says comes up a section at a time, and each section's heading a line at a time.
-const told = body => body.replaceAll('<h2>', '<h2 data-lines>').replace(/class="(pairs|states|strip-list)"/g, 'class="$1" data-stagger');
+const told = body => body.replaceAll('<h2>', '<h2 data-lines>').replace(/class="(pairs|states|strip-list)"/g, 'class="$1" data-stagger')
+  // A step of a list and a card of a pair lead with their mark.
+  .replace(/(<li>|<article>|<a class="pair-link"[^>]*>)<h3>(.*?)<\/h3>/g, (all, open, title) => SIGNS[title] ? `${open}${sign(title)}<h3>${title}</h3>` : all);
 const notes = page => `<div class="notes page${page.sheet ? '' : ' notes--plain'}"><div class="prose" data-stagger>${told(page.body)}</div>${page.sheet ? sheet(page.sheet) : ''}</div>`;
 
 const library = page => {

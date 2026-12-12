@@ -1,5 +1,6 @@
 // The header and footer shared by the homepage and every generated page.
 import { arrow } from '../content/marks.mjs';
+import { heatGradient } from '../public/marks.js';
 import { pages, socialProfiles } from '../content/pages.mjs';
 
 // Runs in the head of every page, before anything is shown and before the strip is built. A
@@ -14,7 +15,7 @@ export const carry = `(()=>{let s;try{s=JSON.parse(sessionStorage.getItem('inrse
 export const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 // Browsers keep everything under /assets for a year, so stills that are drawn again go into a
 // new folder. The homepage and the workspace entry name it by hand.
-export const stills = '/assets/folds-2';
+export const stills = '/assets/folds-3';
 export const foldName = path => path === '/' ? 'opening' : path.slice(1).replaceAll('/', '-');
 
 // Drawn in the page so the first three letters can follow the text colour.
@@ -25,7 +26,7 @@ const LETTERS = {
 const STOPS = [[0, '#fba407'], [.2, '#dbb308'], [.42, '#b4b91b'], [.6, '#83b63f'], [.8, '#35b26f'], [1, '#04b5a1']];
 // At the foot of a page the second word is there twice: in cold steel, and in the colours
 // that run along it once it is reached.
-const wordmark = (id, cold = false) => `<svg viewBox="5 5 913 73.5" width="913" height="74" aria-hidden="true"><defs><linearGradient id="${id}" x1="303" x2="918" y1="0" y2="0" gradientUnits="userSpaceOnUse">${STOPS.map(([at, colour]) => `<stop offset="${at}" stop-color="${colour}"/>`).join('')}</linearGradient></defs><path fill="currentColor" d="${LETTERS.inr}"/>${cold ? `<path class="mark-cold" d="${LETTERS.settle}"/>` : ''}<path${cold ? ' class="mark-heat"' : ''} fill="url(#${id})" d="${LETTERS.settle}"/></svg>`;
+const wordmark = (id, cold = false) => `<svg viewBox="5 5 913 73.5" width="913" height="74" aria-hidden="true"><defs><linearGradient id="${id}" x1="303" x2="918" y1="0" y2="0" gradientUnits="userSpaceOnUse">${STOPS.map(([at, colour]) => `<stop offset="${at}" stop-color="${colour}"/>`).join('')}</linearGradient>${cold ? '' : heatGradient}</defs><path fill="currentColor" d="${LETTERS.inr}"/>${cold ? `<path class="mark-cold" d="${LETTERS.settle}"/>` : ''}<path${cold ? ' class="mark-heat"' : ''} fill="url(#${id})" d="${LETTERS.settle}"/></svg>`;
 
 const menus = [
   ['/products', 'Products', 'Explore the infrastructure and operating controls for an India-linked payment.'],

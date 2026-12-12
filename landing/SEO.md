@@ -40,7 +40,7 @@ are not presented as business performance in Google snippets.
   generated ones. Those pages are readable without JavaScript and link into the
   existing inquiry dialog.
 - Sharing artwork: `landing/scripts/render-share.mjs` composes
-  `landing/public/assets/share-one-ribbon-2.png` (1200 × 630) from the site's own
+  `landing/public/assets/share-one-ribbon-3.png` (1200 × 630) from the site's own
   typefaces, mark and strip. `landing/scripts/render-icons.mjs` renders the fallback
   icons and the logo named in the structured data. Both need the local preview or
   Sharp, as their headers say; neither is a production build dependency.

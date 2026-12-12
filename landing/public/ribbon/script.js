@@ -61,7 +61,7 @@ const TALL_TIMING = { ...TIMING, instruction: [.236, .28, .385, .42], settlement
 export const regions = tall => ({
   instruction: tall ? [C - .74, 1.48] : [C - 1.4, 2.8],
   preflight: tall ? [C - 1.9, 4.4] : [C - 1.43, 2.86],
-  settlement: tall ? [C - .74, 1.48] : [C - 1.4, 2.8],
+  settlement: tall ? [C - .86, 1.72] : [C - 1.4, 2.8],
   reconciliation: tall ? [C + 1.5, 1.5] : [C + 1.42, 2.52],
 });
 

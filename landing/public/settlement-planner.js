@@ -53,3 +53,19 @@ export function planBrief(plan) {
     plan.note, '', 'Contact: info@inrsettle.com'
   ].join('\n');
 }
+
+// Where the hour is told for each currency: its home market, or UTC for a digital one.
+const CLOCKS = { INR: ['India', 'Asia/Kolkata', 'IST'], USD: ['New York', 'America/New_York'], EUR: ['Frankfurt', 'Europe/Berlin'], AED: ['Dubai', 'Asia/Dubai'], SGD: ['Singapore', 'Asia/Singapore'] };
+const UTC = ['UTC', 'UTC'];
+// Minutes a time zone is ahead of UTC at a given moment.
+function ahead(zone, moment) {
+  const part = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(moment).map(({ type, value }) => [type, Number(value)]));
+  return Math.round((Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute) - moment) / 6e4);
+}
+export function clocks(funding, delivery, moment = new Date()) {
+  const at = code => CLOCKS[code] ?? UTC, tell = ([place, zone, short]) => `${place} ${new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(moment)}${short ? ' ' + short : ''}`;
+  const [abroad, india] = delivery === 'INR' ? [at(funding), at(delivery)] : [at(delivery), at(funding)];
+  const gap = ahead(india[1], moment) - ahead(abroad[1], moment), hours = Math.floor(Math.abs(gap) / 60), minutes = Math.abs(gap) % 60;
+  const length = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
+  return { funding: tell(at(funding)), delivery: tell(at(delivery)), gap: gap ? `India is ${length} ${gap > 0 ? 'ahead of' : 'behind'} ${abroad[0]}` : `India and ${abroad[0]} keep the same time` };
+}

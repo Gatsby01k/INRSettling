@@ -3,7 +3,7 @@
 import { clamp, ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, place, refold } from './folds.js';
 import { STEPS, fitHero, fitStep, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
-import { createStage, inked, recall, rupees, taken, veil } from './stage.js';
+import { createStage, inked, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
 import { drawRecord } from './surface.js';
 
 const root = document.querySelector('[data-opening]');
@@ -22,17 +22,22 @@ let clear = 1, fits = {}, shows = {}, text = [], value = 1250000, target = 0, sh
 
 function lettering(key) {
   const money = rupees(value);
+  // Each requirement, and each party to the payment, is led by its sign.
+  const checks = [['BENEFICIARY', 'bank'], ['PURPOSE', 'purpose'], ['EVIDENCE', 'invoice'], ['ROUTE', 'route']];
   if (tall) return {
     instruction: [{ text: money, at: .5, size: .33, align: 'center', room: .96 }],
-    preflight: [['BENEFICIARY', .13], ['PURPOSE', .40], ['EVIDENCE', .64], ['ROUTE', .86]].map(([text, at]) => ({ text, at, size: .2, align: 'center', track: .01 })),
-    settlement: [{ text: 'USDT', at: .02, size: .28 }, { text: 'INR', at: .98, size: .28, align: 'right' }],
-    reconciliation: [{ text: 'MATCHED', at: .04, size: .28, track: 0 }],
+    preflight: [.13, .40, .64, .86].map((at, i) => ({ text: checks[i][0], icon: checks[i][1], at, size: .17, align: 'center', track: .01 })),
+    settlement: [{ text: 'USDT', coin: 'USDT', at: .02, size: .22 }, { text: 'INR', coin: 'INR', after: true, at: .98, size: .22, align: 'right' }],
+    reconciliation: [{ text: 'MATCHED', icon: 'seal', at: .04, size: .26, track: 0 }],
   }[key];
   return {
-    instruction: [{ text: money, at: .01, size: .35, room: .57 }, { text: 'MERIDIAN COMMERCE', at: .985, line: .40, size: .095, track: .03, align: 'right' }, { text: 'INV-10482', at: .985, line: .61, size: .095, track: .03, align: 'right' }],
-    preflight: [['BENEFICIARY', .155], ['PURPOSE', .42], ['EVIDENCE', .66], ['ROUTE', .895]].map(([text, at]) => ({ text, at, size: .145, align: 'center', track: .02 })),
-    settlement: [{ text: 'USDT', at: .01, size: .32 }, { text: money, at: .99, size: .24, align: 'right', room: .37 }],
-    reconciliation: [{ text: 'MATCHED', at: .01, size: .25, track: .01 }, { text: 'INV-10482', at: .99, size: .25, align: 'right', track: .01 }],
+    instruction: [
+      { text: money, at: .01, line: .435, size: .31, room: .57 }, { text: rupeesInWords(value).toUpperCase(), at: .012, line: .722, size: .038, track: .12, room: .57 },
+      { text: 'MERIDIAN COMMERCE', icon: 'bank', at: .985, line: .40, size: .095, track: .03, align: 'right' }, { text: 'INV-10482', icon: 'invoice', at: .985, line: .61, size: .095, track: .03, align: 'right' },
+    ],
+    preflight: [.15, .415, .66, .9].map((at, i) => ({ text: checks[i][0], icon: checks[i][1], at, size: .118, align: 'center', track: .02 })),
+    settlement: [{ text: 'USDT', coin: 'USDT', at: .01, size: .32 }, { text: money, icon: 'bank', after: true, at: .99, size: .24, align: 'right', room: .375 }],
+    reconciliation: [{ text: 'MATCHED', icon: 'seal', at: .01, size: .25, track: .01, room: .45 }, { text: 'INV-10482', icon: 'invoice', at: .99, size: .25, align: 'right', track: .01, room: .45 }],
   }[key];
 }
 function engrave(key) {
@@ -143,7 +148,9 @@ amount?.addEventListener('input', () => {
   amount.value = digits ? rupees(value).slice(1) : '';
   const caret = Math.max(0, amount.value.length - tail);
   amount.setSelectionRange(caret, caret);
-  for (const element of root.querySelectorAll('[data-story-amount]')) element.textContent = rupees(value);
+  for (const element of document.querySelectorAll('[data-story-amount]')) element.textContent = rupees(value);
+  for (const element of document.querySelectorAll('[data-story-words]')) element.textContent = rupeesInWords(value);
+  for (const element of document.querySelectorAll('[data-story-scale]')) element.textContent = scales(value);
   cut.delete('instruction'); cut.delete('settlement');
   stage?.run.wake();
 });
