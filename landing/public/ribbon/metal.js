@@ -413,7 +413,8 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       if (shape !== folded) { facing(data, scale, width, looks); folded = shape; }
       // Where the coin lies: on the face `coin.side` names (1 the upper, -1 the underside), at
       // `coin.at` along the strip, its sign read the way that face reads. On the inside of a bend
-      // it stands off the metal far enough to clear it; `lift` raises it further.
+      // it stands off the metal far enough to clear it; `lift` raises it further. `flip` turns it
+      // half round where the strip has turned over, so that its sign still stands upright.
       let model = null, coinX, coinY;
       if (coin && coin.size > 0) {
         const at = Math.min(SAMPLES - 1.001, Math.max(0, coin.at / (LENGTH / (SAMPLES - 1)))), i = Math.floor(at), f = at - i, row = SAMPLES * 4;
@@ -424,7 +425,8 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
         const way = coin.side ?? -1, grown = scale * coin.size, radius = COIN_R * grown;
         const inside = curve * way > 0 ? 1 / Math.abs(curve) : 0, sag = inside > radius ? inside - Math.sqrt(inside * inside - radius * radius) : inside ? radius : 0;
         const off = thick * scale + COIN_T / 2 * grown + sag + (coin.lift ?? 0) * scale + .0015;
-        coinX = t.map(v => v * way); coinY = b.map(v => -v);
+        const half = coin.flip ? -1 : 1;
+        coinX = t.map(v => v * way * half); coinY = b.map(v => -v * half);
         const Z = n.map(v => v * way);
         model = new Float32Array([...coinX.map(v => v * grown), 0, ...coinY.map(v => v * grown), 0, ...Z.map(v => v * grown), 0, px + Z[0] * off, py + Z[1] * off, pz + Z[2] * off, 1]);
       }

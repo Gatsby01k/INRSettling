@@ -102,13 +102,36 @@ from it.
 
 - **An amount is spelt out** in lakh and crore, as on an Indian cheque, and given on both
   scales: `12.5 lakh · 1.25 million`. `rupeesInWords()` and `scales()` are in
-  `ribbon/stage.js`; a shortened figure says so and is never rounded up past the amount.
+  `ribbon/words.js`; a shortened figure says so and is never rounded up past the amount.
 - **Each side of a corridor tells its own time.** `clocks()` in `settlement-planner.js` gives
   the hour in the funding currency's home market and in India, and the difference between
   them, which with India always ends in half an hour. A digital currency keeps UTC.
 - **The sample record** names an Indian bank account by a specimen IFSC that begins `DEMO`.
 - None of this states coverage, a rate, a route or a regulatory position. The marks name no
   payment rail and no bank, and the map of no country is drawn.
+
+### See a settlement
+
+"See a settlement" opens the whole window and plays one sample payment by itself in fourteen
+seconds, on the corridor's level strip: abroad on the left, the border where it turns over,
+India on the right. Under each part of the strip stands its part of the record.
+
+- A coin is dropped abroad and carried to the border, and the instruction is cut behind it.
+- Preflight meets three checks and finds the supplier invoice missing. The coin is knocked
+  back from the border, the border's label reads Held, and the record says that nothing is
+  funded and no funds have moved.
+- The invoice arrives from the India side and is filed in its line. The checks run again,
+  the steel behind them warms, and the coin crosses as a rupee. The delivery is cut behind
+  it, and matching it to the invoice runs teal back along the whole strip. A stamp says
+  Matched.
+- The show can be skipped to its end, which is all that reduced motion shows. At the end the
+  amount and the funding currency can be changed, which cuts the strip again, the show can be
+  run again, and a sample receipt is downloaded as one HTML file that opens offline. It
+  states the hold and that no funds moved, and reads nothing behind the workspace sign-in.
+- It names no rate, fee or delivery time. The beats are `BEATS` in `settlement-tour.js`; the
+  strip is `ribbon/tour.js`, which places the coin and the lettering for any window and says
+  where everything is at any second, so the show can start anywhere and stand still at its
+  end. On a phone the strip is a band along the top and the record scrolls under it.
 
 ### Where the strip stands
 
@@ -213,7 +236,8 @@ landing/
     marks.js              every pictogram and coin, for the pages and for the strip
     market.js             corridor guide and inquiry handoff
     settlement-planner.js validated discovery selections and downloadable briefs
-    settlement-tour.js    the guided sample settlement
+    settlement-tour.js    "See a settlement": one sample payment, played by itself
+    sample-receipt.js     its downloadable receipt, one file that opens offline
     commercial.js, commercial-model.js   planner and partner intake
     ribbon/               the strip
       fold.js             its shape: bend and twist along a constant length
@@ -225,6 +249,8 @@ landing/
       run.js, stage.js    the frame loop, canvas size and quality
       opening.js          the homepage opening
       figure.js, turn.js  inner pages; the corridor strip and the workspace strip
+      tour.js             the strip of "See a settlement"
+      words.js            amounts as the world and India write them, and in words
       engrave.js          the same strip as printed lines
     app/                  the sample workspace
     assets/               typefaces, marks, stills of the folds, currency artwork

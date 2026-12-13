@@ -6,7 +6,7 @@ import { SIGNS } from '../content/marks.mjs';
 import { COINS, HEAT, MARKS, coin, heatGradient, mark } from '../public/marks.js';
 import { HEAT as STRIP_HEAT, printLength } from '../public/ribbon/metal.js';
 import { CROSSING, coinAt } from '../public/ribbon/folds.js';
-import { rupeesInWords, scales } from '../public/ribbon/stage.js';
+import { rupeesInWords, scales, world } from '../public/ribbon/words.js';
 import { clocks, currencies } from '../public/settlement-planner.js';
 
 const site = new URL('../public/', import.meta.url);
@@ -136,7 +136,8 @@ test('an amount is spelt as an Indian cheque spells it, and counted on both scal
   // The strip carries the figure itself on both sides of the border: grouped as the world
   // groups it in the instruction, where it is funded, and in lakh in the payment, where it is
   // delivered.
-  assert.match(opening, /const world = amount => new Intl\.NumberFormat\('en-US', \{ maximumFractionDigits: 2 \}\)\.format\(amount\);/);
+  assert.equal(world(1250000), '1,250,000');
+  assert.match(opening, /import \{ rupees, rupeesInWords, scales, world \} from '\.\/words\.js';/);
   assert.match(opening, /const india = rupees\(value\)\.slice\(1\), abroad = world\(value\)/);
   assert.match(opening, /instruction: \{ front: \[\{ text: abroad, icon: 'rupee'/, 'the instruction in the world’s grouping');
   assert.match(opening, /payment: \{\n\s+front: \[\{ text: india, icon: 'rupee'/, 'and the payment in lakh: only the commas differ');

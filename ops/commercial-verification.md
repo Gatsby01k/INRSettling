@@ -203,3 +203,22 @@ Released as `ef65444`. The Vercel deployment completed and CI passed: 118 of 118
 Open, as before: a move to a page whose tab is not being painted logs one console error, and a printed homepage shows its skip link and leaves one sheet empty.
 
 Still to be checked: Safari on a physical iPhone and on the Mac the report came from, Firefox, and assistive technology. Frame times were measured in headless Chromium and in the system's WebKit, not on a phone.
+
+## A settlement played from end to end
+
+13 December 2026 · "See a settlement" was a small form in three clicks: an amount field, a choice of USDT or USDC, and a dark summary card. It is now a show that opens the whole window and plays one sample payment by itself in fourteen seconds, on the corridor's level strip, with the record of each part standing under that part of the strip. Nothing in it is new commercial copy: the sample is the one the page already used (₹12,50,000 to Meridian Commerce, supplier invoice INV-10482), and it names no rate, fee or delivery time.
+
+- **The payment is held at the border.** Preflight meets three checks and finds the supplier invoice missing; the coin is knocked back from the border, the border's label reads Held, and the record says that nothing is funded and no funds have moved. The invoice then arrives, the checks run again, and the coin crosses as a rupee. Matching the delivery to the invoice runs teal back along the strip and ends with a stamp.
+- **It can be stopped and kept.** Skip to the end is there from the first frame, and reduced motion shows only the end. At the end the amount and the funding currency can be changed, which cuts the strip again, and a sample receipt is downloaded as one HTML file that opens offline and states the hold and that no funds moved. The workspace's own receipt sits behind its sign-in, so the sample builds its own and reads nothing from `/app/`.
+- **A phone gets the same show.** The strip is a band along the top, the record of the part that is moving is open under it and scrolls there, and what has just happened is brought into view.
+
+| Acceptance area | Evidence |
+| --- | --- |
+| Build and regression | Locally the type check, lint, every repository check and the site suite passed: 123 tests, of which the two that need PostgreSQL were skipped. A new suite holds the order of the beats, the hold until the invoice, the fifteen-second limit, the copy of the simulation and the absence of a rate, fee or time, every element the script looks for, a rule for every class the dialog names, the coin's path for five window shapes, and that the receipt reads nothing behind the workspace sign-in. |
+| The show | Filmed in Chromium at 1440 × 900, 1366 × 768, 1280 × 640, 390 × 844 and 390 × 664 px through every beat: the strip does not move when the end's controls appear, the coin comes home inside the window, and on a 640 px high laptop the whole show fits without scrolling. |
+| Controls | Skip moves focus to Explore the workspace and reads out a summary; a new amount and USDC reach the record, the words and the strip; the receipt downloads with the new amount and currency; Run again starts over; Escape closes; the preflight entries start at the checks; the page address `#settlement-demo` opens it; reduced motion shows the end without Run again. |
+| Accessibility | axe on the open dialog, during the hold and at the end, at 1440 × 900, 1280 × 640 and 390 × 844 px: no violations, after two found on the way were fixed (a faded heading of a step not yet reached, and a scrolling record on a phone that a keyboard could not reach). |
+| Safari | In the system's WebKit, the engine of this Mac's Safari 18.6, the show was played at 1440 × 900 and 390 × 844 px through the hold, the invoice, the crossing and the end, drawn as in Chromium. |
+| Public pages | 35 pages were opened in Chromium at 1440 × 900 and 390 × 844 px with motion: no axe violations, horizontal overflow, script errors or failed page resources. They were not swept again with reduced motion in this pass; the show's own reduced-motion end was checked as above. |
+
+Not yet checked: the show on a physical phone and in Firefox, and with a screen reader. The open items of the passes before stay open.

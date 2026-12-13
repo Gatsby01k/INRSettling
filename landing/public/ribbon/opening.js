@@ -4,7 +4,8 @@
 import { clamp, ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, refold, stand } from './folds.js';
 import { STEPS, fitHero, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
-import { createStage, inked, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
+import { createStage, inked, recall, taken, veil } from './stage.js';
+import { rupees, rupeesInWords, scales, world } from './words.js';
 import { drawRecord } from './surface.js';
 
 const root = document.querySelector('[data-opening]');
@@ -24,7 +25,6 @@ let clear = 1, fits = {}, shows = {}, text = [], value = 1250000, target = 0, sh
 // What is cut into the strip for each step. Records are cut into the face the camera sees. The
 // sender writes the amount as the world groups it and India reads it in lakh, so the same
 // figures stand on both shelves and only the commas differ.
-const world = amount => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(amount);
 function lettering(key) {
   const india = rupees(value).slice(1), abroad = world(value);
   // Each requirement is shown by its sign; the page names them.
