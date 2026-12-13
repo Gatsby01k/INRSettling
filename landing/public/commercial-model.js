@@ -20,7 +20,7 @@ export const directions = { 'to-india': 'Into India', 'from-india': 'Out of Indi
 export const integrations = { manual: 'File-based or operator-led', api: 'API and webhooks', hybrid: 'Both file-based and API', evaluating: 'Under assessment' };
 export const timelines = { immediate: 'Within 30 days', quarter: 'Within 90 days', later: 'Later this year', evaluating: 'Under assessment' };
 export const allCurrencies = { ...currencies, GBP: 'British pound', INR: 'Indian rupee', other: 'Other or under assessment' };
-export const intakeNotice = '2026-12-10';
+export const intakeNotice = '2026-12-13';
 const digital = new Set(['USDC', 'USDT']);
 export const blockedUses = new Set(['money-gaming', 'third-party-accounts']);
 export const canDiscussIntroduction = ({ audience, use }) => (audience === 'otc' || audience === 'liquidity') && ['otc-technology', 'treasury-liquidity'].includes(use);

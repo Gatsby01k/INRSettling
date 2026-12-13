@@ -174,7 +174,7 @@ export const enterprisePages = [
   enterprise('/status', 'Platform status', 'Check commercial intake availability.', 'This status check verifies whether the website can accept commercial briefs. Route coverage and financial execution require separate confirmation.', {
     script: true, words: ['Commercial intake', 'Settlement sandbox'], body: '<section><h2>Commercial intake</h2><p data-intake-availability role="status">Checking commercial intake availability.</p><noscript><p>Enable JavaScript for the availability check.</p></noscript></section>' + text('Settlement sandbox', 'The partner runtime is a separately provisioned environment. See the integration documentation for the operating model and access discussion.') + more('/developers', 'View developer resources'),
   }),
-  enterprise('/plan', 'Corridor planner', 'Your corridor brief, in one sentence.', 'Describe your India corridor in one sentence. INRSettle turns it into a brief your team can review, keep or send for commercial assessment.', { phrase: true, script: true }),
+  enterprise('/plan', 'Corridor planner', 'Tell us what you need to move.', 'Say or type what your business needs to pay or receive, in your own words. INRSettle turns it into a corridor brief your team can review, keep or send for commercial assessment.', { phrase: true, script: true }),
   enterprise('/request', 'Commercial contact', 'Bring us a real requirement.', 'Choose your participant type and describe the proposed India-linked activity. INRSettle uses your brief to assess fit, responsibilities and the next commercial step.', { form: 'intake', script: true, flow: ['Business requirements', 'Contact details', 'Commercial review'] }),
 ];
 

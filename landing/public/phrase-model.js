@@ -1,7 +1,7 @@
-// The corridor brief as one sentence. Each word that can change is one field of the brief the
-// commercial team receives, so a sentence left as it stands is a whole brief, and every word
-// offered is one the intake accepts. Like the rest of the site it names no rate, fee or
-// delivery time.
+// The corridor brief: its fields, the words each one is said in, and the sentence they make.
+// The planner reads a person's own words into these fields (phrase-read.js), and a brief with
+// no words of its own is said in this sentence. Every value offered is one the intake accepts.
+// Like the rest of the site it names no rate, fee or delivery time.
 import { allCurrencies, audiences, blockedUses, commercialBrief, directions, industries, integrations, timelines, useCases } from './commercial-model.js';
 import { volumes } from './settlement-planner.js';
 
@@ -22,6 +22,28 @@ export const PLACES = {
   India: ['India', 'India', 'Asia/Kolkata', 'IST'],
 };
 export const PLACE_FIELDS = ['jurisdiction', 'market'];
+// Other places a person may name, with the city whose hour stands for each.
+export const ELSEWHERE = {
+  France: ['Paris', 'Europe/Paris'], Ireland: ['Dublin', 'Europe/Dublin'], Spain: ['Madrid', 'Europe/Madrid'], Italy: ['Milan', 'Europe/Rome'],
+  Portugal: ['Lisbon', 'Europe/Lisbon'], Belgium: ['Brussels', 'Europe/Brussels'], Austria: ['Vienna', 'Europe/Vienna'], Sweden: ['Stockholm', 'Europe/Stockholm'],
+  Norway: ['Oslo', 'Europe/Oslo'], Denmark: ['Copenhagen', 'Europe/Copenhagen'], Finland: ['Helsinki', 'Europe/Helsinki'], Poland: ['Warsaw', 'Europe/Warsaw'],
+  Estonia: ['Tallinn', 'Europe/Tallinn'], Lithuania: ['Vilnius', 'Europe/Vilnius'], Cyprus: ['Limassol', 'Asia/Nicosia'], Malta: ['Valletta', 'Europe/Malta'],
+  Luxembourg: ['Luxembourg', 'Europe/Luxembourg'], Europe: ['Brussels', 'Europe/Brussels'], Israel: ['Tel Aviv', 'Asia/Jerusalem'], Turkey: ['Istanbul', 'Europe/Istanbul'],
+  Qatar: ['Doha', 'Asia/Qatar'], Bahrain: ['Manama', 'Asia/Bahrain'], Kuwait: ['Kuwait City', 'Asia/Kuwait'], Oman: ['Muscat', 'Asia/Muscat'],
+  Egypt: ['Cairo', 'Africa/Cairo'], Nigeria: ['Lagos', 'Africa/Lagos'], Kenya: ['Nairobi', 'Africa/Nairobi'], 'South Africa': ['Johannesburg', 'Africa/Johannesburg'],
+  Mauritius: ['Port Louis', 'Indian/Mauritius'], 'Sri Lanka': ['Colombo', 'Asia/Colombo'], Bangladesh: ['Dhaka', 'Asia/Dhaka'], Nepal: ['Kathmandu', 'Asia/Kathmandu'],
+  China: ['Shanghai', 'Asia/Shanghai'], 'South Korea': ['Seoul', 'Asia/Seoul'], Taiwan: ['Taipei', 'Asia/Taipei'], Indonesia: ['Jakarta', 'Asia/Jakarta'],
+  Malaysia: ['Kuala Lumpur', 'Asia/Kuala_Lumpur'], Thailand: ['Bangkok', 'Asia/Bangkok'], Philippines: ['Manila', 'Asia/Manila'], Vietnam: ['Ho Chi Minh City', 'Asia/Ho_Chi_Minh'],
+  Brazil: ['São Paulo', 'America/Sao_Paulo'], Mexico: ['Mexico City', 'America/Mexico_City'], 'New Zealand': ['Auckland', 'Pacific/Auckland'],
+};
+// The money a place pays and is paid in, where INRSettle plans in it.
+export const HOME_MONEY = {
+  'United States': 'USD', 'United Kingdom': 'GBP', 'United Arab Emirates': 'AED', Singapore: 'SGD', Europe: 'EUR',
+  ...Object.fromEntries(['Germany', 'Netherlands', 'France', 'Ireland', 'Spain', 'Italy', 'Portugal', 'Belgium', 'Austria', 'Finland', 'Estonia',
+    'Lithuania', 'Cyprus', 'Malta', 'Luxembourg'].map(name => [name, 'EUR'])),
+};
+// A place nobody has named yet. The intake keeps it as written.
+export const UNSTATED = 'Not stated';
 
 // What each choice is called inside the sentence. The intake's own name for it is in LABELS.
 const money = { USD: 'US dollars', EUR: 'euros', GBP: 'pounds', AED: 'dirhams', SGD: 'Singapore dollars', USDC: 'USDC', USDT: 'USDT', INR: 'rupees', other: 'another currency' };
@@ -82,21 +104,21 @@ export function place(text) {
 }
 // The words a field stands for in the sentence.
 export function said(field, value) {
-  if (PLACE_FIELDS.includes(field)) return PLACES[value]?.[0] ?? value;
+  if (PLACE_FIELDS.includes(field)) return PLACES[value]?.[0] ?? (value === 'Philippines' ? 'the Philippines' : value === UNSTATED ? 'a place still to name' : value);
   return SAY[field][value];
 }
 export const article = words => /^(?:[aeiou]|OTC\b)/i.test(words) ? 'an' : 'a';
 
-// Choices from a link or a saved sentence: each one the intake accepts is kept, anything else
-// falls back to the sentence as it starts.
-export function settle(raw = {}) {
-  const input = { ...START };
+// The facts a link carries, such as the corridor picked on the home page: each one the intake
+// accepts, and nothing else.
+export function linked(raw = {}) {
+  const facts = {};
   for (const field of FIELDS) {
     const value = raw[field];
-    if (PLACE_FIELDS.includes(field)) { const name = place(value); if (name) input[field] = name; }
-    else if (typeof value === 'string' && Object.hasOwn(SAY[field], value)) input[field] = value;
+    if (PLACE_FIELDS.includes(field)) { const name = place(value); if (name) facts[field] = name; }
+    else if (typeof value === 'string' && Object.hasOwn(SAY[field], value)) facts[field] = value;
   }
-  return input;
+  return facts;
 }
 
 // Changing one word can change the words it belongs with: the rupee is on the side of India,
@@ -155,7 +177,7 @@ function ahead(zone, moment) {
 export function ends(input, moment = new Date()) {
   const away = [input.jurisdiction, input.market].find(name => name !== 'India');
   const code = [input.currency, input.settlementCurrency].find(value => value !== 'INR');
-  const [city, zone] = PLACES[away] ? PLACES[away].slice(1, 3) : HOME[code] ?? ['UTC', 'UTC'];
+  const [city, zone] = PLACES[away] ? PLACES[away].slice(1, 3) : ELSEWHERE[away] ?? HOME[code] ?? ['UTC', 'UTC'];
   const time = target => new Intl.DateTimeFormat('en-GB', { timeZone: target, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(moment);
   const gap = ahead('Asia/Kolkata', moment) - ahead(zone, moment), hours = Math.floor(Math.abs(gap) / 60), minutes = Math.abs(gap) % 60;
   const length = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');

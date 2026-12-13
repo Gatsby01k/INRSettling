@@ -3,7 +3,7 @@ import { ends, facts, sentence, view } from './phrase-model.js';
 import { esc } from './phrase-view.js';
 
 // The corridor brief as a document of its own: one HTML file that opens offline and prints on
-// one page, in the paper of the settlement receipt. It holds the sentence the brief was made
+// one page, in the paper of the settlement receipt. It holds the words the brief was made
 // from, the requirement in the intake's own words, what to prepare, and how to send it. It is
 // a planning document, and says so: not an offer, an approval or a confirmation of coverage.
 // Like the rest of the site it names no rate, fee or delivery time.
@@ -82,15 +82,18 @@ document.querySelector('[data-save]').addEventListener('click', () => {
   document.body.append(link); link.click(); link.remove();
 });`;
 
-// The same sentence always gets the same reference, so two copies of one brief agree.
-function reference(input) {
+// The same brief always gets the same reference, so two copies of one brief agree.
+function reference(input, words) {
   let hash = 2166136261;
-  for (const letter of JSON.stringify(input)) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619) >>> 0;
+  for (const letter of JSON.stringify(words ? [input, words] : input)) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619) >>> 0;
   return `BRF-${hash.toString(36).toUpperCase().padStart(6, '0').slice(-6)}`;
 }
 
-export async function briefDocument({ input, link, issued = new Date() }) {
-  const brief = view(input), ref = reference(input), date = longDate.format(issued), iso = issued.toISOString().slice(0, 10);
+// The brief quotes the person's own words, when there are some, and otherwise the sentence the
+// brief stands for.
+export async function briefDocument({ input, words = '', link, issued = new Date() }) {
+  const own = words.trim().replace(/\s+/g, ' ');
+  const brief = view(input), ref = reference(input, own), date = longDate.format(issued), iso = issued.toISOString().slice(0, 10);
   const [wordmark, ...fonts] = await Promise.all(['/assets/inrsettle-wordmark.svg', ...FONTS.map(([, path]) => path)].map(inline));
   const faces = FONTS.map(([family, , weight, range], i) => `@font-face{font-family:"${family}";src:url("${fonts[i]}") format("woff2");font-weight:${weight};unicode-range:${range}}`).join('');
   const rows = [...facts(input), ['Time difference', ends(input, issued).gap]];
@@ -101,12 +104,12 @@ export async function briefDocument({ input, link, issued = new Date() }) {
 <main><article class="paper" aria-label="Corridor brief ${ref}">
   <svg class="band top" aria-hidden="true" focusable="false"><use href="#band"/></svg>
   <header class="head"><img src="${wordmark}" width="923" height="84" alt="INRSettle"><div class="doc"><h1>Corridor brief</h1><p class="num">${ref}</p><p>Prepared <time datetime="${iso}">${date}</time></p></div></header>
-  <section class="sum" aria-label="The requirement in one sentence">${engraved(ref)}<p class="status${brief.tone === 'enhanced' ? ' enhanced' : ''}">${esc(brief.status)}</p>
-    <p class="said">${esc(sentence(input))}</p>
+  <section class="sum" aria-label="${own ? 'The requirement in your words' : 'The requirement in one sentence'}">${engraved(ref)}<p class="status${brief.tone === 'enhanced' ? ' enhanced' : ''}">${esc(brief.status)}</p>
+    <p class="said">${esc(own || sentence(input))}</p>
     <p class="route">${esc(brief.route)} · ${esc(brief.way)}</p></section>
   <section class="block"><h2>The requirement <span>In the intake’s words</span></h2><dl class="grid">${rows.map(([label, text]) => `<div><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl></section>
   <section class="block"><h2>What to prepare</h2><ol class="prepare">${brief.items.map(([title, text]) => `<li><strong>${esc(title)}</strong><p>${esc(text)}</p></li>`).join('')}</ol></section>
-  <section class="block last next"><h2>Next step</h2><p>Send this brief for commercial review from <a href="${esc(link)}">the corridor planner</a>, where this sentence is kept, or write to <a href="mailto:info@inrsettle.com">info@inrsettle.com</a>. ${esc(brief.summary)}</p></section>
+  <section class="block last next"><h2>Next step</h2><p>Send this brief for commercial review from <a href="${esc(link)}">the corridor planner</a>, where this brief is kept, or write to <a href="mailto:info@inrsettle.com">info@inrsettle.com</a>. ${esc(brief.summary)}</p></section>
   <footer class="foot">
     <svg class="micro" viewBox="0 0 960 6" aria-hidden="true" focusable="false"><text y="5" font-size="4.8" letter-spacing=".6">${micro}</text></svg>
     <p>A planning document. It describes a proposed workflow for commercial assessment, and it is not an offer, an approval or a confirmation of route coverage.</p>

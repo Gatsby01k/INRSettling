@@ -23,7 +23,9 @@ export function parseOpportunity(raw) {
     ['market', 100, 2], ['stack', 350, 0], ['details', 900, 10]]) {
     const value = typeof raw[key] === 'string' ? raw[key].trim().normalize('NFC') : '';
     const controls = key === 'details' || key === 'stack' ? narrativeControls : shortControls;
-    if (value.length < min || value.length > max || controls.test(value)) return { error: 'invalid_fields', field: key };
+    // The corridor planner does not ask for a job title, so a brief may come without one.
+    const least = key === 'role' && value === '' ? 0 : min;
+    if (value.length < least || value.length > max || controls.test(value)) return { error: 'invalid_fields', field: key };
     data[key] = key === 'email' ? value.toLowerCase() : value;
   }
   if (!email.test(data.email)) return { error: 'invalid_fields', field: 'email' };

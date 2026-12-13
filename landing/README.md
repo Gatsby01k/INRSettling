@@ -113,35 +113,50 @@ from it.
 
 ### The corridor planner
 
-The planner at `/plan` is one sentence, already true of the commonest case: *We’re a software
-or services company in the United States, working with India. As a merchant or platform, we
-pay suppliers and invoices into India, from US dollars to rupees…* Each underlined word is one
-field of a commercial brief, and choosing it changes the field. Nothing has to be filled in
-before there is a brief: it stands beside the sentence from the first moment and is written
-again where it changed.
+The planner at `/plan` is one field. A person says or types what their business needs to pay
+or receive, in their own words: *We’re a SaaS company in Germany paying developers in India,
+about €80k a month.* The brief writes itself beside it as they go. Nothing has to be filled in,
+and nothing reaches INRSettle until they send it.
 
-- **The strip runs the corridor** the sentence describes, with the hour at both ends. Money
-  leaving India turns it round. An activity INRSettle does not accept holds it at the border:
-  the side it would arrive on is not cut, the strip stays saffron and the border reads Not
-  accepted. The brief then has nothing to send.
+- **The words are read in the browser** by `phrase-read.js`, a small reader of places, money,
+  amounts, businesses and what the payment is for, as people type them and as speech services
+  write them (no capitals, no punctuation, *eighty thousand dollars*, *5 crore*, *20 grand*).
+  Each word it understood is underlined in place. It reads a sentence in well under a
+  millisecond and sends nothing anywhere.
+- **What it understood stands as chips** under the field: the business, where they are based,
+  the other side, the direction, the currencies, the use, and the volume, integration and
+  timing once they are mentioned. A chip says whether it was said, assumed or is still open
+  (*Where are you based?*), and choosing one corrects it. A correction stays until the words
+  about that fact change.
+- **Speaking** uses the browser’s own speech service (Web Speech API) where there is one: the
+  microphone shows only there. The words appear as they are heard and listening stops after a
+  pause. The privacy notice says the audio goes to the browser’s provider under its terms and
+  INRSettle receives only the text sent.
+- **The strip runs the corridor** the words describe, with the hour at both ends. Money
+  leaving India turns it round. An activity INRSettle does not accept holds it at the border,
+  the chip turns red and the brief has nothing to send. A denial (*no betting*) is not
+  mistaken for one.
 - **Digital assets** go to enhanced eligibility review, as in the intake.
-- **Direction and currencies stay in step**: rupees in means money leaving India, rupees out
-  means money arriving, so the sentence never describes a corridor that cannot exist.
-- **A place can be typed** if it is not in the list. A link to the page carries a sentence
-  (`?industry=…&direction=…`), and links from the corridor guide arrive written in.
-- **Sending asks only who is sending it**: name, job title, company and work email in one
-  more sentence, an optional note, and consent. The sentence is the brief's details. The
-  intake receives the same fields as from the full intake form at `/request`, with entry
-  `planner`, and a blocked activity is refused there too.
+- **Direction and currencies stay in step**, so a correction never describes a corridor that
+  cannot exist.
+- **Three examples** under the field write themselves in for anyone who would rather see one
+  first. A link to the page carries facts, never words (`?direction=…&currency=…`); links from
+  the corridor guide arrive with the corridor chosen, and the link the page copies holds only
+  what was said or chosen.
+- **Sending asks only who is sending it**: name, company and work email in one more sentence,
+  an optional note, and consent. The job title the full form asks for is optional for the
+  intake. The person’s own words are the brief’s details. The intake receives the same fields
+  as from the full intake form at `/request`, with entry `planner`, and a blocked activity is
+  refused there too.
 - **The brief can be kept** as a document: `brief-document.js` writes one HTML file in the
-  receipt's paper, with the sentence, the requirement in the intake's words, what to prepare
-  and what it is not. It opens offline and prints on one A4 page.
-- On one column a dock carries the brief's status and route until the brief is in sight.
-  Without scripts the words are plain words, the strip is a still and the page says where to
-  write instead.
+  receipt’s paper, quoting the person’s words, with the requirement in the intake’s words,
+  what to prepare and what it is not. It opens offline and prints on one A4 page.
+- On one column a dock carries the brief’s status and route until the brief is in sight.
+  Without scripts the page says where to write instead and the strip is a still.
 
-`phrase-model.js` holds the words and the rules, shared by the build and the page;
-`phrase-view.js` the markup both write; `content/phrase.mjs` the page; `phrase.js` what it does.
+`phrase-read.js` reads the words; `phrase-model.js` holds the fields, their words and the
+rules, shared by the build and the page; `phrase-view.js` the chips and brief markup;
+`content/phrase.mjs` the page; `phrase.js` what it does.
 
 ### See a settlement
 

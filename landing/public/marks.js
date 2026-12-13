@@ -47,6 +47,7 @@ export const MARKS = {
   truck: { ink: 'M3 9h15v13H3Z M18 13h6l4 5v4H18 M10.5 24.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z M25.5 24.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0Z', strip: 'M6.4 13.5h9l-.9 3h-9Z' },
   game: { ink: 'M10 9h12a7 7 0 0 1 7 7v3a4 4 0 0 1-7.2 2.4L20.5 20h-9l-1.3 1.4A4 4 0 0 1 3 19v-3a7 7 0 0 1 7-7Z M10 12.5v5 M7.5 15h5', strip: 'M20.4 13.5h5l-.9 3h-5Z' },
   contact: { ink: 'M5 6h22v15H14l-6 5v-5H5Z M10 17h7', strip: 'M9.9 10.5h12l-.9 3h-12Z' },
+  voice: { ink: 'M12 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0Z M7 14a9 9 0 0 0 18 0 M16 23v3', strip: 'M10.9 26h11l-.9 3h-11Z' },
 
   // The checks around it
   shield: { ink: 'M16 4l10 3v8c0 6.5-4.2 10.6-10 13C10.2 25.6 6 21.5 6 15V7Z', strip: 'M12.1 14.9l2.4 2.5 5.9-6.9 2.2 2-7.9 9.3-4.8-4.7Z' },
@@ -65,7 +66,7 @@ export const MARKS = {
 };
 
 // The sign each currency goes by, and whether it is a digital one. A digital coin is six-sided.
-export const COINS = { INR: ['₹'], USD: ['$'], EUR: ['€'], AED: ['Dh'], SGD: ['S$'], USDT: ['$', true], USDC: ['$', true], EURC: ['€', true] };
+export const COINS = { INR: ['₹'], USD: ['$'], EUR: ['€'], GBP: ['£'], AED: ['Dh'], SGD: ['S$'], USDT: ['$', true], USDC: ['$', true], EURC: ['€', true] };
 
 // The colours of a settlement, as the strip of a mark carries them. Every page has this
 // gradient in its header; where it cannot be reached, as in print, the strip is ink.

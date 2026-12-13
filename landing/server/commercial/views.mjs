@@ -55,7 +55,7 @@ export function detailView({ row, events }, token, notice, enabled) {
   const brief = commercialBrief(p);
   return layout('Opportunity detail', `<p class="control-back">${link('← Opportunity queue', '/control')}</p><h1>${e(p.company)}</h1><p class="control-ref">${stage(row.stage)} <span>${e(audiences[p.audience])}</span> <span>${e(row.id)}</span></p>${message(notice)}
   <div class="control-columns"><div><section class="control-panel"><h2>Business requirements</h2>${details([
-    ['Contact', `${p.name}, ${p.role}`], ['Work email', p.email], ['Industry', industries[p.industry]], ['Jurisdictions', `${p.jurisdiction} / ${p.market}`],
+    ['Contact', p.role ? `${p.name}, ${p.role}` : p.name], ['Work email', p.email], ['Industry', industries[p.industry]], ['Jurisdictions', `${p.jurisdiction} / ${p.market}`],
     ['Use case', useCases[p.use]], ['Direction', directions[p.direction]], ['Currencies', `${allCurrencies[p.currency]} → ${allCurrencies[p.settlementCurrency]}`],
     ['Indicative volume', volumes[p.volume]], ['Integration preference', integrations[p.integration]], ['Timing', timelines[p.timeline]],
     ['Existing infrastructure', p.stack], ['Requirements', p.details], ['Attribution', [channels[p.source], entries[p.entry], p.campaign].filter(Boolean).join(' / ')],
