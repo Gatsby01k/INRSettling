@@ -1,16 +1,12 @@
 // What is printed on the metal. One repeating texture carries four layers in its channels.
-// Red is the lettering on the side a payment is funded from and alpha the lettering on the
-// side it is delivered to: the same line of coins, in the currencies of the world on one and
-// in rupees on the other. Green is engraved line work and blue is brushed grain.
+// Red is engraved on the side a payment is funded from and alpha on the side it is delivered
+// to: fine guilloche, as on a banknote, in two patterns. Abroad it is a woven rope of waves;
+// in India, loops drawn around a row of dots, as a kolam is, over a lattice of petals. The
+// pattern changes where a payment crosses. Green is the rules along the edges and blue is
+// brushed grain.
 import { COINS, MARKS, RUPEE_IN_COIN } from '../marks.js';
 
 const FACE = 'Sora, "Instrument Sans", sans-serif';
-// The currencies a corridor can be scoped in, as the planner lists them.
-const FUNDED = ['USD', 'EUR', 'AED', 'SGD', 'USDT', 'USDC'];
-// The clear field a coin and its code stand in, in units of the print.
-const FIELD = 316;
-// How many coins one length of print carries, and how much of each coin's share is its field.
-export const PRINT = { coins: FUNDED.length, field: FIELD * FUNDED.length / 4096 };
 
 export async function loadFaces() {
   // Sora has no rupee sign; the latin-ext Instrument Sans file does, for an amount in a record.
@@ -22,21 +18,6 @@ const surface = (width, height) => {
   canvas.width = width; canvas.height = height;
   return canvas.getContext('2d', { alpha: false, willReadFrequently: true });
 };
-
-// Repeat a phrase a whole number of times so the strip can loop without a seam.
-function ring(ink, phrase, y, size) {
-  ink.font = `600 ${size}px ${FACE}`;
-  ink.letterSpacing = `${size * .17}px`;
-  const natural = ink.measureText(phrase).width, width = ink.canvas.width;
-  const count = Math.max(1, Math.round(width / natural));
-  for (let i = 0; i < count; i++) {
-    ink.save();
-    ink.translate(i * width / count, y);
-    ink.scale(width / count / natural, 1);
-    ink.fillText(phrase, 0, 0);
-    ink.restore();
-  }
-}
 
 // A mark cut into the metal with its middle at x, y. Strokes and strip are cut alike: on
 // metal both show as the bright steel under the colour.
@@ -78,22 +59,13 @@ export function cutCoin(ink, code, x, y, size) {
   ink.restore();
 }
 
-// The line of coins along the middle of the strip: each with its code, and a dotted route on
-// to the next. Both sides of a payment have their coins on the same spots, so a coin that
-// crosses from one side to the other changes on the spot.
-function coins(ink, codes, unit) {
-  const { width, height } = ink.canvas, pitch = width / codes.length, y = height / 2, size = 132 * unit;
-  for (const [i, code] of codes.entries()) {
-    const x = pitch * i + size / 2 + 16 * unit;
-    cutCoin(ink, code, x, y, size);
-    ink.font = `600 ${27 * unit}px ${FACE}`; ink.letterSpacing = `${27 * unit * .17}px`; ink.textAlign = 'left'; ink.textBaseline = 'middle';
-    const from = x + size / 2 + 20 * unit;
-    ink.fillText(code, from, y + unit);
-    for (let at = pitch * i + (FIELD + 14) * unit; at < pitch * (i + 1) - 10 * unit; at += 30 * unit) { ink.beginPath(); ink.arc(at, y, 3.4 * unit, 0, Math.PI * 2); ink.fill(); }
-  }
+// A closed curve or a line drawn once for every place it repeats along the strip, and once
+// more beyond each end, so the print loops without a seam.
+function around(ink, width, count, draw) {
+  for (let i = -1; i <= count; i++) draw(i * width / count);
 }
 
-export function drawPrint({ upper, lower, width = 4096 }) {
+export function drawPrint({ width = 4096 } = {}) {
   const height = width * 3 / 32, unit = height / 384;
   const ink = surface(width, height);
   ink.fillStyle = '#000080'; ink.fillRect(0, 0, width, height);
@@ -105,44 +77,88 @@ export function drawPrint({ upper, lower, width = 4096 }) {
     const thick = (.7 + random() * 1.4) * unit;
     ink.fillRect(x, y, long, thick); ink.fillRect(x - width, y, long, thick);
   }
-  ink.globalCompositeOperation = 'lighter';
-  // Guilloche: families of one curve shifted in phase, as on security paper.
-  const weave = (lines, periods, reach, swell, alpha) => {
-    ink.strokeStyle = `rgba(0,255,0,${alpha})`; ink.lineWidth = 1.3 * unit;
-    for (let k = 0; k < lines; k++) {
-      ink.beginPath();
-      for (let x = -4; x <= width + 4; x += 4) {
-        const a = x / width * Math.PI * 2;
-        const y = height * (.5 + reach * (1 - swell + swell * Math.cos(a * periods * 2)) * Math.sin(a * periods + k / lines * Math.PI * 2));
-        if (x < 0) ink.moveTo(x, y); else ink.lineTo(x, y);
-      }
-      ink.stroke();
-    }
-  };
-  weave(20, 6, .165, .3, .62); weave(9, 12, .06, .12, .5);
   ink.fillStyle = '#0f0';
   for (const [y, thick] of [[.052, 2.6], [.232, 1.6], [.768, 1.6], [.948, 2.6]]) ink.fillRect(0, height * y - thick * unit / 2, width, thick * unit);
 
-  // The lettering, once for each side of a payment.
-  const lettered = codes => {
+  const engraved = draw => {
     const cut = surface(width, height);
     cut.fillStyle = '#000'; cut.fillRect(0, 0, width, height);
-    cut.fillStyle = '#fff'; cut.textBaseline = 'middle';
-    ring(cut, upper, height * .145, 24 * unit);
-    ring(cut, lower, height * .86, 24 * unit);
-    coins(cut, codes, unit);
+    cut.strokeStyle = cut.fillStyle = '#fff'; cut.lineCap = 'round'; cut.lineJoin = 'round';
+    draw(cut);
     return cut.getImageData(0, 0, width, height).data;
   };
-  const funded = lettered(FUNDED), delivered = lettered(FUNDED.map(() => 'INR'));
-  // The line work stands back wherever a coin, its code or the route is cut.
-  const print = ink.getImageData(0, 0, width, height), data = print.data, row = width * 4;
-  for (let i = 0; i < data.length; i += 4) { data[i] = funded[i]; data[i + 3] = delivered[i]; }
-  const pitch = width / FUNDED.length, edge = 30 * unit, field = FIELD * unit;
-  for (let x = 0; x < width; x++) {
-    const along = x % pitch, calm = Math.min(1, along / edge, Math.max(0, field - along) / edge);
-    if (calm) for (let y = Math.round(height * .245); y < Math.round(height * .755); y++) data[y * row + x * 4 + 1] *= 1 - .88 * calm;
-  }
+  // A wave drawn across the whole length of print: `y` gives its height at a share of the length.
+  const wave = (cut, y, alpha, thick) => {
+    cut.globalAlpha = alpha; cut.lineWidth = thick * unit; cut.beginPath();
+    for (let x = -6; x <= width + 6; x += 3) { const at = y(x / width); if (x < 0) cut.moveTo(x, at); else cut.lineTo(x, at); }
+    cut.stroke();
+  };
+  const TAU = Math.PI * 2, bands = [.142, .858], reach = .062 * height;
+
+  // Abroad: two ropes of five waves that run against each other, so they weave, and a field of
+  // slow waves that swell and narrow along the strip.
+  const abroad = engraved(cut => {
+    for (const middle of bands) for (const way of [1, -1]) for (let k = 0; k < 5; k++)
+      wave(cut, t => height * middle + reach * Math.sin(way * t * TAU * 40 + k * TAU / 5), .5, 1.1);
+    for (let k = 0; k < 13; k++)
+      wave(cut, t => height * (.5 + .205 * (.7 + .3 * Math.cos(t * TAU * 10)) * Math.sin(t * TAU * 5 + k * TAU / 13)), .2, 1);
+  });
+
+  // India: along each edge, a row of dots with a loop drawn around each, every loop crossing
+  // the next. In the middle, circles on a square grid, as wide as they are far apart over the
+  // diagonal, which leaves a four-petalled flower in every square.
+  const india = engraved(cut => {
+    const loops = 56, r = reach * .86;
+    for (const middle of bands) around(cut, width, loops, x => {
+      const y = height * middle;
+      cut.globalAlpha = .52; cut.lineWidth = 1.1 * unit;
+      cut.beginPath(); cut.ellipse(x, y, width / loops * .64, r, 0, 0, TAU); cut.stroke();
+      cut.beginPath(); cut.arc(x, y, 2.6 * unit, 0, TAU); cut.fill();
+    });
+    const step = height / 6, top = height * .25, bottom = height * .75;
+    cut.save(); cut.beginPath(); cut.rect(0, top, width, bottom - top); cut.clip();
+    cut.globalAlpha = .17; cut.lineWidth = 1 * unit;
+    for (let row = 0; row <= 3; row++) around(cut, width, Math.round(width / step), x => {
+      cut.beginPath(); cut.arc(x, top + row * step, step / Math.SQRT2, 0, TAU); cut.stroke();
+    });
+    cut.restore();
+  });
+
+  const print = ink.getImageData(0, 0, width, height), data = print.data;
+  for (let i = 0; i < data.length; i += 4) { data[i] = abroad[i]; data[i + 3] = india[i]; }
   return print;
+}
+
+// The signs on the two faces of the coin a payment travels in, as heights: red is the dollar
+// on its six-sided face, green the rupee on its round one. Softened, so that the relief has a
+// bevel that catches the light.
+export function drawSigns(size = 512) {
+  const ink = surface(size, size);
+  ink.fillStyle = '#000'; ink.fillRect(0, 0, size, size);
+  ink.globalCompositeOperation = 'lighter';
+  ink.fillStyle = '#f00';
+  const cap = size * .36;
+  ink.font = `650 ${cap / .7}px ${FACE}`; ink.textAlign = 'center'; ink.textBaseline = 'alphabetic';
+  ink.fillText('$', size / 2, size / 2 + cap / 2);
+  ink.fillStyle = ink.strokeStyle = '#0f0';
+  ink.save();
+  ink.translate(size * .04, size * .04); ink.scale(size * .92 / 32, size * .92 / 32); ink.translate(RUPEE_IN_COIN.x, RUPEE_IN_COIN.y); ink.scale(RUPEE_IN_COIN.scale, RUPEE_IN_COIN.scale);
+  ink.lineWidth = 2.5 / RUPEE_IN_COIN.scale; ink.lineCap = 'butt';
+  ink.stroke(new Path2D(MARKS.rupee.ink)); ink.fill(new Path2D(MARKS.rupee.strip));
+  ink.restore();
+  // Two passes of a box blur each way come close to a gaussian, the same in every browser.
+  const image = ink.getImageData(0, 0, size, size), data = image.data, reach = Math.round(size / 110), line = new Float32Array(size);
+  for (let pass = 0; pass < 4; pass++) for (let a = 0; a < size; a++) for (const channel of [0, 1]) {
+    const across = pass % 2 === 0, at = b => (across ? a * size + b : b * size + a) * 4 + channel;
+    let sum = 0;
+    for (let b = -reach; b <= reach; b++) sum += data[at(Math.min(size - 1, Math.max(0, b)))];
+    for (let b = 0; b < size; b++) {
+      line[b] = sum / (reach * 2 + 1);
+      sum += data[at(Math.min(size - 1, b + reach + 1))] - data[at(Math.max(0, b - reach))];
+    }
+    for (let b = 0; b < size; b++) data[at(b)] = line[b];
+  }
+  return image;
 }
 
 // One settlement's data, etched large across the middle of the strip. `length` is in

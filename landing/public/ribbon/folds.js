@@ -1,29 +1,32 @@
-// One strip. It turns over at one place, the border: a payment starts on one side of it and
-// is delivered on the other. A page about one part of a payment shows the strip there
+// One strip, folded into the S of the mark. Its border lies in the middle of the S's bar: a
+// payment goes in on the upper shelf and comes out on the lower one, turned into rupees. A
+// page about one part of a payment shows the S from close to, where that part happens
 // (`side`: before the border, on it or after it), as far as a payment has come by then, with
-// the page's own word cut into that side. A page about the whole shows the S, where both
-// sides are seen at once. A fold is the shape (`bends`, `twists`), where the camera sees it
-// from (`at`, with `tall` changes for a phone) and how settled it is (`heat`). Pure data, so
-// a test can check every fold without a browser.
-import { EYE, LENGTH, MIDDLE as C, SAMPLES, blend, drawnBorder, lerp, profile, trace } from './fold.js';
+// the page's own word cut into the strip there and the payment's coin beside it. A page about
+// the whole shows the whole S. The S never changes shape between such pages: only the camera
+// moves, and the coin rides the strip. A fold is the shape (`bends`, `twists`), where the
+// camera sees it from (`at`, with `tall` changes for a phone) and how settled it is (`heat`).
+// Pure data, so a test can check every fold without a browser.
+import { EYE, LENGTH, MIDDLE as C, SAMPLES, blend, clamp, drawnBorder, lerp, profile, trace } from './fold.js';
 
-// The border lies a little past the middle of the strip. The turn is shorter where less of
-// the strip is in view. `WARM` is how far along the colour ramp a checked instruction is, and
-// `COOL` a settled payment.
-export const BORDER = C + 1.3, TURN = { wide: 1.1, close: .8 }, WARM = .14, COOL = .97;
+// On a strip that lies level and turns over (the corridor), the border lies a little past the
+// middle; on the S it is the middle (`CROSSING`). The turn is shorter where less of the strip
+// is in view. `WARM` is how far along the colour ramp a checked instruction is, and `COOL` a
+// settled payment.
+export const BORDER = C + 1.3, CROSSING = C, TURN = { wide: 1.1, close: .8 }, WARM = .14, COOL = .97;
 // The level strip, turned over at the border: seen from further off, and from close to.
 export const TURNED = Object.fromEntries(Object.entries(TURN).map(([view, length]) => [view, profile([], [{ at: BORDER - length / 2, turn: 180, length }])]));
 
 // Lay [turn, length] pairs end to end, centred on the middle of the strip.
 const run = (...parts) => { const total = parts.reduce((sum, [, length]) => sum + length, 0); return parts.map(([turn, length], i) => ({ turn, length, ...(i ? {} : { at: C - total / 2 }) })); };
-const SETTLING = [.352, .227];
-const whole = () => ({ bends: run([180, 1.05], [0, .95], [-180, 1.05]), at: { yaw: .62, pitch: .62, x: 1.02, y: .02, scale: 1.2 }, heat: SETTLING });
-const there = (side, word, mark) => ({ side, word, mark, profile: TURNED.close, at: { yaw: 0, pitch: 1.04, x: 1, y: 0, scale: .7 }, heat: [-.7, 0] });
+const SETTLING = [.352, .227], LETTER = () => run([180, 1.05], [0, .95], [-180, 1.05]);
+const whole = () => ({ bends: LETTER(), at: { yaw: .62, pitch: .62, x: 1.02, y: .02, scale: 1.2 }, heat: SETTLING });
+const there = (side, word, mark) => ({ side, word, mark, bends: LETTER(), heat: [-.7, 0] });
 
 export const FOLDS = {
   flat: { bends: [], at: { yaw: .3, pitch: .95, x: 2.2, y: -.5, scale: 1 }, heat: [-1.1, .227] },
-  opening: { bends: run([180, 1.05], [0, .95], [-180, 1.05]), at: { yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1 }, heat: SETTLING },
-  closing: { bends: run([180, 1.05], [0, .95], [-180, 1.05]), at: { yaw: .66, pitch: .56, x: .78, y: -.04, scale: 1.02 }, tall: { x: .04, y: 0, scale: 1.15 }, heat: SETTLING, night: 1 },
+  opening: { bends: LETTER(), at: { yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1 }, heat: SETTLING },
+  closing: { bends: LETTER(), at: { yaw: .66, pitch: .56, x: .78, y: -.04, scale: 1.02 }, tall: { x: .04, y: 0, scale: 1.15 }, heat: SETTLING, night: 1 },
   corridor: { bends: run([-14, 2], [0, .4], [20, 2], [0, .2], [-6, 1.4]), at: { yaw: .16, pitch: 1, x: 0, y: .04, scale: 2.5 }, heat: [.46, .3] },
 
   // About the whole of a payment: the letter of the mark, where both sides are seen at once.
@@ -115,7 +118,7 @@ const steps = (from, to, by) => Array.from({ length: Math.round((to - from) / by
 // the line where the stage fades out.
 const FADE = -.72;
 export function place(fold, aspect, copy = [], lid = false) {
-  if (fold.side) return span(fold, aspect);
+  if (fold.side) return leg(fold, aspect);
   const tall = { ...fold.at, x: fold.at.x - 1.03, ...fold.tall };
   const within = (top, bottom) => {
     const half = (top - bottom) / 2, fit = Math.min(1.1, aspect / half / 1.05) * half;
@@ -150,45 +153,73 @@ export function turnsAt(fold, pose, turn) {
   return null;
 }
 
-// A strip that stands at a place on a payment's way lies level and is seen square on, close
-// enough to read the word cut into it, with the border to one side of what it shows, near
-// the middle or to the other. On a stage of its own it runs across the middle. Where the
-// stage holds the page's text as well it stands beside the text: `fade` is the share of the
-// stage's width, from the left, that is the text's and shows nothing, and `room` the top and
-// bottom of what the first screen shows of the stage. The strip lies midway down that, so it
-// is in the same place on every page, however long the page's heading is.
-const SHARE = { before: .8, on: .66, after: .2 };
-// Where the page's word lies, from the border, and how long it may be, in strip units.
-const WORD = { before: [-1.75, 1.25], on: [-1.6, 1.1], after: [.5, 1.25] };
-function span(fold, aspect, { fade = 0, room: [top, bottom] = [.72, -.72] } = {}) {
-  const length = fade ? 2.4 : 2.7, turn = TURN.close;
-  // The room holds the strip, the names above it and its shadow below.
-  const scale = Math.min(2 * aspect * (1 - fade) / length, Math.max(.12, top - bottom - .15) / .55);
-  return { anchor: (BORDER - turn / 2) / LENGTH, yaw: 0, pitch: 1.04, x: (2 * (fade + (1 - fade) * SHARE[fold.side]) - 1) * aspect - turn / 2 * scale, y: (top + bottom) / 2, scale };
+// A page about one part of a payment shows the frame of the homepage's story where that part
+// happens: before the border the upper shelf, with the coin at rest and the page's word cut
+// beside it; on the border the coin rounding the first bend, the settled side of the S below
+// it; after the border the lower shelf, with the coin home in rupees. `s` is the place the
+// camera is on and `x`, `y` where it stands, as the story has it on a screen of 1440 by 900
+// (`wide`) and on a phone (`tall`), in the room that screen leaves the strip (`ROOM`). `word`
+// is where the word lies along the strip and how long it may be. Words and coin are on the
+// side of the strip the camera sees on both shelves, and read from the coin away from it.
+export const LEGS = {
+  before: { s: 6, coin: 6.72, word: [5.05, 1.45], wide: { x: .76, y: .12, scale: .92, yaw: .5, pitch: .8 }, tall: { x: .06, y: -.04, scale: .55, yaw: .5, pitch: .8 } },
+  on: { s: 7.25, coin: 7.25, word: [5.6, 1.4], wide: { x: .34, y: .2, scale: .82, yaw: .54, pitch: .76 }, tall: { x: -.2, y: .02, scale: .47, yaw: .54, pitch: .76 } },
+  after: { s: 12.5, coin: 12.5, word: [10.5, 1.72], wide: { x: .25, y: -.08, scale: .75, yaw: .52, pitch: .8 }, tall: { x: -.3, y: 0, scale: .41, yaw: .52, pitch: .8 } },
+};
+export const ROOM = { wide: { left: .065, right: 1.6, top: .84, bottom: -.718 }, tall: { left: -.462, right: .462, top: .173, bottom: -.299 } };
+const STEP = LENGTH / (SAMPLES - 1), aiming = new Float32Array(SAMPLES * 12);
+// The pose that puts place `s` of the strip at `x`, `y` on screen, as the lens sees it.
+export function aim(profile, at, s, x, y) {
+  trace(profile, { ...at, x: 0, y: 0 }, aiming);
+  const o = Math.round(clamp(s / STEP, 0, SAMPLES - 1)) * 4, near = EYE / (EYE - aiming[o + 2]);
+  return { ...at, x: x / near - aiming[o], y: y / near - aiming[o + 1] };
 }
+// Where the stage holds the page's text as well, `fade` is the share of its width, from the
+// left, that is the text's, and `room` the top and bottom of what the first screen shows of
+// the stage. The frame is moved and sized into what is left, so the strip stands in the same
+// place on every page, however long the page's heading is.
+function leg(fold, aspect, { fade = 0, room: [top, bottom] = [.8, -.8] } = {}) {
+  const key = LEGS[fold.side], tall = aspect < .8, view = tall ? key.tall : key.wide, from = tall ? ROOM.tall : ROOM.wide;
+  const left = (2 * fade - 1) * aspect, wide = aspect - left, high = top - bottom, across = from.right - from.left, tallness = from.top - from.bottom;
+  const zoom = clamp(Math.min(wide / across, high / tallness), .4, 1.6);
+  const x = left + (view.x - from.left) / across * wide, y = bottom + (view.y - from.bottom) / tallness * high;
+  return aim(fold.profile, { anchor: .5, yaw: view.yaw, pitch: view.pitch, scale: view.scale * zoom }, key.s, x, y);
+}
+// The payment's coin at a place on the strip: until the border it is the sender's, six-sided;
+// past it, round and in rupees.
+export const coinAt = (at, size = 1, lift = 0) => ({ at, side: -1, size, lift, round: clamp((at - CROSSING + .15) / .3), face: at > CROSSING ? 1 : 0 });
 // What a payment has done to the strip by then: checked as far as the border, then settled
-// beyond it, then matched back along the side it came from.
-const told = (side, edge) => ({
-  warm: [edge, WARM, 1], cool: [side === 'after' ? edge - 9 : edge, edge + 9, COOL, side === 'before' ? 0 : 1],
-  border: [edge, 1, 0], turned: 1, quiet: 1,
+// beyond it, then matched back along the side it came from. Before the border nothing is
+// settled yet, so that stretch is empty: it opens from the border when a page further on
+// takes over.
+const told = side => ({
+  warm: [CROSSING, WARM, 1], cool: [side === 'after' ? CROSSING - 9 : CROSSING, side === 'before' ? CROSSING - .05 : CROSSING + 9, COOL, 1],
+  border: [CROSSING, 1, 1], turned: 0, quiet: 0, side: -1,
 });
-// What is cut into the strip for a page: its word, led by its sign, next to the border on the
-// side the page is about. Past the border that is the strip's other face. A small picture
-// has room for the sign alone.
-export function lettering({ word, mark, side }, small = false) {
-  const after = side === 'after', cut = small
-    ? { mark, at: after ? .16 : .84, line: .54, size: .52, align: 'center' }
-    : { text: word, icon: mark, at: after ? .02 : .98, align: after ? 'left' : 'right', line: .54, size: .25, track: .03, room: .96 };
-  return after ? { front: [], back: [cut] } : { front: [cut], back: [] };
+// What is cut into the strip for a page: its word, led by its sign, beside the coin. A small
+// picture has room for the sign alone.
+export function lettering({ word, mark }, small = false) {
+  const cut = small
+    ? { mark, at: .3, line: .5, size: .5, align: 'center' }
+    : { text: word, icon: mark, at: .03, align: 'left', line: .5, size: .3, track: .03, room: .94 };
+  return { front: [cut], back: [] };
 }
 
 // A fold as it stands on a stage of this shape: its shape, where it is seen from, its colour,
 // and for a place on a payment's way what the payment has done by then and the word to cut.
-// `seat` says where such a place has its room on the stage: see `span`.
+// `seat` says where such a place has its room on the stage: see `leg`.
 export function stand(fold, aspect, copy = [], lid = false, seat) {
   if (!fold.side) return { fold: fold.profile, pose: place(fold, aspect, copy, lid), heat: fold.heat };
-  const pose = span(fold, aspect, seat), edge = turnsAt(fold.profile, pose, TURN.close) ?? BORDER, [from, length] = WORD[fold.side];
-  return { fold: fold.profile, pose, heat: fold.heat, ...told(fold.side, edge), record: { key: `${fold.word} ${fold.side}`, at: BORDER + from, length, mix: 1, word: fold.word, mark: fold.mark, side: fold.side } };
+  const key = LEGS[fold.side], [at, length] = key.word;
+  return { fold: fold.profile, pose: leg(fold, aspect, seat), heat: fold.heat, ...told(fold.side), coin: coinAt(key.coin), reveal: [key.coin - .2, 1, 1], record: { key: `${fold.word} ${fold.side}`, at, length, mix: 1, word: fold.word, mark: fold.mark, side: fold.side } };
+}
+
+// The coin rides the strip from where one state has it to where the other does, turning over
+// as it crosses the border. Where only one of them has a coin, it comes or goes there.
+function travel(a, b, t) {
+  if (a && b) return coinAt(lerp(a.at, b.at, t), lerp(a.size, b.size, t), lerp(a.lift ?? 0, b.lift ?? 0, t));
+  const only = a ?? b;
+  return only && { ...only, size: only.size * (b ? clamp(2 * t - 1) : clamp(1 - 2 * t)) };
 }
 
 // Any fold can turn into any other: shape, camera and colour move together, and so does what
@@ -207,10 +238,14 @@ export function refold(from, to, t, out) {
   };
   const line = state => state.border ?? drawnBorder(state.heat), [a, b] = [line(from), line(to)], far = Math.abs(a[0]) > 100 || Math.abs(b[0]) > 100;
   const record = t < .5 ? from.record && { ...from.record, mix: from.record.mix * (1 - 2 * t) } : to.record && { ...to.record, mix: to.record.mix * (2 * t - 1) };
+  // A word shows only behind the coin: one it carries out of view is read off as it goes, and
+  // one it brings is cut as it passes.
+  const coin = travel(from.coin, to.coin, t), reveal = coin ? [coin.at - .2, 1, 1] : [0, 1, 0];
   return {
     fold: blend(from.fold, to.fold, t, out), pose, heat: to.heat.map((value, i) => lerp(from.heat[i], value, t)),
     warm: front(from.warm, to.warm, 2), cool: front(from.cool, to.cool, 3),
     border: far ? (t < .5 ? a : b) : [lerp(a[0], b[0], t), lerp(a[1], b[1], t) < 0 ? -1 : 1, lerp(a[2], b[2], t)],
-    turned: (t < .5 ? from : to).turned ?? 0, quiet: lerp(from.quiet ?? 0, to.quiet ?? 0, t), ...(record ? { record } : {}),
+    turned: (t < .5 ? from : to).turned ?? 0, quiet: lerp(from.quiet ?? 0, to.quiet ?? 0, t), side: (t < .5 ? from : to).side ?? 1,
+    reveal, ...(record ? { record } : {}), ...(coin ? { coin } : {}),
   };
 }

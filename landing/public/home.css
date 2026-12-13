@@ -79,7 +79,6 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .live .story-nav { position: absolute; left: 50%; bottom: clamp(1.25rem, 3svh, 2rem); translate: -50% 0; display: flex; align-items: end; justify-content: space-between; gap: 2rem; opacity: 0; transition: opacity .4s; pointer-events: none; }
 .live [data-active]:not([data-active=""], [data-active="intro"]) .story-nav { opacity: 1; pointer-events: auto; }
 /* The names of the strip's sides come with the story's first step. */
-.sides.story-sides { opacity: 0; } .live [data-active]:not([data-active=""], [data-active="intro"]) .story-sides[data-on] { opacity: 1; }
 .story-nav ol { display: grid; grid-template-columns: repeat(4, minmax(0, 11rem)); gap: .5rem; flex: 0 1 46rem; }
 .story-nav a { display: block; padding-top: .5rem; font-size: var(--size-small); font-weight: 550; text-decoration: none; color: var(--ink-3); transition: color .3s; }
 .story-nav a::before { content: ""; display: block; height: 4px; margin-bottom: .5rem; background: linear-gradient(90deg, var(--bar) calc(var(--done, 0) * 100%), var(--line) 0); clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
@@ -324,15 +323,28 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
   .live #story-amount-note { max-height: clamp(0px, (100svh - 37.5rem) * 999, 6rem); margin-top: clamp(0px, (100svh - 37.5rem) * 999, .625rem); overflow: hidden; }
 }
 @media (max-width: 22.5rem) { .story-nav a { font-size: .75rem; } .live .story-detail--match dd { font-size: .875rem; } .live .story-copy h3 { font-size: 1.5625rem; } }
-/* A low, wide window: they move up beside the text and leave the strip the rest. */
-@media (max-height: 46rem) and (min-aspect-ratio: 102/100) {
-  .hero .button { min-height: 3rem; }
-  .live .story-copy { max-width: min(37rem, 54%); } .live .story-copy p { font-size: 1rem; } .live .story-copy .text-link { margin-top: 0; }
-  .live .story-detail { left: auto; top: .375rem; bottom: auto; width: min(38%, 27rem); }
-  .live .story-detail--checks { grid-template-columns: 1fr 1fr; }
-}
+@media (max-height: 46rem) and (min-aspect-ratio: 102/100) { .hero .button { min-height: 3rem; } }
 @media (forced-colors: active) {
   :is(.app-nav, .chart-switch button).active, .choice-radio:checked + .choice-card, .demo-currencies input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :is(.choice-radio:checked + .choice-card, .demo-currencies input:checked + span) small, .app-nav.active .icon { color: inherit; }
   .chart-bar, .role-tab::before, .story-nav a::before, :is(.demo-steps, .demo-events) li::before { forced-color-adjust: none; }
+}
+
+/* The S story. The texts keep to a column at the left and the strip has the rest of the
+   screen; the strip is faded out of the texts' part of it, so it never stands under a line. */
+.is-windowed { --off: rgb(0 0 0 / calc(1 - var(--win-on, 0))); --win: linear-gradient(90deg, var(--off) var(--win-l0), #000 var(--win-l1)), linear-gradient(var(--off) var(--win-t0), #000 var(--win-t1), #000 var(--win-b1), var(--off) var(--win-b0)); -webkit-mask: var(--win); mask: var(--win); -webkit-mask-composite: source-in; mask-composite: intersect; }
+@media (min-aspect-ratio: 102/100) {
+  .live .story-copy, .live .story-intro > * { max-width: min(34rem, 37vw); }
+  .live .story-detail { left: 0; right: auto; top: auto; bottom: 0; width: min(34rem, 37vw); }
+  .live .story-detail--checks { grid-template-columns: 1fr 1fr; gap: .75rem 1.5rem; }
+  .live .story-detail--legs { grid-template-columns: 1fr 1fr; } .live .story-detail--legs > div + div { justify-self: start; min-width: 0; }
+  .live .story-detail--match { grid-template-columns: repeat(3, max-content); gap: 1rem clamp(1.25rem, 2.6vw, 2.25rem); }
+}
+/* A low, wide window leaves the column little height, so the details become single rows. */
+@media (max-height: 46rem) and (min-aspect-ratio: 102/100) {
+  .live .story-copy p { font-size: 1rem; } .live .story-copy .text-link { margin-top: 0; }
+  .live :is(.story-detail--checks, .story-detail--legs) { grid-template-columns: 1fr; gap: .375rem; }
+  .live :is(.story-detail--checks, .story-detail--legs) > div:is(div) { justify-self: stretch; display: grid; grid-template-columns: 8rem 1fr; align-items: baseline; }
+  .live :is(.story-detail--checks, .story-detail--legs) dd { margin: 0; font: 600 .9375rem/1.4 var(--text); letter-spacing: -.01em; }
+  .live .if-room { display: none; }
 }

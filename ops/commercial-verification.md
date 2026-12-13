@@ -147,3 +147,34 @@ Found and fixed along the way:
 Open, as before: a move to a page whose tab is not being painted logs one console error, and a printed homepage shows its skip link and leaves one sheet empty. Print was not looked at again in this pass.
 
 Still to be checked: physical phones, assistive technology and Firefox. The browser pane of the desktop app does not animate while its window is out of view, so motion was judged from frame captures in headless Chromium and in the WebKit engine.
+
+## The S, the coin and the engraving
+
+13 December 2026 · The strip keeps the shape of the S on every page and in every step of the homepage story; only the camera moves along it. One coin carries the sample payment: it is dropped on the top shelf as the instruction is written, carried round the first bend and under the bar, which is the border, and out onto the bottom shelf. Until the border it is six-sided and shows a dollar; past it, it is round and shows the rupee. The small print on the strip has gone. Abroad the steel is engraved with a guilloche of woven waves, and in India with loops drawn round a row of dots, as a kolam is drawn, over a lattice of petals. Each record is cut beside the coin. Each step of the story leaves the strip its own part of the screen, and at the end the camera draws back to the whole S. Every inner page is a view of the same S, with the coin where the payment is by then and the page's word cut behind it. The 67 stills were drawn again into `assets/folds-5/`, and the picture for link previews into `share-one-ribbon-4.png`.
+
+What the strip leaves unsaid, as before: no rate, no route and no rail are named, the coins are plain drawings and not the logo of an issuer or a network, and no map or flag is drawn.
+
+| Acceptance area | Evidence |
+| --- | --- |
+| Build and regression | Locally the type check, lint, every repository check and the site suite passed: 118 tests, of which the two that need PostgreSQL were skipped. The tests of the strip were rewritten for the S. They hold that the S keeps its shape through the story, that the coin only moves forward and changes at the border, that the end of the story shows the whole S on a wide screen, that each record is cut where the payment is, and that on each of the seven screens in their table where the story is told, from 2560 × 1080 to 390 × 664 px, every step keeps the coin and its record in the part of the screen its texts leave. |
+| Public pages | 35 pages were opened in Chromium at 390 × 844 and 1440 × 900 px, with motion and with reduced motion. Across the 140 renders there were no axe violations, horizontal overflow, script errors or failed page resources. After the last change to the story the homepage was opened again at those sizes and at 800 × 600 and 1024 × 520 px, both ways, with the same result. |
+| Homepage story | Filmed at 1440 × 900, 800 × 600 and 1024 × 520 px and on a 390 × 664 phone, the size of an iPhone's window with its browser bars showing, through every step. The coin and its record stay in view, no line of text stands over the strip, and the end draws back to the whole S on wide screens and stays with the coin on a phone. At 18 window sizes from 1920 × 1080 to 390 × 664 px it was measured whether a step's text runs into its details: it did at 800 × 600 and 1024 × 640 px and no longer does. The closest they now come is 20 px, at 1024 × 520 px, and at 1100 × 480 px the story reads as an ordinary page. |
+| Inner pages | Places before the border, on it and after it were looked at at 1440 × 900, 1366 × 768 and 390 × 844 px, and the products directory at 1440 × 900 px. The coin and the page's word are in view at each, and the longest words on the border pages, `OTC DESK` and `LIQUIDITY`, end clear of the right edge. |
+| Corridor guide | Switched through USDC, EUR and AED and to the other direction at 1440 and 390 px. Each currency comes in as its own coin, and the other direction swaps the colours with the money. |
+| Safari engine | The system's WebKit opened the homepage story at six positions at 1440 × 900 and 390 × 664 px, two inner pages and the corridor guide through a change of currency and of direction. Everything was drawn as in Chromium, and no page error was logged. |
+| Without the scene | With WebGL2 switched off, the homepage, three places on the strip and the products directory were looked at at 1440 × 900 and 390 × 844 px: each shows its new still, with its word and coin. With scripts off the whole homepage was read through. |
+| Loading | Not measured again in this pass. |
+| Artwork | The stills were drawn after the last change to the views. The workspace entry named a still in a folder that had been removed and now names the new folder. |
+| Workspace | The strip of the sample workspace was not changed in this pass. |
+
+Found and fixed along the way:
+
+- With one part of the screen for the whole story, a phone with its browser bars showing, such as 390 × 664 px, lost the scene. Each step now has a part of its own, and of the phones in the tests only 375 × 553 and 320 × 568 px read the story as an ordinary page.
+- The longest words on the border pages reached the right edge. On those pages the camera now stands a little further back.
+- The link to the last step of the story scrolled past its text. It now stops while the text is on screen.
+- On a low, wide window a step's text ran into its details, after the texts moved into one column at the left. The details are set as single rows there, and a window where they would still meet reads the story as an ordinary page.
+- A record ran past the edge of the screen at 800 × 600 px and on a phone.
+
+Open, as before: a move to a page whose tab is not being painted logs one console error, and a printed homepage shows its skip link and leaves one sheet empty. Print was not looked at again in this pass.
+
+Still to be checked: physical phones, assistive technology and Firefox. Motion was judged from frame captures in headless Chromium and in the system's WebKit.

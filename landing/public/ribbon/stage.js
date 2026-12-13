@@ -122,8 +122,8 @@ function hand() {
   }
   try {
     if (!best) return sessionStorage.removeItem(STRIP);
-    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0, warm, cool, border, turned, quiet }, box } = best;
-    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night, told: { warm, cool, border, turned, quiet } }));
+    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0, warm, cool, border, turned, quiet, side, coin }, box } = best;
+    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night, told: { warm, cool, border, turned, quiet, side, coin } }));
   } catch { /* As above. */ }
 }
 // The click that leaves comes first; the browser then says when it is about to take its

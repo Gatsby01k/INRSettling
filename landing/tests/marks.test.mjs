@@ -5,7 +5,7 @@ import { pages } from '../content/pages.mjs';
 import { SIGNS } from '../content/marks.mjs';
 import { COINS, HEAT, MARKS, coin, heatGradient, mark } from '../public/marks.js';
 import { HEAT as STRIP_HEAT, printLength } from '../public/ribbon/metal.js';
-import { PRINT } from '../public/ribbon/surface.js';
+import { CROSSING, coinAt } from '../public/ribbon/folds.js';
 import { rupeesInWords, scales } from '../public/ribbon/stage.js';
 import { clocks, currencies } from '../public/settlement-planner.js';
 
@@ -134,10 +134,12 @@ test('an amount is spelt as an Indian cheque spells it, and counted on both scal
   assert.ok(home.includes(`<span data-story-words>${rupeesInWords(1250000)}</span> <span data-story-scale>${scales(1250000)}</span>`));
   assert.ok(home.includes(`data-story-words>${rupeesInWords(1250000)}</span></p><p>Confirm`), 'the sample record spells the same amount');
   // The strip carries the figure itself on both sides of the border: grouped as the world
-  // groups it where it is funded, and in lakh where it is delivered.
+  // groups it in the instruction, where it is funded, and in lakh in the payment, where it is
+  // delivered.
   assert.match(opening, /const world = amount => new Intl\.NumberFormat\('en-US', \{ maximumFractionDigits: 2 \}\)\.format\(amount\);/);
   assert.match(opening, /const india = rupees\(value\)\.slice\(1\), abroad = world\(value\)/);
-  assert.match(opening, /front: \[[^\n]*amount\(abroad, [.\d]+\)[^\n]*\n\s+back: \[amount\(india, [.\d]+\)/, 'and only the commas differ');
+  assert.match(opening, /instruction: \{ front: \[\{ text: abroad, icon: 'rupee'/, 'the instruction in the world’s grouping');
+  assert.match(opening, /payment: \{\n\s+front: \[\{ text: india, icon: 'rupee'/, 'and the payment in lakh: only the commas differ');
 });
 
 test('each side of a corridor tells its own time, and India is half an hour off the rest', () => {
@@ -154,36 +156,33 @@ test('each side of a corridor tells its own time, and India is half an hour off 
   for (const code of Object.keys(currencies)) assert.match(clocks(code, 'INR', winter).gap, /^India is \d+ h 30 min (ahead of|behind) /, code);
 });
 
-test('the strip is lettered in the currencies of the world on one side of the border and in rupees on the other', () => {
-  // The print holds both letterings; the shader chooses between them where the colour turns.
-  const funded = surface.match(/const FUNDED = \[([^\]]+)\]/)[1].split(', ').map(code => code.slice(1, -1));
-  assert.deepEqual([...funded].sort(), Object.keys(currencies).sort(), 'the coins on the strip are the currencies of the planner');
-  for (const code of funded) assert.ok(COINS[code], code);
-  assert.match(surface, /const funded = lettered\(FUNDED\), delivered = lettered\(FUNDED\.map\(\(\) => 'INR'\)\)/);
-  assert.match(surface, /data\[i\] = funded\[i\]; data\[i \+ 3\] = delivered\[i\]/);
+test('the strip is engraved in one pattern where a payment is funded and in another where it is delivered', () => {
+  // The print holds both engravings; the shader chooses between them where the strip crosses.
+  assert.match(surface, /Red is engraved on the side a payment is funded from and alpha on the side it is delivered/);
   assert.match(metal, /float lettered\(vec4 ink, float side\)\{ return mix\(ink\.r,ink\.a,side\); \}/);
-  assert.match(metal, /float along=uBorder\.y\*\(vS\.x-uBorder\.x\)\+\(vS\.y-\.5\)\*\.16/, 'the lettering changes sides at the border, wherever the strip turns over');
-  assert.match(metal, /side=mix\(1\.-past,past,front\?uTrade\.x:uTrade\.y\)/, 'and a payment out of India is lettered the other way round');
+  assert.match(metal, /float along=uBorder\.y\*\(vS\.x-uBorder\.x\)\+\(vS\.y-\.5\)\*\.16/, 'the engraving changes at the border, wherever the strip turns over');
+  assert.match(metal, /side=mix\(1\.-past,past,front\?uTrade\.x:uTrade\.y\)/, 'and a payment out of India is engraved the other way round');
+  // Nothing is written in the print: words are cut into the strip as records, and the only coin is the payment's.
+  assert.doesNotMatch(surface, /FUNDED|const PRINT|coins\(/);
   // The upload keeps the alpha channel as it was painted.
   assert.doesNotMatch(metal, /UNPACK_PREMULTIPLY_ALPHA_WEBGL, ?(true|1)/);
-  // The rupee on the metal is the drawing on the page, not a letter of a typeface.
+  // The rupee on the metal and on the coin is the drawing on the page, not a letter of a typeface.
   assert.match(surface, /new Path2D\(MARKS\.rupee\.ink\)/);
 });
 
-test('beside a record a coin is there whole or not at all, and a still keeps the border clear of every coin', async () => {
-  // The shader knows where the print's coins stand from the print itself.
-  assert.equal(PRINT.coins, 6);
-  assert.ok(PRINT.field > .4 && PRINT.field < .5, 'a coin and its code take under half of the coin’s share of the print');
-  assert.ok(metal.includes('float cell=at.x*${PRINT.coins.toFixed(1)}, own=step(fract(cell),${PRINT.field.toFixed(4)})'));
-  assert.match(metal, /float gone=max\(uTrade\.z,uRecord\.z\*smoothstep\(-lead-half_,-\.8\*lead-half_,mid\)\*smoothstep\(1\.\+lead\+half_,1\.\+\.8\*lead\+half_,mid\)\)/);
-  assert.match(metal, /away=mix\(cleared,gone\*band,own\)/);
-  assert.match(metal, /etch\*=1\.-away; rise\*=1\.-away; border\*=1\.-held;/);
+test('a payment travels in one coin: six-sided in the sender’s money until the border, round and in rupees past it', async () => {
+  for (const at of [0, 6.72, CROSSING - .2]) assert.deepEqual([coinAt(at).round, coinAt(at).face], [0, 0], `before the border, at ${at}`);
+  for (const at of [CROSSING + .2, 12.5, 17]) assert.deepEqual([coinAt(at).round, coinAt(at).face], [1, 1], `past the border, at ${at}`);
+  // Its two signs are drawn once: the dollar in the display face, the rupee from the drawing on the page.
+  assert.match(surface, /export function drawSigns\(size = 512\)/);
+  assert.match(surface, /ink\.fillText\('\$', size \/ 2, size \/ 2 \+ cap \/ 2\)/);
+  assert.match(metal, /float height\(vec2 q\)\{ vec2 t=texture\(uSign,q\)\.rg; return mix\(t\.r,t\.g,uFace\); \}/);
+  // Its outline runs from a hexagon to a circle, and the rim and the edge follow.
+  assert.match(metal, /float r=mix\(k\/cos\(s\),1\.,uRound\)/);
   // One length of print is 32 strip widths to 3, and the uniform is set from the same sum.
   assert.equal(printLength(.5), 16 / 3);
   assert.match(metal, /gl\.uniform1f\(u\.uTile, printLength\(width\)\)/);
-  // The stills are drawn with the border on the dotted route between two coins: half a pitch
-  // from the start of a coin's field is past its code on the upper face and the underside alike.
+  // A still is one moment kept, with the print where a page that is not moving holds it.
   const tool = await readFile(new URL('../scripts/render-folds.mjs', import.meta.url), 'utf8');
-  assert.match(tool, /return border - \(Math\.round\(\(border - \.4\) \/ pitch - \.5\) \+ \.5\) \* pitch;/);
-  assert.ok(PRINT.field < .5 - .03 && 1 - PRINT.field > .5 + .03, 'half a pitch along is clear of the field on either face, slant included');
+  assert.match(tool, /metal\.render\(\{ clock: 2, flow: 0, \.\.\.state \}\)/);
 });

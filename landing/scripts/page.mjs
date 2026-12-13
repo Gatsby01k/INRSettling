@@ -36,9 +36,9 @@ function crumb(page) {
 // The strip carries this page's own words along its edge.
 const engraving = page => [page.label, ...(page.words || page.flow || page.operatingSteps?.map(([title]) => title) || page.index?.items.map(([, title]) => title) || [])].join(' · ').toUpperCase() + ' · ';
 const still = page => `<img class="fold-still" src="${stills}/${foldName(page.path)}.webp" width="960" height="900" alt="" loading="lazy">`;
-// The names of the strip's two sides and of the border between them stand above it wherever it shows them.
+// The names of the strip's two sides and of the border between them stand above the corridor strip.
 const sides = '<p class="sides" aria-hidden="true"><span>Abroad</span><span>Border</span><span>India</span></p>';
-const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${sides}${still(page)}`;
+const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${still(page)}`;
 
 // The heading is written out a word at a time, each in a window it can rise into, so a page
 // opens without waiting for a script. A screen reader is given the sentence whole.

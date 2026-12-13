@@ -1,9 +1,10 @@
-// The homepage opening: the S opens into a level strip that turns over at the border, and
-// scrolling takes one sample payment along it: written, checked, drawn across, matched.
+// The homepage opening: the S of the mark stays the S, and scrolling takes the camera along it
+// with one sample payment: written on the top shelf, checked, carried in a coin under the border,
+// delivered on the bottom shelf and matched.
 import { clamp, ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, refold, stand } from './folds.js';
-import { STEPS, fitHero, fitStory, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
-import { createStage, inked, nameSides, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
+import { STEPS, fitHero, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
+import { createStage, inked, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
 import { drawRecord } from './surface.js';
 
 const root = document.querySelector('[data-opening]');
@@ -20,38 +21,28 @@ const isLive = () => page.classList.contains('live');
 
 let clear = 1, fits = {}, shows = {}, text = [], value = 1250000, target = 0, shown = 0, flow = 0, arrival = 0, tall = null, moved = false, cut = new Set(), stage = null, cramped = 0;
 
-// What is cut into the strip for each step: `front` on the side a payment starts from, `back`
-// on the side it is delivered to. The sender writes the amount as the world groups it and
-// India reads it in lakh, so the same figures stand on both sides and only the commas differ.
+// What is cut into the strip for each step. Records are cut into the face the camera sees. The
+// sender writes the amount as the world groups it and India reads it in lakh, so the same
+// figures stand on both shelves and only the commas differ.
 const world = amount => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(amount);
 function lettering(key) {
-  const india = rupees(value).slice(1), abroad = world(value), million = scales(value).split(' · ')[1];
-  // Each requirement is led by its sign.
-  const checks = [['BENEFICIARY', 'bank'], ['PURPOSE', 'purpose'], ['EVIDENCE', 'invoice'], ['ROUTE', 'route']];
-  // The payment is one record. Its amount crosses the border and the currency it was funded in
-  // follows as far as the border; once matched, the side it came from says so instead.
+  const india = rupees(value).slice(1), abroad = world(value);
+  // Each requirement is shown by its sign; the page names them.
+  const checks = ['bank', 'purpose', 'invoice', 'route'];
   if (tall) return {
-    instruction: { front: [{ text: abroad, coin: 'INR', at: .5, size: .3, align: 'center', room: .96 }] },
-    preflight: { front: [.14, .38, .62, .86].map((at, i) => ({ mark: checks[i][1], at, size: .5, align: 'center' })) },
+    instruction: { front: [{ text: abroad, icon: 'rupee', at: .02, line: .5, size: .34, room: .96 }] },
+    preflight: { front: checks.map((mark, i) => ({ mark, at: (i + .5) / 4, size: .48, align: 'center' })) },
     payment: {
-      front: [{ coin: 'USDT', at: .0956, size: .38, align: 'center' }, { text: abroad, coin: 'INR', at: .982, size: .19, align: 'right', room: .41 }],
-      back: [{ text: india, coin: 'INR', at: .982, size: .19, align: 'right', room: .41 }],
-      later: [{ mark: 'seal', at: .0956, size: .38, align: 'center' }],
+      front: [{ text: india, icon: 'rupee', at: .02, line: .5, size: .34, room: .96 }],
+      later: [{ text: india, icon: 'rupee', at: .02, line: .44, size: .3, room: .96 }, { text: 'MATCHED', icon: 'seal', at: .02, line: .78, size: .09, track: .1 }],
     },
   }[key];
-  const amount = (text, at) => ({ text, coin: 'INR', at, line: .46, size: .22, align: 'right', room: .2 });
-  const note = (text, at, align = 'left') => ({ text, at, line: .735, size: .042, track: .12, align });
   return {
-    instruction: { front: [
-      { text: abroad, coin: 'INR', at: .004, line: .44, size: .27, room: .56 }, { ...note(`Recipient gets${million ? ` · ${million} rupees` : ''}`.toUpperCase(), .006), room: .56 },
-      { text: 'MERIDIAN COMMERCE', icon: 'bank', at: .996, line: .40, size: .085, track: .03, align: 'right' }, { text: 'INV-10482', icon: 'invoice', at: .996, line: .61, size: .085, track: .03, align: 'right' },
-    ] },
-    preflight: { front: [.125, .375, .625, .875].flatMap((at, i) => [{ mark: checks[i][1], at, line: .42, size: .3, align: 'center' }, { text: checks[i][0], at, line: .7, size: .056, track: .1, align: 'center' }]) },
-    // Two coins of the funding currency go ahead of the amount and come out as rupees.
+    instruction: { front: [{ text: abroad, icon: 'rupee', at: .02, line: .5, size: .34, room: .96 }] },
+    preflight: { front: checks.map((mark, i) => ({ mark, at: (i + .5) / 4, line: .5, size: .44, align: 'center' })) },
     payment: {
-      front: [{ text: 'USDT', coin: 'USDT', at: .3357, line: .46, size: .2 }, amount(abroad, .8607), { coin: 'USDT', at: .9125, line: .46, size: .33 }, { coin: 'USDT', at: .9545, line: .46, size: .33 }],
-      back: [amount(india, .8607), note('DELIVERED', .8607, 'right'), { coin: 'INR', at: .9125, line: .46, size: .33 }, { coin: 'INR', at: .9545, line: .46, size: .33 }],
-      later: [{ text: 'MATCHED', icon: 'seal', at: .0929, line: .45, size: .2, track: .01, room: .149 }, note('INV-10482', .0946), amount(india, .4393), note('EXPECTED', .4393, 'right')],
+      front: [{ text: india, icon: 'rupee', at: .02, line: .5, size: .32, room: .62 }, { text: 'DELIVERED', at: .98, line: .52, size: .09, track: .12, align: 'right' }],
+      later: [{ text: india, icon: 'rupee', at: .02, line: .5, size: .32, room: .62 }, { text: 'MATCHED', icon: 'seal', at: .98, line: .52, size: .09, track: .08, align: 'right' }],
     },
   }[key];
 }
@@ -75,18 +66,81 @@ function makeRoom(aspect, height) {
   const hero = boxes(root, root, '.hero h1, .hero .lead, .hero-actions > *');
   text = [{ right: tall ? aspect : Math.max(...hero.map(box => box.right)), bottom: Math.min(...hero.map(box => box.bottom)) }];
   fits = { hero: tall ? 0 : fitHero(aspect, clear, hero) };
-  const header = { left: -aspect, right: aspect, top: 2, bottom: 1 - document.querySelector('.site-header').offsetHeight * unit };
   // A window that had no room for the story is tried again once it is another width. Its
   // height also changes as a phone's browser bars come and go, which is no reason to start.
   if (cramped && cramped !== innerWidth && wanted()) { cramped = 0; page.classList.add('live'); }
   if (!isLive()) return;
-  const written = key => boxes(pin, pin.querySelector(`[data-step="${key}"]`), 'h2, h3, p, dt, dd, .etch > span, .text-link');
-  // The strip does not move between the steps, so it stands clear of all their texts at once.
-  fits.story = fitStory(aspect, [header, ...STEPS.flatMap(step => written(step.key)), ...boxes(pin, pin, '.story-nav li, .story-nav p')], sides ? 56 / height : 0);
-  // Where the texts leave it no room, the story is not told on the strip: the page reads as usual.
-  if (!fits.story) { cramped = innerWidth; page.classList.remove('live'); read(); return; }
-  shows = { intro: showing(-1, aspect, clear, fits, written('intro')) };
-  for (const [i, { key }] of STEPS.entries()) shows[key] = showing(i, aspect, clear, fits, written(key));
+  shows = { intro: showing(-1, aspect) };
+  for (const [i, { key }] of STEPS.entries()) shows[key] = showing(i, aspect);
+  // A phone whose texts leave the strip too little room reads as usual, and so does a window
+  // too low for a step's text and its details to stand apart.
+  if (!frame_(aspect, height)) { cramped = innerWidth; page.classList.remove('live'); read(); }
+}
+
+// Each text of the story takes its part of the screen and the strip is faded out of it: on a
+// wide screen the column the text stands in, on a tall one the band above it and the band
+// below. The names are lengths from the stage's left and top edges. Each text has its own part,
+// so a step with short texts leaves the strip more room, and `fits.windows` has each part in
+// view units for the keys of that step. A phone where some step leaves the strip too little
+// room reads as usual, and so does a window where a step's text runs into its details.
+const TOLD = ['intro', ...STEPS.map(step => step.key)];
+let windows = {}, framed = null, framedText = '', gone = null, drawnWindow = '';
+function frame_(aspect, height) {
+  const top = pin.getBoundingClientRect().top, rem = parseFloat(getComputedStyle(page).fontSize), unit = 2 / height;
+  const edges = (scope, selector) => [...scope.querySelectorAll(selector)].filter(element => element.offsetWidth).map(element => element.getBoundingClientRect());
+  const low = Math.min(height, ...edges(pin, '.story-nav ol, .story-nav p').map(box => box.top - top)), header = document.querySelector('.site-header').offsetHeight;
+  let room = true;
+  windows = {}; fits.windows = {}; framed = null;
+  for (const key of TOLD) {
+    const scope = pin.querySelector(`[data-step="${key}"]`);
+    let part;
+    if (tall) {
+      const over = Math.max(0, ...edges(scope, '.lead, .story-copy > *').map(box => box.bottom - top)), under = Math.min(low, ...edges(scope, '.story-detail').map(box => box.top - top));
+      // The strip fades in over 2.5rem from the texts, or less where they leave it little room.
+      const ramp = clamp((under - over - 7.5 * rem) / 2, 1.25 * rem, 2.5 * rem);
+      part = { l0: 0, l1: 0, t0: over + .25 * rem, t1: over + ramp, b1: under - ramp, b0: under - .25 * rem };
+      room &&= part.b1 - part.t1 >= 7.5 * rem - .5;
+    } else {
+      const right = Math.max(0, ...edges(scope, 'h2, .lead, .story-copy > *, .story-detail > *').map(box => box.right));
+      part = { l0: right + rem, l1: right + 7 * rem, t0: 0, t1: 0, b1: low - 3.5 * rem, b0: low - .5 * rem };
+      // In the column a step's details stand under its text, and both above the stages. A text
+      // not being told waits lower down, by the length it rises when it is.
+      const details = edges(scope, '.story-detail > *');
+      if (details.length) {
+        const text = Math.max(...[...scope.querySelectorAll('.story-copy > *, .story-links')].filter(element => element.offsetWidth)
+          .map(element => element.getBoundingClientRect().bottom - top - (parseFloat(getComputedStyle(element).translate.split(' ')[1]) || 0)));
+        room &&= Math.min(...details.map(box => box.top - top)) - text >= rem && Math.max(...details.map(box => box.bottom - top)) <= low;
+      }
+    }
+    windows[key] = part;
+    fits.windows[key] = { left: tall ? -aspect : part.l1 * unit - aspect, right: aspect, top: 1 - (tall ? part.t1 : header) * unit, bottom: 1 - part.b1 * unit };
+  }
+  return room;
+}
+// The strip shows where none of the texts on screen stands: the one being told, one that has
+// just gone and, in the pause between two, both of them. The part it shows follows as quickly
+// as the texts come and go. Says whether it is still on its way.
+const between = progress => { const next = TOLD.findIndex(key => progress < shows[key][0]); return next < 0 ? [TOLD.at(-1)] : TOLD.slice(Math.max(0, next - 1), next + 1); };
+function frameText(progress, step, still) {
+  if (!windows.intro) return false;
+  const now = performance.now();
+  if (telling !== framedText) { if (framedText) gone = { key: framedText, until: now + 340 }; framedText = telling; }
+  const near = new Set(telling ? [telling] : between(progress));
+  if (gone && now < gone.until) near.add(gone.key);
+  const goal = { l0: 0, l1: 0, t0: 0, t1: 0, b1: Infinity, b0: Infinity };
+  for (const key of near) for (const name in goal) goal[name] = (name[0] === 'b' ? Math.min : Math.max)(goal[name], windows[key][name]);
+  const share = still || !framed ? 1 : 1 - Math.exp(-step * 16);
+  framed ??= { ...goal };
+  let going = false;
+  for (const name in goal) {
+    const next = framed[name] + (goal[name] - framed[name]) * share, near_ = Math.abs(goal[name] - next) < .5;
+    framed[name] = near_ ? goal[name] : next;
+    going ||= !near_;
+  }
+  const drawn = Object.entries(framed).map(([name, value]) => `${name}:${Math.round(value)}`).join();
+  if (drawn !== drawnWindow) for (const [name, value] of Object.entries(framed)) canvas.style.setProperty(`--win-${name}`, `${Math.round(value)}px`);
+  drawnWindow = drawn;
+  return going || Boolean(gone && now < gone.until);
 }
 
 const carried = taken(canvas), before = FOLDS[recall('opening')] ?? FOLDS.flat, entering = emptyFold();
@@ -117,11 +171,14 @@ function frame({ clock, step, still, aspect, height, resized }) {
     veil(canvas, (right + aspect) * height / 2, (1 - bottom) * height / 2 - scrollY, arrival);
   }
   if (isLive()) mark(stepAt(shown, tall), shown);
-  nameSides(sides, isLive() && fits.story?.named && state.border ? state : null, aspect, height);
-  return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy: shown !== target || arrival < 1 };
+  // Once the last words have gone the strip has the whole stage.
+  const finale = shows.reconciliation ? ease(clamp((shown - shows.reconciliation[1]) / .025)) : 0;
+  const windowed = isLive() && arrival >= 1 ? ease(clamp((shown - .1) / .1)) * (1 - finale) : 0;
+  canvas.classList.toggle('is-windowed', windowed > 0);
+  let framing = false;
+  if (windowed > 0) { canvas.style.setProperty('--win-on', windowed.toFixed(3)); framing = frameText(shown, step, still); }
+  return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy: shown !== target || arrival < 1 || framing };
 }
-
-const sides = pin.querySelector('.story-sides');
 
 let active = null, telling = null;
 function mark(index, progress) {

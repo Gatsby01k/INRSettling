@@ -2,7 +2,7 @@
 // strip, and the scene that closes the homepage.
 import { ease, emptyFold, lerp } from './fold.js';
 import { FOLDS, lettering, refold, stand as standing } from './folds.js';
-import { createStage, inked, leave, nameSides, recall, taken, veil } from './stage.js';
+import { createStage, inked, leave, recall, taken, veil } from './stage.js';
 import { drawRecord } from './surface.js';
 import { borderStrip, corridor } from './turn.js';
 
@@ -44,7 +44,7 @@ function foldScene(canvas) {
   let from = null, to = null, state = null, stage = null, heat = null, text = null, seat = {};
   const folio = canvas.hasAttribute('data-folio');
   // A page's word is cut the first time the strip shows it.
-  const sides = canvas.parentElement.querySelector('.sides'), cut = new Set();
+  const cut = new Set();
   const engrave = record => {
     if (!record?.word || !stage || cut.has(record.key)) return;
     cut.add(record.key);
@@ -71,7 +71,6 @@ function foldScene(canvas) {
       if (text) veil(canvas, ...text, arrival);
       if (heat) to.heat = to.heat.map((value, i) => still ? heat[i] : value + (heat[i] - value) * (1 - Math.exp(-step * 5)));
       engrave(state.record);
-      nameSides(sides, arrival === 1 && to.border ? to : null, aspect, height, seat.fade);
       // The print stays where it is: only a payment moves it, and none is under way here.
       return { ...state, clock: clock + (carried?.clock ?? 0), flow: carried?.flow ?? 0, busy: arrival < 1, night: carried && before ? lerp(carried.night, night, share) : night };
     },

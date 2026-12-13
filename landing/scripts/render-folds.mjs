@@ -17,21 +17,15 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 await page.goto(site + '/privacy');
 const drawn = await page.evaluate(async ({ only, listed }) => {
-  const [{ FOLDS, lettering, place, stand }, { createMetal, printLength }, { drawPrint, drawRecord, loadFaces, PRINT }, { LINES }, script, { corridor, standing: paired }, { MIDDLE }] = await Promise.all(
-    ['folds', 'metal', 'surface', 'stage', 'script', 'turn', 'fold'].map(name => import(`/ribbon/${name}.js`)));
+  const [{ FOLDS, lettering, place, stand }, { createMetal }, { drawPrint, drawRecord, loadFaces }, { LINES }, script, { corridor, standing: paired }] = await Promise.all(
+    ['folds', 'metal', 'surface', 'stage', 'script', 'turn'].map(name => import(`/ribbon/${name}.js`)));
   await loadFaces();
   const canvas = document.createElement('canvas');
   const metal = createMetal(canvas, { print: drawPrint(LINES), keep: true, strict: false });
-  // A still is one moment kept: the print is set so that the border, where the colour turns,
-  // falls on the dotted route between two coins on either face, and not across a coin or its code.
-  const rest = ([warm, slope] = []) => {
-    if (!(Math.abs(slope) > .001)) return .4;
-    const pitch = printLength() / PRINT.coins, border = MIDDLE + (.5 - warm) / slope;
-    return border - (Math.round((border - .4) / pitch - .5) + .5) * pitch;
-  };
+  // A still is one moment kept, with the print where a page that is not moving holds it.
   const save = (width, height, ratio, state, quality) => {
     canvas.width = width * ratio; canvas.height = height * ratio;
-    metal.render({ clock: 2, flow: rest(state.heat), ...state });
+    metal.render({ clock: 2, flow: 0, ...state });
     const small = document.createElement('canvas'); small.width = width; small.height = height;
     const ink = small.getContext('2d'); ink.imageSmoothingQuality = 'high'; ink.drawImage(canvas, 0, 0, width, height);
     return small.toDataURL('image/webp', quality);
