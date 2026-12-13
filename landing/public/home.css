@@ -74,10 +74,12 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .live .story-detail--checks { grid-template-columns: repeat(4, 1fr); }
 .live .story-detail--legs { grid-template-columns: 1fr 1fr; }
 .live .story-detail--legs > div + div { justify-self: end; min-width: 34%; }
-.live .story-detail--match { position: static; display: flex; gap: 2.25rem; margin-top: 1.75rem; } .live .story-detail--match dd { white-space: nowrap; }
+.live .story-detail--match { grid-template-columns: repeat(3, max-content); gap: 1rem clamp(1.5rem, 4vw, 3.5rem); } .live .story-detail--match dd { white-space: nowrap; }
 .live .story-links { margin-top: .75rem; }
 .live .story-nav { position: absolute; left: 50%; bottom: clamp(1.25rem, 3svh, 2rem); translate: -50% 0; display: flex; align-items: end; justify-content: space-between; gap: 2rem; opacity: 0; transition: opacity .4s; pointer-events: none; }
-.live [data-active]:not([data-active=""], [data-active="turn"], [data-active="intro"]) .story-nav { opacity: 1; pointer-events: auto; }
+.live [data-active]:not([data-active=""], [data-active="intro"]) .story-nav { opacity: 1; pointer-events: auto; }
+/* The names of the strip's sides come with the story's first step. */
+.sides.story-sides { opacity: 0; } .live [data-active]:not([data-active=""], [data-active="intro"]) .story-sides[data-on] { opacity: 1; }
 .story-nav ol { display: grid; grid-template-columns: repeat(4, minmax(0, 11rem)); gap: .5rem; flex: 0 1 46rem; }
 .story-nav a { display: block; padding-top: .5rem; font-size: var(--size-small); font-weight: 550; text-decoration: none; color: var(--ink-3); transition: color .3s; }
 .story-nav a::before { content: ""; display: block; height: 4px; margin-bottom: .5rem; background: linear-gradient(90deg, var(--bar) calc(var(--done, 0) * 100%), var(--line) 0); clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
@@ -295,7 +297,7 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
   .live .story-copy p { font-size: 1.0625rem; } .live .story-copy h3 { font-size: clamp(1.75rem, 7.6vw, 3.5rem); } .live .story-intro .lead { max-width: 28em; }
   .live .story-intro, .live .story-step { top: calc(var(--header) + 1rem); bottom: 4.75rem; }
   .live .story-detail--checks { grid-template-columns: 1fr 1fr; gap: .625rem 1.25rem; } .live .story-detail--checks dd { font-size: 1rem; }
-  .live .story-detail--match { gap: clamp(.75rem, 4.6vw, 2rem); margin-top: 1.125rem; } .live .story-detail--match dd { font-size: 1rem; }
+  .live .story-detail--match { gap: .625rem clamp(.75rem, 4.6vw, 2rem); } .live .story-detail--match dd { font-size: 1rem; }
   .story-nav p { display: none; } .story-nav ol { flex: 1; grid-template-columns: repeat(4, 1fr); } .story-nav a { font-size: .8125rem; }
 }
 @media (max-width: 40rem) {
@@ -317,13 +319,16 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
   .live :is(.story-detail--checks, .story-detail--legs) dd { margin: 0; font: 600 .9375rem/1.4 var(--text); letter-spacing: -.01em; }
   .live :is(.story-detail--checks, .story-detail--legs) dt .mark { display: none; }
   .live .if-room { display: none; }
+  /* The lowest of them have no room for the note under the amount. It is still read out. The
+     measure is the window with its bars showing, so the note does not come and go with them. */
+  .live #story-amount-note { max-height: clamp(0px, (100svh - 37.5rem) * 999, 6rem); margin-top: clamp(0px, (100svh - 37.5rem) * 999, .625rem); overflow: hidden; }
 }
-@media (max-width: 22.5rem) { .story-nav a { font-size: .75rem; } .live .story-detail--match dd { font-size: .875rem; } }
+@media (max-width: 22.5rem) { .story-nav a { font-size: .75rem; } .live .story-detail--match dd { font-size: .875rem; } .live .story-copy h3 { font-size: 1.5625rem; } }
 /* A low, wide window: they move up beside the text and leave the strip the rest. */
 @media (max-height: 46rem) and (min-aspect-ratio: 102/100) {
   .hero .button { min-height: 3rem; }
   .live .story-copy { max-width: min(37rem, 54%); } .live .story-copy p { font-size: 1rem; } .live .story-copy .text-link { margin-top: 0; }
-  .live .story-detail:not(.story-detail--match) { left: auto; top: .375rem; bottom: auto; width: min(38%, 27rem); }
+  .live .story-detail { left: auto; top: .375rem; bottom: auto; width: min(38%, 27rem); }
   .live .story-detail--checks { grid-template-columns: 1fr 1fr; }
 }
 @media (forced-colors: active) {

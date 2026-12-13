@@ -5,16 +5,19 @@ import { pages } from '../content/pages.mjs';
 import { foldName, stills } from '../scripts/shell.mjs';
 import { initialSettlements } from '../public/app/data.js';
 import { engraving, ink } from '../public/ribbon/engrave.js';
-import { EYE, LENGTH, SAMPLES, blend, facing, trace } from '../public/ribbon/fold.js';
-import { FOLDS, outline, place, refold } from '../public/ribbon/folds.js';
+import { EYE, LENGTH, SAMPLES, blend, emptyFold, facing, trace } from '../public/ribbon/fold.js';
+import { BORDER, COOL, FOLDS, TURN, TURNED, WARM, outline, place, refold, spot, stand } from '../public/ribbon/folds.js';
 import { createRun } from '../public/ribbon/run.js';
-import { pack, through, unpack } from '../public/ribbon/stage.js';
+import { nameSides, pack, through, unpack } from '../public/ribbon/stage.js';
 import { ROOM, SOFT, bake, mapped, studio } from '../public/ribbon/studio.js';
-import { frameStrip } from '../public/ribbon/turn.js';
-import { STEPS, fitHero, fitStep, isTall, pose, restAt, showing, stepAt } from '../public/ribbon/script.js';
+import { corridor, frameBorder, frameStrip, standing } from '../public/ribbon/turn.js';
+import { STEPS, fitHero, fitStory, isTall, pose, restAt, showing, stepAt } from '../public/ribbon/script.js';
+import { COINS, MARKS } from '../public/marks.js';
 
 const site = new URL('../public/', import.meta.url);
 const inner = pages.map(page => foldName(page.path));
+// The pages that stand at a place on the strip: before the border, on it or after it.
+const places = Object.keys(FOLDS).filter(name => FOLDS[name].side);
 const row = SAMPLES * 4;
 
 function segments(points) {
@@ -38,13 +41,23 @@ test('the strip keeps its length in every fold, between folds and through the wh
   }
 });
 
-test('every page has a fold of its own, drawn live and kept as a still', async () => {
+test('every page stands at a place on the one strip or shows it whole, drawn live and kept as a still', async () => {
   for (const name of inner) assert.ok(FOLDS[name], `${name} has no fold`);
-  for (const [i, a] of inner.entries()) for (const b of inner.slice(0, i)) {
-    let difference = 0;
-    for (let k = 0; k < SAMPLES; k++) difference += (FOLDS[a].profile.bend[k] - FOLDS[b].profile.bend[k]) ** 2 + (FOLDS[a].profile.roll[k] - FOLDS[b].profile.roll[k]) ** 2;
-    assert.ok(Math.sqrt(difference / SAMPLES) > .1, `${a} and ${b} are the same fold`);
+  // A place is one side of the border or the border itself. The strip has one shape there,
+  // whatever the page, and the page's own word and sign are cut into it.
+  for (const name of places) {
+    const { side, word, mark, profile } = FOLDS[name];
+    assert.ok(inner.includes(name), `${name} is no page`);
+    assert.ok(['before', 'on', 'after'].includes(side), name);
+    assert.equal(profile, TURNED.close, `${name} has a shape of its own`);
+    assert.match(word, /^[A-Z]+( [A-Z]+)?$/, `${name}: ${word}`);
+    assert.ok(MARKS[mark], `${name}: there is no mark called ${mark}`);
   }
+  assert.equal(new Set(places.map(name => FOLDS[name].word)).size, places.length, 'two pages share a word');
+  for (const side of ['before', 'on', 'after']) assert.ok(places.some(name => FOLDS[name].side === side), `no page stands ${side} the border`);
+  // Every other page is about the whole of a payment: it shows the letter of the mark, where
+  // both sides are seen at once.
+  for (const name of inner.filter(name => !FOLDS[name].side)) assert.deepEqual([...FOLDS[name].profile.bend], [...FOLDS.opening.profile.bend], `${name} is neither a place nor the whole`);
   for (const page of pages) {
     const html = await readFile(new URL(`.${page.path}/index.html`, site), 'utf8');
     assert.match(html, new RegExp(`<canvas[^>]*data-fold="${foldName(page.path)}"`), page.path);
@@ -61,9 +74,9 @@ test('every page has a fold of its own, drawn live and kept as a still', async (
   assert.match(entry, /\/assets\/folds/);
 });
 
-test('a fold never lies over the text beside it, and never takes its bends out of the window to avoid it', () => {
+test('the letter never lies over the text beside it, and never takes its bends out of the window to avoid it', () => {
   // The first two views are those of an upright tablet and of a phone held sideways.
-  for (const name of inner) for (const aspect of [1.05, 1.2, 1.35, 1.6, 2.2]) {
+  for (const name of inner.filter(name => !FOLDS[name].side)) for (const aspect of [1.05, 1.2, 1.35, 1.6, 2.2]) {
     const { bend, roll } = FOLDS[name].profile;
     const shown = pose => outline(FOLDS[name].profile, pose, [0], 1).filter(([x, y], i) => Math.abs(bend[i]) + Math.abs(roll[i]) > .25 && Math.abs(x) < aspect && Math.abs(y) < 1).length;
     const most = shown(place(FOLDS[name], aspect, [{ right: -aspect, bottom: .9 }]));
@@ -76,8 +89,92 @@ test('a fold never lies over the text beside it, and never takes its bends out o
   }
 });
 
-test('the opening is one unbroken movement from the S to the settled S', () => {
+test('a place on the strip stands in the same spot whatever the page, with its word and the border in view', () => {
+  // Beside a page's text, beside a directory's list, and on a stage of its own: a phone, a still.
+  const seats = [{ fade: .58, room: [.82, -1] }, { fade: .58, room: [.7, -.4] }, { fade: .3 }, {}];
+  for (const aspect of [.6, 1.05, 1.33, 1.6, 1.85, 2.2, 3.3]) for (const seat of seats) {
+    const fade = seat.fade ?? 0, left = (2 * fade - 1) * aspect, [top, bottom] = seat.room ?? [1, -1], where = `aspect ${aspect}, seat ${JSON.stringify(seat)}`;
+    let level = null;
+    for (const name of places) {
+      const fold = FOLDS[name], { pose, border, record, ...state } = stand(fold, aspect, [], false, seat);
+      // Level, seen square on, at one height and one size.
+      assert.deepEqual([pose.yaw, pose.pitch], [0, 1.04]);
+      level ??= [pose.y, pose.scale];
+      assert.deepEqual([pose.y, pose.scale], level, `${name} stands elsewhere, ${where}`);
+      const heights = outline(state.fold, pose, [-1, 1], 4).filter(([x]) => x > left && x < aspect).map(([, y]) => y);
+      assert.ok(Math.max(...heights) < top && Math.min(...heights) > bottom, `${name} leaves its room, ${where}`);
+      assert.ok(Math.abs((Math.max(...heights) + Math.min(...heights)) / 2 - (top + bottom) / 2) < .12, `${name} is not midway down its room, ${where}`);
+      // The border is where the strip is seen to turn over, in the part of the stage that shows.
+      const [edge] = spot(state.fold, pose, border[0]);
+      assert.ok(edge > left && edge < aspect, `${name}: the border is out of view, ${where}`);
+      // The word has its room on the page's own side of the border, all of it in view.
+      const [from, to] = [record.at, record.at + record.length].map(at => spot(state.fold, pose, at)[0]);
+      assert.ok(from > left - .02 * aspect && to < aspect, `${name}: its word runs from ${from} to ${to}, ${where}`);
+      assert.ok(fold.side === 'after' ? from > edge : to < edge, `${name}: its word lies across the border, ${where}`);
+      assert.deepEqual([record.word, record.mark, record.side, record.mix], [fold.word, fold.mark, fold.side, 1]);
+    }
+  }
+});
+
+test('a place shows what a payment has done by then: checked up to the border, settled beyond it, matched back', () => {
+  for (const side of ['before', 'on', 'after']) {
+    const fold = FOLDS[places.find(name => FOLDS[name].side === side)], { heat, warm, cool, border, turned, quiet } = stand(fold, 1.6, [], false, { fade: .58, room: [.8, -1] });
+    assert.ok(heat[0] < 0 && heat[1] === 0, 'the steel under the colour is bare and even');
+    assert.deepEqual(warm, [border[0], WARM, 1], 'it is checked as far as the border');
+    assert.deepEqual([cool[2], cool[3]], [COOL, side === 'before' ? 0 : 1], `${side}: settled`);
+    assert.ok(cool[1] > border[0] + 5, 'what is settled is all of the far side');
+    assert.ok(side === 'after' ? cool[0] < border[0] - 5 : cool[0] === border[0], `${side}: matched back`);
+    assert.deepEqual([turned, quiet, border[1]], [1, 1, 1]);
+  }
+});
+
+test('between the letter and a place the strip is never left pale', () => {
+  const seat = { fade: .58, room: [.82, -1] }, shown = (from, to, t) => { const { warm, cool } = refold(from, to, t, emptyFold()); return [warm[2], cool[3]]; };
+  const letter = { fold: FOLDS.products.profile, pose: place(FOLDS.products, 1.6, [], true), heat: FOLDS.products.heat };
+  const on = stand(FOLDS['products-settlement'], 1.6, [], false, seat), before = stand(FOLDS['products-risk'], 1.6, [], false, seat);
+  // What a payment has coloured comes in over the first half of the way from the letter, and
+  // goes over the second half of the way back to it.
+  assert.deepEqual(shown(letter, on, .25), [.5, .5]);
+  assert.deepEqual(shown(letter, on, .5), [1, 1]);
+  assert.deepEqual(shown(on, letter, .5), [1, 1]);
+  assert.deepEqual(shown(on, letter, .75), [.5, .5]);
+  assert.deepEqual(shown(on, letter, 1), [0, 0]);
+  // From one place to another the colours go along with the border. What only one of the two
+  // shows, the settled side past the border, goes over the second half like any other.
+  assert.deepEqual(shown(on, before, .5), [1, 1]);
+  assert.deepEqual(shown(on, before, .75), [1, .5]);
+  assert.deepEqual(shown(before, on, .25), [1, .5]);
+  // The homepage's letter already says where its payment will be checked and settled, and
+  // shows none of it yet. That is no colour either: a place's colours stay where the place has
+  // them and go the same way, and they come the same way from that letter.
+  const hero = pose(0, 1.6), half = refold(on, hero, .5, emptyFold());
+  assert.deepEqual([hero.warm[2], hero.cool[3]], [0, 0]);
+  assert.deepEqual(shown(on, hero, .5), [1, 1]);
+  assert.deepEqual(shown(on, hero, .75), [.5, .5]);
+  assert.deepEqual(shown(on, hero, 1), [0, 0]);
+  assert.deepEqual(shown(hero, on, .25), [.5, .5]);
+  assert.deepEqual([half.warm.slice(0, 2), half.cool.slice(0, 3)], [on.warm.slice(0, 2), on.cool.slice(0, 3)]);
+});
+
+test('a side goes without its name only where there is no room for it', () => {
+  const named = (name, aspect, height, seat) => {
+    const set = {}, element = { style: { setProperty: (key, value) => { set[key] = value; } }, dataset: {}, toggleAttribute: (key, on) => { set[key] = on; } };
+    nameSides(element, stand(FOLDS[name], aspect, [], false, seat), aspect, height, seat.fade);
+    assert.equal(set['data-on'], true);
+    return element.dataset.short;
+  };
+  const one = side => places.find(name => FOLDS[name].side === side);
+  // Beside a page's text on a laptop and on a tablet lying down; on a phone's own stage.
+  for (const [aspect, height, seat] of [[1440 / 780, 780, { fade: .58, room: [.82, -1] }], [1024 / 768, 768, { fade: .58, room: [.82, -1] }], [390 / 375, 375, {}]]) {
+    assert.equal(named(one('before'), aspect, height, seat), 'after', 'India has no room next to the edge');
+    assert.equal(named(one('on'), aspect, height, seat), '', 'on the border both sides are named');
+    assert.equal(named(one('after'), aspect, height, seat), 'before');
+  }
+});
+
+test('the S opens once into a level strip, and from there on only a payment moves', () => {
   for (const aspect of [.46, 1, 1.05, 1.6, 2.4]) {
+    const tall = isTall(aspect);
     let last = null, level = -Infinity;
     for (let i = 0; i <= 2000; i++) {
       const state = pose(i / 2000, aspect, .2), points = trace(state.fold, state.pose).slice(0, row);
@@ -86,28 +183,78 @@ test('the opening is one unbroken movement from the S to the settled S', () => {
         for (let k = 0; k < row; k += 4) if (Math.abs(points[k]) < aspect && Math.abs(points[k + 1]) < 1) furthest = Math.max(furthest, Math.hypot(points[k] - last.points[k], points[k + 1] - last.points[k + 1]));
         assert.ok(furthest < .15, `the strip jumps by ${furthest} at ${i / 2000}, aspect ${aspect}`);
         assert.ok(Math.abs(state.heat[0] - last.heat) < .02, `the colour jumps at ${i / 2000}, aspect ${aspect}`);
+        assert.ok(state.flow >= last.flow, `the print runs back at ${i / 2000}`);
       }
-      last = { points, heat: state.heat[0] };
-      const step = stepAt(i / 2000, isTall(aspect));
+      last = { points, heat: state.heat[0], flow: state.flow };
+      const step = stepAt(i / 2000, tall);
       if (step !== -2) { assert.ok(step >= level, 'steps only ever advance'); level = step; }
     }
-    const first = pose(0, aspect, .2), end = pose(1, aspect, .2);
-    for (const at of [0, 1]) assert.deepEqual([...pose(at, aspect).fold.bend], [...FOLDS.opening.profile.bend], 'it starts and ends as the letter of the mark');
-    assert.ok(first.heat[0] < .5 && end.heat[0] > .9, 'it starts settling and ends settled');
+    assert.deepEqual([...pose(0, aspect).fold.bend], [...FOLDS.opening.profile.bend], 'it starts as the letter of the mark');
+    // By the first step the strip lies level, turned over at the border, and keeps that shape
+    // and its place. Only a tall screen slides it along, once, with the payment as it crosses.
+    const shape = TURNED[tall ? 'close' : 'wide'], from = tall ? .26 : .25, first = pose(from, aspect, .2), still = ({ pose: { y, scale, pitch, yaw } }) => [y, scale, pitch, yaw];
+    let x = first.pose.x;
+    for (let p = from; p <= 1; p += .005) {
+      const state = pose(p, aspect, .2);
+      assert.ok(state.fold.bend.every(value => value === 0), `it bends at ${p}, aspect ${aspect}`);
+      assert.deepEqual([...state.fold.roll], [...shape.roll], `the turn changes at ${p}, aspect ${aspect}`);
+      assert.deepEqual(still(state), still(first), `the strip is moved at ${p}, aspect ${aspect}`);
+      assert.ok(tall ? state.pose.x <= x && (state.pose.x === x || state.flow > 0) : state.pose.x === x, `it slides at ${p}, aspect ${aspect}`);
+      x = state.pose.x;
+      // The print is still until the payment crosses, and then has moved as far as the payment.
+      if (p < .65) assert.equal(state.flow, 0, `the print moves by itself at ${p}`);
+    }
+    assert.ok(pose(.8, aspect).flow > 1.5 && pose(.8, aspect).flow === pose(1, aspect).flow, 'the payment crosses once');
   }
 });
 
-test('each step shows its lettering face on, and the settlement step shows the other side', () => {
-  for (const aspect of [.46, .75, 1.05, 1.6, 2.4]) for (const step of STEPS) {
-    const state = pose(restAt(step), aspect, .2), points = trace(state.fold, state.pose);
-    assert.equal(state.record.key, step.key);
-    assert.ok(state.record.mix > .99, `${step.key} is cut in full, aspect ${aspect}`);
-    const i = Math.round((state.record.at + state.record.length / 2) / LENGTH * (SAMPLES - 1)) * 4;
-    const sight = [-points[i], -points[i + 1], EYE - points[i + 2]], far = Math.hypot(...sight);
-    const facing = [0, 1, 2].reduce((sum, axis) => sum + points[row + i + axis] * sight[axis], 0) / far;
-    assert.ok(Math.abs(facing) > .45, `${step.key} is seen edge on, aspect ${aspect}`);
-    assert.equal(state.turned, step.key === 'settlement' ? 1 : 0);
-    if (step.key !== 'reconciliation') assert.equal(facing < 0, step.key === 'settlement', `${step.key} shows the wrong side, aspect ${aspect}`);
+test('the strip takes its colour from what the payment has done', () => {
+  for (const aspect of [.46, .75, 1.05, 1.6, 2.4]) {
+    const at = key => pose(restAt(STEPS.find(step => step.key === key)), aspect, .2);
+    const written = at('instruction'), checked = at('preflight'), settled = at('settlement'), matched = at('reconciliation');
+    for (const state of [written, checked, settled, matched]) assert.ok(state.heat[0] < 0 && state.heat[1] === 0, 'the steel under the colour is bare and even');
+    assert.deepEqual([written.warm[2], written.cool[3]], [0, 0], 'an instruction is written in steel');
+    assert.deepEqual([checked.warm[1], checked.warm[2], checked.cool[3]], [WARM, 1, 0], 'checking warms it, and settles nothing');
+    assert.ok(Math.abs(checked.warm[0] - checked.border[0]) < 1e-9, 'it is checked as far as the border');
+    assert.deepEqual([settled.cool[2], settled.cool[3]], [COOL, 1]);
+    // Where the strip is seen to turn over shifts a little with the view, so each moment has its own border.
+    assert.ok(Math.abs(settled.cool[0] - settled.border[0]) < 1e-9 && Math.abs(settled.cool[1] - settled.border[0] - settled.flow) < 1e-9, 'what has crossed the border is settled, and no more');
+    assert.ok(matched.cool[0] < matched.border[0] - .9 && Math.abs(matched.cool[1] - matched.border[0] - matched.flow) < 1e-9, 'the match runs back along the side the payment came from');
+    assert.equal(matched.later, matched.cool[0], 'and that side is rewritten as far as the match has run');
+    // Half way through a check the line of light is on the strip, between the edge and the border.
+    const checking = pose(.52, aspect, .2);
+    assert.ok(checking.scan[2] > .3 && checking.warm[0] < checking.border[0] && checking.warm[0] === checking.scan[0], 'the steel warms behind the line that checks it');
+  }
+});
+
+test('each record lies where the screen shows it: an instruction before the border, a payment across it', () => {
+  const keys = { instruction: 'instruction', preflight: 'preflight', settlement: 'payment', reconciliation: 'payment' };
+  for (const aspect of [.46, .75, 1.05, 1.6, 2.4]) {
+    const turn = TURN[isTall(aspect) ? 'close' : 'wide'];
+    for (const step of STEPS) {
+      const state = pose(restAt(step), aspect, .2), points = trace(state.fold, state.pose), border = state.border[0], { key, at, length, mix } = state.record;
+      assert.equal(key, keys[step.key]);
+      assert.ok(mix > .99, `${step.key} is cut in full, aspect ${aspect}`);
+      assert.equal(state.turned, 1);
+      assert.ok(Math.abs(border - BORDER) < turn / 2, 'the strip is seen to turn over at the border');
+      // Which face the viewer sees at a place on the strip, and how squarely.
+      const sees = place => {
+        const i = Math.round(place / LENGTH * (SAMPLES - 1)) * 4, sight = [-points[i], -points[i + 1], EYE - points[i + 2]];
+        return [0, 1, 2].reduce((sum, axis) => sum + points[row + i + axis] * sight[axis], 0) / Math.hypot(...sight);
+      };
+      for (const off of [.75, 1.3]) {
+        assert.ok(sees(BORDER - off) > .45, `${step.key}: the upper face is not seen before the border, aspect ${aspect}`);
+        assert.ok(sees(BORDER + off) < -.45, `${step.key}: the underside is not seen beyond the border, aspect ${aspect}`);
+      }
+      if (key === 'payment') assert.ok(at < BORDER - turn / 2 && at + length > BORDER + turn / 2, 'a payment that has crossed lies on both sides');
+      else assert.ok(at + length <= BORDER - turn / 2, `${step.key} is written before the border`);
+    }
+    // The payment is cut before it crosses, and the print carries it exactly as far as it goes.
+    const waiting = pose(.648, aspect, .2), crossed = pose(.79, aspect, .2);
+    assert.equal(waiting.record.key, 'payment');
+    assert.ok(waiting.record.mix > .99 && waiting.flow === 0);
+    assert.ok(waiting.record.at + waiting.record.length < BORDER, 'it waits on the side it is funded from');
+    assert.ok(Math.abs(crossed.record.at - waiting.record.at - crossed.flow) < 1e-9);
   }
 });
 
@@ -131,33 +278,37 @@ test('the closing fold lies under its text on every narrow screen, with its midd
   }
 });
 
-// Where the texts of the opening stand on eight real screens, in view units: each block of
-// text as left, right, top, bottom.
+// Where the texts of the opening stand on nine real screens, in view units: each block of
+// text as left, right, top, bottom. `band` is the height the names of the strip's sides need
+// above it, and `header` where the menu ends. The last two are the lowest phones there are.
 const screens = {
-  '1440 × 900': { aspect: 1.6, clear: -.49, hero: [[-1.46, -.25, .74, -.05], [-1.46, -.38, -.07, -.35]], intro: [-1.46, -.31, .75, .25], nav: [[-1.46, .17, -.84, -.94], [.91, 1.46, -.89, -.94]], steps: [
-    [[-1.46, -.31, .75, .26], [-1.46, -.62, -.48, -.75]], [[-1.46, -.25, .75, .23], [-1.46, 1.4, -.57, -.75]],
-    [[-1.46, -.21, .75, .17], [-1.46, 1.46, -.63, -.75]], [[-1.46, -.34, .75, .26], [-1.46, -.52, .2, .07], [-1.46, -.95, .03, -.03]]] },
-  '1920 × 1080': { aspect: 1.778, clear: -.42, hero: [[-1.43, -.22, .77, -.03], [-1.43, -.41, -.05, -.3]], intro: [-1.43, -.34, .78, .31], nav: [[-1.43, -.07, -.85, -.95], [.96, 1.43, -.9, -.94]], steps: [
-    [[-1.43, -.36, .78, .32], [-1.43, -.67, -.54, -.77]], [[-1.43, -.43, .78, .17], [-1.43, 1.32, -.61, -.77]],
-    [[-1.43, -.45, .78, .11], [-1.43, 1.43, -.66, -.77]], [[-1.43, -.38, .78, .32], [-1.43, -.57, .27, .16], [-1.43, -1, .12, .07]]] },
-  '1366 × 768': { aspect: 1.779, clear: -.57, hero: [[-1.63, -.42, .72, -.08], [-1.63, -.42, -.1, -.41]], intro: [-1.63, -.35, .73, .17], nav: [[-1.63, .28, -.82, -.95], [.98, 1.63, -.88, -.94]], steps: [
-    [[-1.63, -.35, .73, .21], [-1.63, -.69, -.44, -.75]], [[-1.63, -.41, .73, .16], [-1.63, 1.56, -.54, -.75]],
-    [[-1.63, -.37, .73, .1], [-1.63, 1.63, -.61, -.75]], [[-1.63, -.29, .73, .34], [-1.63, -.57, .26, .12], [-1.63, -1.03, .07, 0]]] },
-  '2560 × 1080': { aspect: 2.37, clear: -.42, hero: [[-1.43, -.22, .77, -.03], [-1.43, -.41, -.05, -.3]], intro: [-1.43, -.34, .78, .31], nav: [[-1.43, -.07, -.85, -.95], [.96, 1.43, -.9, -.94]], steps: [
-    [[-1.43, -.36, .78, .32], [-1.43, -.67, -.54, -.77]], [[-1.43, -.43, .78, .17], [-1.43, 1.32, -.61, -.77]],
-    [[-1.43, -.45, .78, .11], [-1.43, 1.43, -.66, -.77]], [[-1.43, -.38, .78, .32], [-1.43, -.57, .27, .16], [-1.43, -1, .12, .07]]] },
-  '800 × 600': { aspect: 1.333, clear: -.57, hero: [[-1.22, -.18, .69, 0], [-1.22, .28, -.03, -.38]], intro: [-1.22, -.17, .7, .19], nav: [[-1.22, .3, -.78, -.94], [.39, 1.22, -.86, -.93]], steps: [
-    [[-1.22, 0, .7, .18], [.29, 1.19, .65, .25]], [[-1.22, -.05, .7, .06], [.29, 1.2, .66, -.16]],
-    [[-1.22, .08, .7, .06], [.29, 1.17, .66, .23]], [[-1.22, .08, .7, .28], [-1.22, .09, .19, .01], [-1.22, -.46, -.06, -.14]]] },
-  '820 × 1180': { aspect: .695, clear: -.23, hero: [[-.64, .47, .79, .06], [-.64, .13, .05, -.17]], intro: [-.64, .14, .88, .61], nav: [[-.64, .64, -.87, -.95]], steps: [
-    [[-.64, .19, .88, .51], [-.64, -.03, -.7, -.87]], [[-.64, .3, .88, .48], [-.64, .38, -.69, -.87]],
-    [[-.64, .32, .88, .44], [-.64, .64, -.78, -.88]], [[-.64, .18, .88, .51], [-.64, -.07, .48, .4], [-.64, -.25, .36, .32]]] },
-  '390 × 664': { aspect: .587, clear: -.59, hero: [[-.53, .48, .71, .04], [-.53, .51, .01, -.5]], intro: [-.53, .41, .78, .33], nav: [[-.53, .53, -.81, -.94]], steps: [
-    [[-.53, .48, .78, .34], [-.53, .34, -.4, -.77]], [[-.53, .53, .78, .23], [-.53, .31, -.44, -.77]],
-    [[-.53, .37, .78, .16], [-.53, .53, -.61, -.77]], [[-.53, .47, .78, .36], [-.53, .39, .31, .16], [-.53, .15, .1, .02]]] },
-  '320 × 568': { aspect: .563, clear: -.79, hero: [[-.5, .47, .67, .03], [-.5, .39, 0, -.69]], intro: [-.5, .48, .74, .22], nav: [[-.5, .5, -.79, -.93]], steps: [
-    [[-.5, .44, .73, .16], [-.5, .46, -.3, -.73]], [[-.5, .48, .73, .11], [-.5, .49, -.34, -.73]],
-    [[-.5, .32, .73, -.15], [-.5, .4, -.48, -.73]], [[-.5, .43, .73, .16], [-.5, .44, .09, -.07], [-.5, .3, -.15, -.23]]] },
+  '1440 × 900': { aspect: 1.6, clear: -.55, band: .062, header: .84, hero: [[-1.47,-.25,.73,-.41]], intro: [-1.46,-.32,.75,.26], nav: [[-1.46,.16,-.84,-.94],[.91,1.46,-.89,-.93]], steps: [
+    [[-1.46,-.32,.75,.27],[-1.5,-.48,-.41,-.74]], [[-1.46,-.25,.75,.23],[-1.46,1.39,-.57,-.75]],
+    [[-1.46,-.22,.75,.17],[-1.46,1.46,-.63,-.75]], [[-1.46,-.34,.75,.16],[-1.46,-.43,-.63,-.75]]] },
+  '1920 × 1080': { aspect: 1.778, clear: -.47, band: .052, header: .87, hero: [[-1.43,-.21,.76,-.35]], intro: [-1.42,-.35,.78,.31], nav: [[-1.42,-.07,-.86,-.94],[.97,1.42,-.9,-.94]], steps: [
+    [[-1.42,-.37,.77,.32],[-1.46,-.61,-.48,-.76]], [[-1.42,-.43,.77,.17],[-1.42,1.32,-.61,-.77]],
+    [[-1.42,-.46,.77,.12],[-1.42,1.42,-.67,-.77]], [[-1.42,-.39,.77,.24],[-1.42,-.5,-.67,-.77]]] },
+  '1366 × 768': { aspect: 1.779, clear: -.64, band: .073, header: .81, hero: [[-1.63,-.41,.7,-.29],[-1.56,-.45,-.42,-.48]], intro: [-1.62,-.35,.72,.17], nav: [[-1.62,.28,-.83,-.94],[.98,1.62,-.88,-.93]], steps: [
+    [[-1.62,-.36,.72,.21],[-1.67,-.48,-.37,-.74]], [[-1.62,-.41,.72,.17],[-1.62,1.55,-.55,-.75]],
+    [[-1.62,-.38,.72,.1],[-1.62,1.62,-.61,-.75]], [[-1.62,-.29,.72,.22],[-1.62,-.47,-.62,-.75]]] },
+  '2560 × 1080': { aspect: 2.37, clear: -.47, band: .052, header: .87, hero: [[-1.43,-.21,.76,-.35]], intro: [-1.42,-.35,.78,.31], nav: [[-1.42,-.07,-.86,-.94],[.97,1.42,-.9,-.94]], steps: [
+    [[-1.42,-.37,.77,.32],[-1.46,-.61,-.48,-.76]], [[-1.42,-.43,.77,.17],[-1.42,1.32,-.61,-.77]],
+    [[-1.42,-.46,.77,.12],[-1.42,1.42,-.67,-.77]], [[-1.42,-.39,.77,.24],[-1.42,-.5,-.67,-.77]]] },
+  '800 × 600': { aspect: 1.333, clear: -.67, band: .093, header: .79, hero: [[-1.22,.21,.67,-.19],[-1.13,.28,-.4,-.47]], intro: [-1.21,-.18,.7,.19], nav: [[-1.21,.29,-.79,-.93],[.4,1.21,-.86,-.92]], steps: [
+    [[-1.21,1.19,.69,.07]], [[-1.21,1.19,.69,-.16]],
+    [[-1.21,1.17,.69,.06]], [[-1.21,1.56,.69,.13]]] },
+  '820 × 1180': { aspect: 0.695, clear: -.28, band: .047, header: .89, hero: [[-.64,.47,.78,-.21]], intro: [-.63,.13,.87,.61], nav: [[-.63,.63,-.88,-.95]], steps: [
+    [[-.63,.19,.87,.52],[-.66,.11,-.65,-.87]], [[-.63,.29,.87,.49],[-.63,.37,-.69,-.87]],
+    [[-.63,.32,.87,.44],[-.63,.63,-.78,-.87]], [[-.63,.17,.87,.44],[-.63,-.07,-.79,-.87]]] },
+  '390 × 664': { aspect: 0.587, clear: -.67, band: .084, header: .81, hero: [[-.53,.5,.69,-.14],[-.53,.14,-.34,-.58]], intro: [-.53,.41,.77,.33], nav: [[-.53,.53,-.82,-.94]], steps: [
+    [[-.53,.48,.77,.34],[-.58,.34,-.24,-.76]], [[-.53,.52,.77,.23],[-.53,.31,-.44,-.76]],
+    [[-.53,.37,.77,.17],[-.53,.52,-.62,-.76]], [[-.53,.46,.77,.23],[-.53,.39,-.63,-.77]]] },
+  '375 × 553': { aspect: 0.678, clear: -.91, band: .101, header: .77, hero: [[-.61,.51,.66,-.27],[-.61,.19,-.51,-.8]], intro: [-.61,.52,.73,.2], nav: [[-.61,.61,-.78,-.93]], steps: [
+    [[-.61,.6,.73,.22],[-.67,.43,-.3,-.89]], [[-.61,.56,.73,.09],[-.61,.4,-.33,-.71]],
+    [[-.61,.44,.73,.01],[-.61,.3,-.47,-.72]], [[-.61,.58,.73,.08],[-.61,.49,-.56,-.72]]] },
+  '320 × 568': { aspect: 0.563, clear: -.89, band: .099, header: .77, hero: [[-.5,.48,.66,-.27],[-.49,.28,-.5,-.78]], intro: [-.49,.48,.73,.22], nav: [[-.49,.49,-.79,-.93]], steps: [
+    [[-.49,.43,.73,.19],[-.56,.46,-.32,-.89]], [[-.49,.48,.73,.14],[-.49,.48,-.35,-.72]],
+    [[-.49,.39,.73,-.02],[-.49,.39,-.49,-.73]], [[-.49,.45,.73,.11],[-.49,.44,-.58,-.73]]] },
 };
 
 test('a strip drawn across the page stays inside its canvas, however wide the window', () => {
@@ -170,12 +321,19 @@ test('a strip drawn across the page stays inside its canvas, however wide the wi
   }
 });
 
-test('the strip keeps clear of the hero copy, and of every text of the story while it is showing', () => {
+test('the strip finds one place clear of every text of the story, and keeps clear of each text while it is showing', () => {
   const box = ([left, right, top, bottom]) => ({ left, right, top, bottom });
   for (const [name, screen] of Object.entries(screens)) {
     const { aspect, clear } = screen, tall = isTall(aspect), hero = screen.hero.map(box), nav = screen.nav.map(box), steps = screen.steps.map(texts => texts.map(box)), intro = [box(screen.intro)];
     const fits = { hero: tall ? 0 : fitHero(aspect, clear, hero) };
-    STEPS.forEach((step, i) => { fits[step.key] = fitStep(step, aspect, [...steps[i], ...nav]); });
+    // The strip does not move between the steps, so it is fitted once, to all their texts.
+    fits.story = fitStory(aspect, [{ left: -aspect, right: aspect, top: 2, bottom: screen.header }, ...steps.flat(), ...nav], screen.band);
+    assert.ok(fits.story, `${name}: the story has no room on the strip`);
+    assert.ok(fits.story.scale > .8, `${name}: the strip is ${fits.story.scale} of its size`);
+    // Only the lowest phones have no room for the names of the sides as well.
+    assert.equal(fits.story.named, !['375 × 553', '320 × 568'].includes(name), `${name}: named`);
+    const rests = STEPS.map(step => pose(restAt(step), aspect, clear, fits).pose);
+    for (const rest of rests) assert.deepEqual([rest.y, rest.scale], [rests[0].y, rests[0].scale], `${name}: the strip moves between the steps`);
     const texts = [intro, ...steps], shows = texts.map((boxes, i) => showing(i - 1, aspect, clear, fits, boxes)), seen = texts.map(() => 0), whole = texts.map(() => 0);
     for (let progress = 0; progress <= 1; progress += .005) {
       const at = stepAt(progress, tall) + 1, on = at >= 0 && progress >= shows[at][0] && progress <= shows[at][1];
@@ -187,8 +345,57 @@ test('the strip keeps clear of the hero copy, and of every text of the story whi
     }
     // The strip leaves every text long enough to read it: a step keeps most of its share of the scroll.
     assert.ok(seen[0] >= 7, `${name}: the line before the first step shows for ${seen[0] / 2}% of the scroll`);
-    for (let i = 1; i < seen.length; i++) assert.ok(seen[i] / whole[i] > .75, `${name}: ${STEPS[i - 1].key} shows for ${seen[i]} of ${whole[i]} positions`);
+    for (let i = 1; i < seen.length; i++) assert.ok(seen[i] / whole[i] > .9, `${name}: ${STEPS[i - 1].key} shows for ${seen[i]} of ${whole[i]} positions`);
   }
+  // Where no place is clear the story is not told on the strip at all: a text is never covered.
+  assert.equal(fitStory(.6, [{ left: -.6, right: .6, top: 1, bottom: -.1 }, { left: -.6, right: .6, top: -.2, bottom: -1 }], .1), null);
+});
+
+test('the corridor strip keeps abroad before the border and India after it, whichever way the money runs', () => {
+  assert.deepEqual(corridor('USDC', 'INR'), { abroad: 'USDC', india: 'INR', way: 1 });
+  assert.deepEqual(corridor('INR', 'EUR'), { abroad: 'EUR', india: 'INR', way: -1 });
+  assert.deepEqual(corridor('WORLD', 'INDIA'), { abroad: 'WORLD', india: 'INDIA', way: 1 });
+  assert.deepEqual(corridor('INDIA', 'WORLD'), { abroad: 'WORLD', india: 'INDIA', way: -1 });
+  // The corridor stage is low and wide: from a phone's to the widest desk's.
+  for (const aspect of [2.2, 2.7, 3.4, 4, 5.7, 7.7]) {
+    const { fold, pose, edge, room, reach, far, view } = frameBorder(aspect), turn = TURN[view], where = `aspect ${aspect}`;
+    assert.equal(fold, TURNED[view]);
+    assert.ok(Math.abs(spot(fold, pose, BORDER)[0]) < .02, `the border is not in the middle, ${where}`);
+    assert.ok(Math.abs(edge - BORDER) < turn / 2);
+    // Each side has room for its sign and code between the turn and the edge of the stage.
+    assert.ok(room >= 1 && reach - room / 2 >= turn / 2 + .1, `${room} of room, ${where}`);
+    for (const way of [-1, 1]) assert.ok(Math.abs(spot(fold, pose, BORDER + way * (reach + room / 2))[0]) < aspect, `a side runs off the stage, ${where}`);
+    // A pair that waits its turn is out of sight.
+    for (const way of [-1, 1]) assert.ok(Math.abs(spot(fold, pose, BORDER + way * (far - reach - room / 2))[0]) > aspect, `a waiting pair shows, ${where}`);
+
+    const into = standing(aspect, corridor('USDC', 'INR')), out = standing(aspect, corridor('INR', 'EUR'));
+    // What is paid abroad is on the upper face and what is paid in India on the underside,
+    // each once on either side of the border; the side that shows is the one facing up there.
+    assert.deepEqual(into.cut.front.map(mark => mark.text), ['USDC', 'USDC']);
+    assert.deepEqual(into.cut.back.map(mark => mark.text), ['INR', 'INR']);
+    assert.deepEqual(out.cut.front.map(mark => mark.coin), ['EUR', 'EUR']);
+    // Every currency is set at one size: the size the widest code fits.
+    for (const mark of [...into.cut.front, ...out.cut.back]) assert.deepEqual(mark.sized, Object.keys(COINS));
+    assert.deepEqual(standing(aspect, corridor('WORLD', 'INDIA')).cut.front[0].sized, ['WORLD', 'INDIA']);
+    assert.deepEqual([into.cut.front[0].icon, standing(aspect, corridor('WORLD', 'INDIA')).cut.front[0].icon, standing(aspect, corridor('WORLD', 'INDIA')).cut.back[0].icon], [undefined, 'globe', 'rupee']);
+    const middle = cut => cut.front.map(mark => mark.at * cut.length);
+    assert.ok(Math.abs(into.state.record.at + middle(into.cut)[0] - (BORDER - reach)) < 1e-9 && Math.abs(into.state.record.at + middle(into.cut)[1] - (BORDER + reach)) < 1e-9, `the pair is not centred on its rooms, ${where}`);
+    // Funded is saffron and delivered is teal: into India the far side is delivered, out of India the near one.
+    for (const { state } of [into, out]) assert.deepEqual([state.heat, state.cool[2], state.cool[3], state.turned, state.quiet, state.calm], [[WARM, 0], COOL, 1, 1, 1, 1]);
+    assert.ok(Math.abs(into.state.cool[0] - edge) < 1e-9 && into.state.cool[1] > edge + 2, 'into India the Indian side is the delivered one');
+    assert.ok(Math.abs(out.state.cool[1] - edge) < 1e-9 && out.state.cool[0] < edge - 2, 'out of India the side abroad is the delivered one');
+  }
+});
+
+test('the print stays where it is unless a payment moves it', async () => {
+  const [metal, figure, opening, turn] = await Promise.all(['metal.js', 'figure.js', 'opening.js', 'turn.js'].map(name => readFile(new URL('ribbon/' + name, site), 'utf8')));
+  // The print is placed along the strip by `flow` alone, and no scene adds the clock to it.
+  assert.match(metal, /m=vS\.x-uFlow/);
+  assert.match(metal, /gl\.uniform1f\(u\.uFlow, flow\)/);
+  for (const [name, source] of Object.entries({ figure, opening, turn })) assert.doesNotMatch(source, /flow[^\n;]*clock/, name);
+  assert.match(figure, /flow: carried\?\.flow \?\? 0,/, 'an inner page holds the print where the last page left it');
+  assert.match(opening, /flow = \(carried\?\.flow \?\? 0\) \+ state\.flow;/, 'the opening moves it as far as the payment has been drawn across');
+  assert.match(turn, /flow: drawn \+ way \* travel,/, 'the corridor strip moves it with the pair that is drawn in');
 });
 
 function harness({ reduced = false, ...options } = {}) {

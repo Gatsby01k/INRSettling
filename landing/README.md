@@ -26,33 +26,50 @@ absolute `/assets/…` paths.
 
 The S of the mark is a folded strip of metal, and the whole site is that one strip.
 
-- **Colour means progress.** Steel has not started, saffron is settling, teal has
-  settled. The same ramp marks reading progress, hover and focus.
-- **Its length never changes.** A fold says only how much the strip bends and twists
-  along its length, so going from one fold to another bends the metal and never stretches it.
-- **On the homepage** the S unfolds as the page scrolls, carries one sample settlement
-  through its four steps and folds back once the record is matched.
-- **Every inner page has its own fold.** The strip arrives still folded as the previous
-  page left it, then folds into the shape of the new one.
+- **It has two sides and one border.** A payment starts on the upper face, abroad, and is
+  delivered on the other face, in India. The strip turns over at one place, the border
+  (`BORDER` in `folds.js`), and on a screen that place does not move.
+- **It keeps its shape.** On the homepage the S opens once, into a level strip. From there
+  on the strip neither bends nor travels, and scrolling moves only what a payment moves.
+- **Colour has a cause.** Bare steel is an instruction nobody has checked. A line of light
+  checks it as far as the border, and the steel behind the line turns saffron. What has been
+  drawn across the border is teal, and the match runs back along the side the payment came
+  from. No colour changes by itself (`warm` and `cool` in `metal.js`). The same ramp marks
+  reading progress, hover and focus.
+- **The print moves only with a payment.** Along the middle of the strip runs a line of
+  coins, each with its code and a dotted route to the next. Before the border they are the
+  currencies a corridor can be scoped in; beyond it they are rupees. The print lies still
+  until the sample payment crosses, is then drawn through the border with it, and a coin
+  that crosses becomes a rupee. No clock moves it.
+- **The figure crosses too.** Abroad the sample amount reads `1,250,000`; in India the same
+  digits read `12,50,000`. Only the commas differ. Once the payment is matched, the side it
+  came from says what was expected, opposite what was delivered.
+- **Every inner page is a place on that strip.** A page about one part of a payment stands
+  before the border, on it or after it, and shows the strip there as far as a payment has
+  come by then, with the page's own word and mark cut into that side. A page about the whole
+  of a payment shows the S, where both sides are seen at once. In a directory the S goes to
+  the place of whichever page is in focus.
+- **The corridor guide** shows the chosen pair on the strip, what is paid abroad before the
+  border and what is paid in India after it. A new currency is drawn in through the border.
+  The other direction runs the strip the other way, and the colours go with it: funded is
+  saffron, delivered is teal.
+- **Its length never changes.** A fold says only how much the strip bends and twists along
+  its length, so going from one fold to another bends the metal and never stretches it.
 - **At the workspace entry** the strip is wound up and cold, and warms as the access code
   is typed. Inside, one strip stands for one settlement and is as warm as it is far along.
 - **On a settlement record** the same S is engraved in fine lines, banknote style. Its
   pattern comes from the settlement's number.
-- **It carries money across a border.** Along the middle of the strip runs a line of coins,
-  each with its code and a dotted route to the next. On the side a payment is funded from
-  they are the currencies a corridor can be scoped in; on the side it is delivered to they
-  are rupees. The sides meet where saffron turns to green, along one fine engraved line on
-  the slant of the mark, and a coin that crosses it becomes a rupee. A payment out of India
-  has the sides the other way round (`trade` in `metal.js`).
 - **A record is signed.** Every cut in a record can be led or followed by a mark or a coin
-  (`drawRecord()` in `surface.js`), and the amount is spelt out beneath the figure the way an
-  Indian cheque spells it. Beside a record a coin is there whole or not at all.
+  (`drawRecord()` in `surface.js`). Beside a record a coin is there whole or not at all. The
+  page spells the amount out the way an Indian cheque spells it.
+- **A record can be read in any light.** Along a record the colour is kept from burning out
+  under a lamp, so the cut metal stays the brightest thing there (`kept` in `metal.js`).
 
 The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Its metal
 reflects a room of lamps and dark cards that `studio.js` works out once. Each face is darkened
 and coloured by the layers of the strip that lie in front of it, and the strip throws a soft
 shadow on the page. Where
-WebGL2 or scripts are missing, the stills in `public/assets/folds-3/` take its place and the
+WebGL2 or scripts are missing, the stills in `public/assets/folds-4/` take its place and the
 homepage story becomes an ordinary page. With reduced motion each scene is a single still
 image. Scenes rest while they are offscreen or the tab is hidden, and a movement cut short
 that way goes on from where it stopped. The artwork does not follow the cursor, and there is
@@ -92,22 +109,28 @@ from it.
 - None of this states coverage, a rate, a route or a regulatory position. The marks name no
   payment rail and no bank, and the map of no country is drawn.
 
-### Where a fold stands
+### Where the strip stands
 
-- **Beside text.** Every fold is composed for the right half of a page. `place()` in
-  `folds.js` slides it, or moves it further away, until its whole width is clear of the
-  text, and keeps its bends in the window.
-- **Under text.** On phones and tablets the fold has a stage of its own and leaves by the
-  sides of it, never through the top.
-- **On a narrow stage that also holds the text**, such as the closing scene on a phone or any
-  page on an upright tablet, the fold takes the larger room: beside the text or below it.
+- **In the homepage story** the strip lies level across the screen, with the names of its
+  two sides and of the border above it. `fitStory()` in `script.js` finds one height, and if
+  it must one smaller size, at which the strip is clear of the texts of all four steps at
+  once, so it does not move between them. Where the names have no room it goes without them.
+  While the S is opening it passes the texts, and `showing()` works out from when to when
+  each text has the place to itself.
+- **A place on the strip** stands beside the page's text: in the right of the first screen
+  and midway down it, in the same spot on every page however long the heading is (`span()`
+  in `folds.js`). It fades out towards the text. On a phone it has a stage of its own under
+  the text.
+- **The S** is composed for the right half of a page. `place()` slides it, or moves it
+  further away, until its whole width is clear of the text, and keeps its bends in the
+  window. On phones and tablets it has a stage of its own and leaves by the sides of it,
+  never through the top. On a narrow stage that also holds the text, such as the closing
+  scene on a phone, it takes the larger room: beside the text or below it.
 - **In a directory** the stage itself stands beside the list and fades out towards it.
-- **Across the page**, as in the corridor guide and the workspace, the strip runs from edge to
-  edge while its lettering keeps to the text column. `frameStrip()` in `turn.js` flattens its
-  bends on wide monitors, so the strip never runs into the top of its canvas.
-- **In the homepage story** the strip moves past the texts. `showing()` in `script.js` works
-  out, for the window at hand, from when to when each text has the place to itself, and the
-  text shows only then.
+- **Across the page.** The corridor strip lies level with the border in the middle, and each
+  side has room for a coin and its code at one size for every currency (`frameBorder()` in
+  `turn.js`). The workspace strip runs from edge to edge while its lettering keeps to the
+  text column, and `frameStrip()` flattens its bends on wide monitors.
 - **While the strip refolds** it may cross the text. A veil in the colour of the page keeps
   the text readable until the strip has settled.
 
@@ -125,9 +148,12 @@ from it.
   classes that hide anything are given by the script, so nothing waits for a script that never
   runs.
 - **From page to page the strip is handed on.** The page being left writes down the fold, the
-  pose and the colour of its strip. The next page starts from exactly that picture and folds
-  into its own shape while the two pages cross-fade. A browser without view transitions between
-  pages shows the same refold after a plain change of page.
+  pose and the colour of its strip. The next page starts from exactly that picture and goes to
+  its own while the two pages cross-fade: from one place on the strip to another it slides
+  along, and from the letter it opens out. What a payment has coloured comes in over the first
+  half of the way, and on the way back to a letter, the homepage's among them, it stays where
+  it was and goes over the second half, so the strip is never left pale in between. A browser
+  without view transitions between pages shows the same after a plain change of page.
 - **The workspace preview stands up as it enters the window**, and its chart grows once it is
   read. Where a browser cannot tie an animation to the scroll, the preview rises like any other
   block.
@@ -139,8 +165,15 @@ A stylesheet that comes later replaces an animation of the same name without a w
 
 ### Without the scene
 
-- A window lower than 30rem gets the homepage story as an ordinary page.
+- A window lower than 30rem gets the homepage story as an ordinary page. So does any window
+  in which the strip cannot stand clear of every text of the story: the texts are measured,
+  not assumed, so large type is covered as well.
+- On the lowest phones the note under the amount is not shown, to leave the strip its room.
+  It is still read out. The measure is the window with its bars showing, so the note does
+  not come and go with them.
 - The strip across the page has a second, wider still for windows from 100rem.
+- The still of a place on the strip is drawn with room on its left and shown whole, so its
+  word, its sign and the border are in the picture at any width, and it begins past the copy.
 - One line in the head adds `js` to the root element, so the first paint already has its
   final layout. If `site.js` cannot be loaded the class goes away again and the page takes
   its form without scripts: stills instead of scenes, and the menu open under the logo.
@@ -166,14 +199,14 @@ landing/
     commercial.js, commercial-model.js   planner and partner intake
     ribbon/               the strip
       fold.js             its shape: bend and twist along a constant length
-      folds.js            one fold per page, and how it is placed beside the text
+      folds.js            the border, every page's place on the strip, where it stands
       script.js           the homepage timeline, as data
       metal.js            the WebGL2 renderer
       studio.js           the room the metal reflects, worked out once
       surface.js          the print of coins and the lettering cut into the metal
       run.js, stage.js    the frame loop, canvas size and quality
       opening.js          the homepage opening
-      figure.js, turn.js  inner pages, and the strip that turns over
+      figure.js, turn.js  inner pages; the corridor strip and the workspace strip
       engrave.js          the same strip as printed lines
     app/                  the sample workspace
     assets/               typefaces, marks, stills of the folds, currency artwork
@@ -190,9 +223,10 @@ landing/
 
 ## Adding a page
 
-1. Add its copy to `content/` and give it a fold in `public/ribbon/folds.js` under its
-   path, with slashes as hyphens. A test fails if the fold is missing, repeats another
-   page's or covers the text.
+1. Add its copy to `content/` and give it a place in `public/ribbon/folds.js` under its
+   path, with slashes as hyphens: `there(side, word, mark)` for a page about one part of a
+   payment, `whole()` for a page about all of it. A test fails if the place is missing, if
+   two pages share a word, or if the word or the border would be out of view.
 2. Give every step, part and sheet row it names a mark in `content/marks.mjs`.
 3. Run `node landing/scripts/build-seo.mjs`.
 4. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.

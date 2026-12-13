@@ -17,7 +17,7 @@ const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gp
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 await page.goto(site + '/privacy');
 const drawn = await page.evaluate(async ({ only, listed }) => {
-  const [{ FOLDS, place }, { createMetal, printLength }, { drawPrint, loadFaces, PRINT }, { LINES }, script, { frameStrip }, { MIDDLE }] = await Promise.all(
+  const [{ FOLDS, lettering, place, stand }, { createMetal, printLength }, { drawPrint, drawRecord, loadFaces, PRINT }, { LINES }, script, { corridor, standing: paired }, { MIDDLE }] = await Promise.all(
     ['folds', 'metal', 'surface', 'stage', 'script', 'turn', 'fold'].map(name => import(`/ribbon/${name}.js`)));
   await loadFaces();
   const canvas = document.createElement('canvas');
@@ -38,11 +38,21 @@ const drawn = await page.evaluate(async ({ only, listed }) => {
   };
   const out = {}, wanted = name => !only || only.split(',').includes(name);
   const night = { night: 1 };
+  // A page that stands at a place on the strip has its word cut there; a small picture has
+  // room for its sign alone. A large one stands beside a page's text and fades out towards
+  // it, so its word and the border keep to the right of its first fifth.
+  const standing = (fold, aspect, small) => {
+    const state = stand(fold, aspect, [], true, small ? undefined : { fade: .2 });
+    if (!state.record) return state;
+    const { front, back } = lettering(state.record, small), key = state.record.key + (small ? ' small' : '');
+    metal.setRecord(key, drawRecord(front, { under: back, length: state.record.length, resolution: 2048 }));
+    return { ...state, record: { ...state.record, key } };
+  };
   for (const [name, fold] of Object.entries(FOLDS)) {
     if (['flat', 'opening', 'closing', 'corridor'].includes(name) || !wanted(name)) continue;
-    out[name] = save(960, 900, 2, { ...(fold.night ? night : {}), fold: fold.profile, pose: place(fold, 960 / 900, [], true), heat: fold.heat }, .8);
+    out[name] = save(960, 900, 2, { ...(fold.night ? night : {}), ...standing(fold, 960 / 900) }, .8);
     if (!listed.includes(name)) continue;
-    out[name + '-s'] = save(176, 120, 6, { fold: fold.profile, pose: place(fold, 176 / 120, [], true), heat: fold.heat, blur: .006 }, .9);
+    out[name + '-s'] = save(176, 120, 6, { ...standing(fold, 176 / 120, true), blur: .006 }, .9);
   }
   // The stylesheet places the opening's two stills around the hero's text, and each is framed
   // for that. The wide one shows its 1600 × 1000 frame with more strip to the left of it and
@@ -52,9 +62,12 @@ const drawn = await page.evaluate(async ({ only, listed }) => {
     zoom: frameHeight / height, shiftX: (frameWidth - 2 * left - width) / width, shiftY: (height + 2 * top - frameHeight) / height } });
   if (wanted('opening')) for (const [name, frame, [left, top, width, height], clear] of [['opening-wide', [1600, 1000], [-480, 0, 2080, 1120], -.42], ['opening-tall', [780, 1688], [0, 1004, 780, 684], -.16]])
     out[name] = save(width, height, 2, part(script.pose(0, frame[0] / frame[1], clear), frame, [left, top, width, height]), .8);
-  if (wanted('corridor')) for (const [name, width, height] of [['corridor', 1600, 440], ['corridor-wide', 2880, 376]]) {
-    const { bend, roll } = FOLDS.corridor.profile, { pose, wave } = frameStrip(width / height);
-    out[name] = save(width, height, 2, { fold: { bend: bend.map(value => value * wave), roll }, pose, heat: FOLDS.corridor.heat }, .8);
+  // The corridor strip with the pair each page starts from, into India. The stylesheet fills the
+  // stage with the picture, so it is as tall as the narrowest stage and loses height on a wider one.
+  if (wanted('corridor')) for (const [name, funding, delivery] of [['corridor', 'USDC', 'INR'], ['corridor-world', 'WORLD', 'INDIA']]) for (const [size, width, height] of [['', 1600, 720], ['-wide', 2880, 376]]) {
+    const { cut, state } = paired(width / height, corridor(funding, delivery)), key = `${name}${size}`;
+    metal.setRecord(key, drawRecord(cut.front, { under: cut.back, length: cut.length, resolution: 4096 }));
+    out[key] = save(width, height, 2, { ...state, record: { ...state.record, key } }, .8);
   }
   if (wanted('closing')) out.closing = save(1600, 900, 2, { ...night, fold: FOLDS.closing.profile, pose: place(FOLDS.closing, 16 / 9, [{ right: -.05, bottom: -.3 }]), heat: FOLDS.closing.heat }, .8);
   return out;

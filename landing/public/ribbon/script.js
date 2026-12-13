@@ -1,109 +1,137 @@
 // The opening, written as poses the strip passes through. `at` is the scroll position
-// from 0 (the S of the mark) to 1 (the S again, settled). Pure data and arithmetic, so
-// it can be tested without a browser.
-import { MIDDLE as C, blend, clamp, ease, emptyFold, lerp, profile } from './fold.js';
-import { outline } from './folds.js';
+// from 0 (the S of the mark) to 1 (one payment, matched). The S opens once, into a level
+// strip that turns over at one place: the border. From there the strip keeps its shape, and
+// scrolling moves only what a payment moves. Pure data and arithmetic, so it can be tested
+// without a browser.
+import { LENGTH, MIDDLE as C, blend, clamp, ease, emptyFold, lerp, profile } from './fold.js';
+import { BORDER, COOL, TURN, WARM, outline, turnsAt } from './folds.js';
 
 export const letter = (bar = .95, turn = 1.05) => profile([{ at: C - bar / 2 - turn, turn: 180, length: turn }, { at: C + bar / 2, turn: -180, length: turn }]);
-const swell = (at, rise, length) => [{ at, turn: rise, length }, { turn: -rise * 2, length: length * 1.25 }, { turn: rise, length }];
 
-const HALF = Math.PI / 2;
-const FOLDS = {
-  letter: letter(),
-  open: blend(letter(), profile([]), .34),
-  line: profile([{ at: C - 2.3, turn: -13, length: 2 }, { at: C + .3, turn: 13, length: 2 }]),
-  wave: profile([...swell(C - 2.66, -30, .8), ...swell(C - .04, -30, .8)]),
-  twist: profile([{ at: C - 2.6, turn: 10, length: 1.6 }, { at: C + 1, turn: -10, length: 1.6 }], [{ at: C - .82, turn: 180, length: 1.45 }]),
-};
+// A narrow screen shows less strip, so there the turn at the border is shorter. The strip is
+// held where the turn begins: the side a payment starts on never moves.
+const SHAPE = { wide: { turn: TURN.wide }, tall: { turn: TURN.close } };
+for (const shape of Object.values(SHAPE)) {
+  shape.held = (BORDER - shape.turn / 2) / LENGTH;
+  shape.level = profile([]);
+  shape.border = profile([], [{ at: BORDER - shape.turn / 2, turn: 180, length: shape.turn }]);
+}
+const FOLDS = { letter: letter(), open: blend(letter(), profile([]), .34) };
 
 // `heat` is [level, slope]: how far along the colour ramp the middle of the strip is, and
 // how quickly it changes along the strip. Below zero is bare steel; one is settled teal.
+// From the level strip on, `x` is a share of the width of the screen.
 const WIDE = [
-  { at: 0, fold: 'letter', yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1, heat: [.352, .227], speed: 1 },
-  { at: .11, fold: 'letter', yaw: .60, pitch: .63, x: .84, y: -.2, scale: 1, heat: [.352, .227], speed: 1 },
-  { at: .165, fold: 'open', yaw: .50, pitch: .74, x: .98, y: -.14, scale: 1, heat: [.12, .2], speed: 1 },
-  { at: .25, fold: 'line', yaw: .24, pitch: 1.04, x: .06, y: -.13, scale: 1.04, heat: [-.7, .06], speed: .2 },
-  { at: .38, fold: 'line', yaw: .20, pitch: 1.04, x: 0, y: -.13, scale: 1.04, heat: [-.5, -.06], speed: 0 },
-  { at: .46, fold: 'wave', yaw: .16, pitch: .88, x: 0, y: -.10, scale: 1.02, heat: [-.26, -.07], speed: 0 },
-  { at: .60, fold: 'wave', yaw: .20, pitch: .86, x: 0, y: -.10, scale: 1.02, heat: [.19, -.02], speed: 0 },
-  // Half the twist sits either side of the middle, so the middle itself turns edge-on.
-  { at: .69, fold: 'twist', yaw: .18, pitch: 1.0 - HALF, x: 0, y: -.13, scale: 1.04, heat: [.40, .2], speed: 0 },
-  { at: .78, fold: 'twist', yaw: .12, pitch: 1.0 - HALF, x: 0, y: -.13, scale: 1.04, heat: [.66, .22], speed: 0 },
-  { at: .82, fold: 'line', yaw: .28, pitch: 1.0, x: .1, y: -.13, scale: 1.04, heat: [.94, .1], speed: .3 },
-  { at: .905, fold: 'letter', yaw: .60, pitch: .60, x: .70, y: -.10, scale: 1.04, heat: [.97, .10], speed: .5 },
-  { at: 1, fold: 'letter', yaw: .64, pitch: .58, x: .70, y: -.08, scale: 1.04, heat: [.97, .10], speed: .5 },
+  { at: 0, fold: 'letter', yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1, heat: [.352, .227] },
+  { at: .11, fold: 'letter', yaw: .60, pitch: .63, x: .84, y: -.2, scale: 1, heat: [.352, .227] },
+  { at: .165, fold: 'open', yaw: .50, pitch: .74, x: .98, y: -.14, scale: 1, heat: [.12, .2] },
+  { at: .215, fold: 'level', yaw: .22, pitch: 1.04, x: -.06, y: -.13, scale: .7, heat: [-.7, 0] },
+  { at: .25, fold: 'border', yaw: .2, pitch: 1.04, x: -.06, y: -.13, scale: .7, heat: [-.7, 0] },
+  { at: 1, fold: 'border', yaw: .2, pitch: 1.04, x: -.06, y: -.13, scale: .7, heat: [-.7, 0] },
 ];
-// On a tall screen the copy sits above and the strip keeps to the lower half.
-// Unfolding and folding back both swing the strip through the space the copy uses, so there
-// both happen between two texts.
-const SOONER = { .11: .12, .25: .212, .78: .745, .82: .785, .905: .885 };
-const TALL = WIDE.map(key => ({ ...key, at: SOONER[key.at] ?? key.at })).map(key => ['letter', 'open'].includes(key.fold)
-  // Stay under the copy until it has scrolled away.
-  ? { ...key, x: key.at > .5 ? .05 : key.at > .1 ? .12 : .06, y: key.at > .5 ? -.30 : key.at > .15 ? -.66 : key.at > .1 ? -.6 : -.50, scale: .5 }
-  : { ...key, y: -.17, scale: .58 });
-const OWNER = { line: 'instruction', wave: 'preflight', twist: 'settlement', letter: 'reconciliation' };
-for (const key of [...WIDE, ...TALL]) {
-  key.profile = FOLDS[key.fold];
-  // The step whose text this pose has to stay clear of. The hero is not one of them.
-  key.step = key.at < .2 ? '' : key.at > .75 && key.fold === 'line' ? 'settlement' : OWNER[key.fold];
+// On a tall screen the copy sits above and the strip keeps to the lower half. It shows the
+// side a payment starts on, with the border at the edge of the screen, and slides along once,
+// with the payment as it crosses, so that the amount is in view on both sides.
+const TALL = [
+  { at: 0, fold: 'letter', yaw: .62, pitch: .62, x: .06, y: -.50, scale: .5, heat: [.352, .227] },
+  { at: .12, fold: 'letter', yaw: .60, pitch: .63, x: .12, y: -.6, scale: .5, heat: [.352, .227] },
+  { at: .165, fold: 'open', yaw: .50, pitch: .74, x: .12, y: -.66, scale: .5, heat: [.12, .2] },
+  { at: .225, fold: 'level', yaw: .22, pitch: 1.04, x: .126, y: -.17, scale: .44, heat: [-.7, 0] },
+  { at: .26, fold: 'border', yaw: .2, pitch: 1.04, x: .126, y: -.17, scale: .44, heat: [-.7, 0] },
+  { at: .65, fold: 'border', yaw: .2, pitch: 1.04, x: .126, y: -.17, scale: .44, heat: [-.7, 0] },
+  { at: .775, fold: 'border', yaw: .2, pitch: 1.04, x: -.336, y: -.17, scale: .44, heat: [-.7, 0] },
+  { at: 1, fold: 'border', yaw: .2, pitch: 1.04, x: -.336, y: -.17, scale: .44, heat: [-.7, 0] },
+];
+for (const [keys, shape] of [[WIDE, SHAPE.wide], [TALL, SHAPE.tall]]) for (const key of keys) {
+  // From the level strip on, the pose belongs to the story and keeps clear of all its texts at once.
+  key.told = key.fold in shape;
+  key.profile = key.told ? shape[key.fold] : FOLDS[key.fold];
+  key.anchor = key.told ? shape.held : .5;
 }
 
-// The steps' share of the scroll, and when each one's lettering is cut into the strip.
-// Regions are in strip units; a narrow screen shows a shorter length of it.
+// The steps' share of the scroll.
 export const STEPS = [
   { key: 'instruction', from: .245, tall: .264, to: .405 },
-  { key: 'preflight', from: .42, to: .625 },
-  { key: 'settlement', from: .645, to: .815 },
-  { key: 'reconciliation', from: .86, to: 1 },
+  { key: 'preflight', from: .42, to: .605 },
+  { key: 'settlement', from: .62, to: .805 },
+  { key: 'reconciliation', from: .822, to: 1 },
 ];
-const TIMING = { instruction: [.20, .255, .385, .42], preflight: [.43, .47, .61, .64], settlement: [.655, .69, .775, .80], reconciliation: [.88, .93, 2, 3] };
-const TALL_TIMING = { ...TIMING, instruction: [.236, .28, .385, .42], settlement: [.655, .69, .74, .768] };
-export const regions = tall => ({
-  instruction: tall ? [C - .74, 1.48] : [C - 1.4, 2.8],
-  preflight: tall ? [C - 1.9, 4.4] : [C - 1.43, 2.86],
-  settlement: tall ? [C - .86, 1.72] : [C - 1.4, 2.8],
-  reconciliation: tall ? [C + 1.5, 1.5] : [C + 1.42, 2.52],
-});
+// What a payment does, and when. `scan`: the line of light that checks the instruction runs
+// from the edge of the screen to the border, and the steel behind it warms. `cross`: the strip
+// is drawn through the border by `travel`, and what has crossed is settled. `match`: a second
+// line runs back from the border, as far as `back`, and settles the side the payment came
+// from. `reach` is how far before the border the screen begins. `timing` is when each record
+// is cut into the strip and when it goes. The payment is one record for both its steps: it
+// crosses, and stays.
+const PLAN = {
+  wide: { reach: 3.1, back: 3.1, scan: [.455, .58], cross: [.65, .775], match: [.84, .93], travel: 2.93,
+    timing: { instruction: [.215, .262, .40, .43], preflight: [.42, .45, .60, .628], payment: [.618, .642, 2, 3] } },
+  tall: { reach: 2.1, back: .95, scan: [.455, .58], cross: [.65, .775], match: [.84, .93], travel: 1.91,
+    timing: { instruction: [.236, .28, .40, .43], preflight: [.42, .45, .60, .628], payment: [.618, .646, 2, 3] } },
+};
+// Where each record lies, from the border, and how long it is, in strip units. The payment's
+// is where it comes to rest; `pose` starts it `travel` short of that.
+export const regions = tall => tall
+  ? { instruction: [-1.62, 1.16], preflight: [-1.62, 1.16], payment: [-.8, 2.25] }
+  : { instruction: [-2.62, 2], preflight: [-2.62, 2], payment: [-3.12, 5.6] };
 
-// -1 is before the first step, -2 the moment the strip has the screen to itself to fold back.
-export const stepAt = (progress, tall = false) => progress > (tall ? .785 : .818) && progress < (tall ? .874 : .9) ? -2 : STEPS.findLastIndex(step => progress >= (tall && step.tall || step.from) - .012);
+export const stepAt = (progress, tall = false) => STEPS.findLastIndex(step => progress >= (tall && step.tall || step.from) - .012);
 export const isTall = aspect => aspect <= 1.02;
 // The line between the hero and the first step shows between these two positions.
 const intro = tall => tall ? [.19, .25] : [.105, .188];
-// Where the page rests when a step is asked for.
-export const restAt = ({ key, from, to }) => key === 'reconciliation' ? .975 : (from + to) / 2;
+// Where the page rests when a step is asked for: where that step has done what it does.
+export const restAt = ({ key }) => ({ instruction: .33, preflight: .594, settlement: .79, reconciliation: .97 })[key];
 
+const span = (p, from, to) => clamp((p - from) / (to - from));
+const glide = u => u * u * (3 - 2 * u);
 const scratch = emptyFold(), AS_DRAWN = { lift: 0, scale: 1 };
+
 // `clear` is the height, in view units, that the hero copy ends at. The letter stays below it.
-// `fits` holds what `fitStep` found for each step and `fitHero` for the hero.
+// `fits` holds what `fitStory` found for the story and `fitHero` for the hero.
 export function pose(progress, aspect, clear = 1, fits = {}) {
-  const tall = isTall(aspect), keys = tall ? TALL : WIDE, p = clamp(progress);
+  const tall = isTall(aspect), keys = tall ? TALL : WIDE, plan = tall ? PLAN.tall : PLAN.wide, shape = tall ? SHAPE.tall : SHAPE.wide, p = clamp(progress);
   let k = 1; while (k < keys.length - 1 && keys[k].at < p) k++;
   const a = keys[k - 1], b = keys[k], t = ease((p - a.at) / (b.at - a.at)), mix = name => lerp(a[name], b[name], t);
   const letters = lerp(a.fold === 'letter', b.fold === 'letter', t);
   // The same length of strip stays in view on any screen shape; the S grows more slowly.
   const fit = tall ? clamp(aspect / .5, .72, 1.9) : clamp(aspect / 1.6, .72, 1.5);
   const inset = tall ? 0 : (aspect - 1.6) * .45 * letters;
-  let record = { mix: 0 };
-  for (const [key, [at, length]] of Object.entries(regions(tall))) {
-    const [rise, full, fall, gone] = (tall ? TALL_TIMING : TIMING)[key], amount = ease((p - rise) / (full - rise)) * (1 - ease((p - fall) / (gone - fall)));
-    // Tall screens cannot show four requirements at once, so the strip carries them past.
-    const slide = tall && key === 'preflight' ? lerp(.78, -1.62, clamp((p - .455) / .15)) : 0;
-    if (amount > record.mix) record = { key, at: at + slide, length, mix: amount };
-  }
-  const fitted = name => lerp((fits[a.step] ?? AS_DRAWN)[name], (fits[b.step] ?? AS_DRAWN)[name], t);
+  const fitted = name => lerp((a.told && fits.story || AS_DRAWN)[name], (b.told && fits.story || AS_DRAWN)[name], t);
   const scale = mix('scale') * lerp(fit, lerp(1, fit, .55), letters) * fitted('scale');
   const opening = lerp(a.at < .15, b.at < .15, t), reach = tall ? -.545 : .245;
   const lowered = Math.min(0, clear + reach * scale - mix('y')) * opening;
+  const fold = blend(a.profile, b.profile, t, scratch);
+  const placed = { anchor: mix('anchor'), yaw: mix('yaw'), pitch: mix('pitch'), x: lerp(a.x * (a.told ? fit : 1), b.x * (b.told ? fit : 1), t) + inset + (fits.hero ?? 0) * opening, y: mix('y') + lowered + fitted('lift'), scale };
+  const edge = b.told ? turnsAt(fold, placed, shape.turn) : null, border = edge ?? BORDER;
+
+  // The payment: checked up to `checked`, drawn `travel` through the border, matched back to `matched`.
+  const travel = plan.travel * glide(span(p, ...plan.cross)), off = border - plan.reach;
+  const checking = span(p, ...plan.scan), matching = span(p, ...plan.match);
+  const checked = lerp(off, border, glide(checking)), matched = lerp(border, border - plan.back, glide(matching));
+  const beam = share => share > 0 && share < 1 ? Math.sqrt(Math.sin(Math.PI * share)) * .5 : 0;
+  let record = { mix: 0 };
+  for (const [key, [at, length]] of Object.entries(regions(tall))) {
+    const [rise, full, fall, gone] = plan.timing[key], amount = ease(span(p, rise, full)) * (1 - ease(span(p, fall, gone)));
+    if (amount > record.mix) record = { key, at: BORDER + at + (key === 'payment' ? travel - plan.travel : 0), length, mix: amount };
+  }
   return {
-    fold: blend(a.profile, b.profile, t, scratch),
-    pose: { yaw: mix('yaw'), pitch: mix('pitch'), x: mix('x') + inset + (fits.hero ?? 0) * opening, y: mix('y') + lowered + fitted('lift'), scale },
+    fold, pose: placed,
     heat: [lerp(a.heat[0], b.heat[0], t), lerp(a.heat[1], b.heat[1], t)],
+    warm: [checked, WARM, p < plan.scan[0] || edge === null ? 0 : 1],
+    cool: [matched, border + travel, COOL, p < plan.cross[0] || edge === null ? 0 : 1],
+    // The lettering changes sides where the strip is seen to turn over. Until it does, that
+    // is wherever its colour says, which the metal works out for itself.
+    border: edge === null ? undefined : [edge, 1, 0],
+    // The underside reads upright only where the strip is turned over rather than folded.
+    turned: edge === null ? 0 : 1,
     record,
-    // The underside reads upright only while the strip is twisted rather than folded.
-    turned: p > .625 && p < (tall ? .77 : .835) ? 1 : 0,
-    speed: mix('speed'),
-    scan: [lerp(C - 2.2, C + 2.2, clamp((p - .455) / .15)), .13, p > .45 && p < .61 ? Math.sin(Math.PI * clamp((p - .45) / .16)) * .5 : 0],
+    // What the side a payment came from says once it is matched is cut from the border
+    // outward, as the line that finds the match passes.
+    later: edge === null ? 1e3 : matched,
+    // The S carries all its small print. A strip that tells a payment keeps one rule of it.
+    quiet: lerp(a.told, b.told, t),
+    flow: travel,
+    scan: p < plan.cross[0] ? [checked, .13, beam(checking)] : [matched, .13, beam(matching)],
   };
 }
 
@@ -119,35 +147,36 @@ export function fitHero(aspect, clear, boxes, gap = .06) {
   return 0;
 }
 
-// The text of a step takes the room it needs on each screen, and the strip gives way: it
-// slides up or down, and shrinks only when it has to, until it lies clear of every box.
-// A cramped screen gets by with a narrower gap.
-export function fitStep(step, aspect, boxes, gaps = [.05, .02]) {
-  const moments = step.key === 'reconciliation' ? [restAt(step)] : [step.from + .02, restAt(step), step.to - .02];
-  const drawn = fit => moments.flatMap(at => {
-    const state = pose(at, aspect, 1, { [step.key]: fit });
-    return outline(state.fold, state.pose, FULL, 4).filter(([x]) => Math.abs(x) < aspect + .1);
+// The texts of the story take the room they need on each screen, and the strip gives way
+// once, for all four steps: it stands higher or lower, and is smaller only when it has to be,
+// until it lies clear of every box. A cramped screen gets by with a narrower gap. `band` is
+// the height kept free above the strip for the names of its sides: a strip that would have
+// to be much smaller to keep them goes without (`named`). Null where no place is clear, and
+// the story is then not told on the strip.
+export function fitStory(aspect, boxes, band = 0, gaps = [.05, .02]) {
+  const moments = STEPS.map(restAt);
+  const drawn = (fit, band) => moments.flatMap(at => {
+    const state = pose(at, aspect, 1, { story: fit });
+    return outline(state.fold, state.pose, FULL, 4).filter(([x]) => Math.abs(x) < aspect + .1).flatMap(([x, y]) => band ? [[x, y], [x, y + band]] : [[x, y]]);
   });
-  let best = null, least = Infinity;
-  for (const gap of gaps) {
-    for (let scale = 1; scale > .58; scale -= .06) {
-      const points = drawn({ lift: 0, scale });
+  // The largest strip that some height leaves clear wins, and of those heights the nearest.
+  const clear = (band, smallest) => {
+    for (let scale = 1; scale > smallest; scale -= .06) for (const gap of gaps) {
+      const points = drawn({ lift: 0, scale }, band);
       for (let k = 0; k <= 50; k++) {
-        const lift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .02, cost = Math.abs(lift) + (1 - scale) * 1.5;
-        if (cost >= least) break;
+        const lift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .02;
         // Perspective moves the near side of the strip further, so confirm what looks clear.
-        if (meets(points, boxes, gap, lift) || lift && meets(drawn({ lift, scale }), boxes, gap / 2)) continue;
-        least = cost; best = { lift, scale };
+        if (!meets(points, boxes, gap, lift) && !(lift && meets(drawn({ lift, scale }, band), boxes, gap / 2))) return { lift, scale, named: band > 0 };
       }
     }
-    if (best) return best;
-  }
-  return AS_DRAWN;
+    return null;
+  };
+  return band && clear(band, .8) || clear(0, .58);
 }
 
 // Between two poses the strip can cross a text on its way. So a text shows only from where
 // the strip has left it to where the strip comes back. `index` is the step's, or -1 for the
-// line before the first. The middle of a step is `fitStep`'s business; this tries its edges.
+// line before the first. The middle of a step is `fitStory`'s business; this tries its edges.
 export function showing(index, aspect, clear, fits, boxes, gap = .015) {
   const tall = isTall(aspect), step = STEPS[index], [low, high] = intro(tall), rest = step ? restAt(step) : (low + high) / 2;
   const free = at => {

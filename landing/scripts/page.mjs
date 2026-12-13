@@ -4,6 +4,7 @@ import { mark } from '../public/marks.js';
 import { pages } from '../content/pages.mjs';
 import { enterpriseForm } from '../content/enterprise.mjs';
 import { carry, escape, foldName, siteFooter, siteHeader, stills } from './shell.mjs';
+import { FOLDS } from '../public/ribbon/folds.js';
 
 const named = path => pages.find(page => page.path === path);
 // The mark a title goes by, if it has one.
@@ -35,7 +36,9 @@ function crumb(page) {
 // The strip carries this page's own words along its edge.
 const engraving = page => [page.label, ...(page.words || page.flow || page.operatingSteps?.map(([title]) => title) || page.index?.items.map(([, title]) => title) || [])].join(' · ').toUpperCase() + ' · ';
 const still = page => `<img class="fold-still" src="${stills}/${foldName(page.path)}.webp" width="960" height="900" alt="" loading="lazy">`;
-const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${still(page)}`;
+// The names of the strip's two sides and of the border between them stand above it wherever it shows them.
+const sides = '<p class="sides" aria-hidden="true"><span>Abroad</span><span>Border</span><span>India</span></p>';
+const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${sides}${still(page)}`;
 
 // The heading is written out a word at a time, each in a window it can rise into, so a page
 // opens without waiting for a script. A screen reader is given the sentence whole.
@@ -50,7 +53,8 @@ function copy(page) {
 ${page.action || second ? `        <div class="mast-actions" data-clear data-enter>${page.action ? link(page.action, 'button') : ''}${second ? link(second) : ''}</div>\n` : ''}      </div>`;
 }
 
-const mast = page => `<section class="mast${page.night ? ' night' : ''}${page.form ? ' mast--tool' : ''}" aria-labelledby="page-title">
+// A page that stands at a place on the strip leaves the strip its room under the text.
+const mast = page => `<section class="mast${page.night ? ' night' : ''}${page.form ? ' mast--tool' : ''}${FOLDS[foldName(page.path)]?.side ? ' mast--strip' : ''}" aria-labelledby="page-title">
       <div class="mast-stage" aria-hidden="true">${canvas(page)}</div>
       ${copy(page)}
     </section>`;
@@ -70,7 +74,7 @@ const bars = items => `<ol class="bars page" data-stagger>${items.map(item => `<
 const explorer = routes => `<section class="directions" id="directions" aria-labelledby="directions-title">
       <div class="page directions-head"><h2 id="directions-title" data-lines>Either direction, one record.</h2>
         <fieldset class="switch" data-reveal><legend class="sr-only">Choose a settlement direction</legend>${routes.map(({ direction, label }, index) => `<label><input type="radio" name="settlement-direction" value="${direction}"${index ? '' : ' checked'}><span>${label}</span></label>`).join('')}</fieldset></div>
-      <div class="corridor-stage" aria-hidden="true"><canvas data-corridor-ribbon data-from="WORLD" data-to="INDIA"></canvas><picture><source media="(min-width: 100rem)" srcset="${stills}/corridor-wide.webp"><img class="fold-still corridor-still" src="${stills}/corridor.webp" width="1600" height="440" alt="" loading="lazy" decoding="async"></picture></div>
+      <div class="corridor-stage" aria-hidden="true"><canvas data-corridor-ribbon data-from="WORLD" data-to="INDIA"></canvas>${sides}<picture><source media="(min-width: 100rem)" srcset="${stills}/corridor-world-wide.webp"><img class="fold-still corridor-still" src="${stills}/corridor-world.webp" width="1600" height="720" alt="" loading="lazy" decoding="async"></picture></div>
 ${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements" data-stagger>${stages.map(([title, detail]) => `<li>${sign(title)}<h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
     </section>`;
 

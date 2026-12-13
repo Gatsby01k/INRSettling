@@ -3,6 +3,7 @@
 import { createMetal } from './metal.js';
 import { drawPrint, loadFaces } from './surface.js';
 import { SAMPLES, clamp } from './fold.js';
+import { outline, spot } from './folds.js';
 import { createRun } from './run.js';
 
 export const LINES = {
@@ -121,8 +122,8 @@ function hand() {
   }
   try {
     if (!best) return sessionStorage.removeItem(STRIP);
-    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0 }, box } = best;
-    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night }));
+    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0, warm, cool, border, turned, quiet }, box } = best;
+    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night, told: { warm, cool, border, turned, quiet } }));
   } catch { /* As above. */ }
 }
 // The click that leaves comes first; the browser then says when it is about to take its
@@ -145,15 +146,38 @@ export function taken(canvas) {
   let fold = null;
   try { fold = { bend: unpack(held.bend), roll: unpack(held.roll) }; } catch { return null; }
   if (fold.bend.length !== SAMPLES || fold.roll.length !== SAMPLES) return null;
-  const { pose, heat, clock = 0, flow = 0, night = 0, box } = held;
+  const { pose, heat, clock = 0, flow = 0, night = 0, box, told = {} } = held;
   return {
     clock, flow, night,
     from() {
       const now = canvas.getBoundingClientRect();
       if (!now.width || !now.height) return null;
-      return { fold, heat, pose: through(pose, box, now) };
+      return { ...told, fold, heat, pose: through(pose, box, now) };
     },
   };
+}
+
+// The two sides of the border are named above the strip, each over the middle of its own
+// side, and the border over the place the strip is seen to turn. A side with no room for its
+// name on this stage goes without. `state` is the strip as drawn, or nothing while it shows
+// no border. `height` is the stage's, in pixels, and `fade` the share of its width, from the
+// left, that shows nothing.
+const named = new WeakMap();
+export function nameSides(element, state, aspect, height, fade = 0) {
+  if (!element) return;
+  const now = state?.border ? [state.pose.x, state.pose.y, state.pose.scale, state.border[0], aspect, height].map(value => value.toFixed(4)).join() : '';
+  if (named.get(element) === now) return;
+  named.set(element, now);
+  element.toggleAttribute('data-on', Boolean(now));
+  if (!now) return;
+  const at = (spot(state.fold, state.pose, state.border[0])[0] / aspect + 1) / 2;
+  const top = Math.max(...outline(state.fold, state.pose, [-1, 1], 8).filter(([x]) => Math.abs(x) < aspect).map(([, y]) => y));
+  element.style.setProperty('--border', `${(at * 100).toFixed(2)}%`);
+  element.style.setProperty('--top', `${((1 - top) / 2 * height).toFixed(1)}px`);
+  element.style.setProperty('--from', `${(fade * 100).toFixed(0)}%`);
+  // A side with no room for its name between the border and the edge goes without it.
+  const width = aspect * height, room = .06 * width + 68;
+  element.dataset.short = (1 - at) * width < room ? 'after' : (at - fade) * width < room ? 'before' : '';
 }
 
 export const rupees = value => '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value);

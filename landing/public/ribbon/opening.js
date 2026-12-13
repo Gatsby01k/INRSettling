@@ -1,9 +1,9 @@
-// The homepage opening: the S unfolds into one sample settlement as the page scrolls,
-// carries its data on the metal, and folds back once the record is matched.
+// The homepage opening: the S opens into a level strip that turns over at the border, and
+// scrolling takes one sample payment along it: written, checked, drawn across, matched.
 import { clamp, ease, emptyFold, lerp } from './fold.js';
-import { FOLDS, place, refold } from './folds.js';
-import { STEPS, fitHero, fitStep, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
-import { createStage, inked, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
+import { FOLDS, refold, stand } from './folds.js';
+import { STEPS, fitHero, fitStory, isTall, pose, regions, restAt, showing, stepAt } from './script.js';
+import { createStage, inked, nameSides, recall, rupees, rupeesInWords, scales, taken, veil } from './stage.js';
 import { drawRecord } from './surface.js';
 
 const root = document.querySelector('[data-opening]');
@@ -18,32 +18,48 @@ const actions = root.querySelector('.hero-actions');
 const roomy = matchMedia('(min-height: 30rem)'), still = matchMedia('(prefers-reduced-motion: reduce)');
 const isLive = () => page.classList.contains('live');
 
-let clear = 1, fits = {}, shows = {}, text = [], value = 1250000, target = 0, shown = 0, flow = 0, arrival = 0, tall = null, moved = false, cut = new Set(), stage = null;
+let clear = 1, fits = {}, shows = {}, text = [], value = 1250000, target = 0, shown = 0, flow = 0, arrival = 0, tall = null, moved = false, cut = new Set(), stage = null, cramped = 0;
 
+// What is cut into the strip for each step: `front` on the side a payment starts from, `back`
+// on the side it is delivered to. The sender writes the amount as the world groups it and
+// India reads it in lakh, so the same figures stand on both sides and only the commas differ.
+const world = amount => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(amount);
 function lettering(key) {
-  const money = rupees(value);
-  // Each requirement, and each party to the payment, is led by its sign.
+  const india = rupees(value).slice(1), abroad = world(value), million = scales(value).split(' · ')[1];
+  // Each requirement is led by its sign.
   const checks = [['BENEFICIARY', 'bank'], ['PURPOSE', 'purpose'], ['EVIDENCE', 'invoice'], ['ROUTE', 'route']];
+  // The payment is one record. Its amount crosses the border and the currency it was funded in
+  // follows as far as the border; once matched, the side it came from says so instead.
   if (tall) return {
-    instruction: [{ text: money, at: .5, size: .33, align: 'center', room: .96 }],
-    preflight: [.13, .40, .64, .86].map((at, i) => ({ text: checks[i][0], icon: checks[i][1], at, size: .17, align: 'center', track: .01 })),
-    settlement: [{ text: 'USDT', coin: 'USDT', at: .02, size: .22 }, { text: 'INR', coin: 'INR', after: true, at: .98, size: .22, align: 'right' }],
-    reconciliation: [{ text: 'MATCHED', icon: 'seal', at: .04, size: .26, track: 0 }],
+    instruction: { front: [{ text: abroad, coin: 'INR', at: .5, size: .3, align: 'center', room: .96 }] },
+    preflight: { front: [.14, .38, .62, .86].map((at, i) => ({ mark: checks[i][1], at, size: .5, align: 'center' })) },
+    payment: {
+      front: [{ coin: 'USDT', at: .0956, size: .38, align: 'center' }, { text: abroad, coin: 'INR', at: .982, size: .19, align: 'right', room: .41 }],
+      back: [{ text: india, coin: 'INR', at: .982, size: .19, align: 'right', room: .41 }],
+      later: [{ mark: 'seal', at: .0956, size: .38, align: 'center' }],
+    },
   }[key];
+  const amount = (text, at) => ({ text, coin: 'INR', at, line: .46, size: .22, align: 'right', room: .2 });
+  const note = (text, at, align = 'left') => ({ text, at, line: .735, size: .042, track: .12, align });
   return {
-    instruction: [
-      { text: money, at: .01, line: .435, size: .31, room: .57 }, { text: rupeesInWords(value).toUpperCase(), at: .012, line: .722, size: .038, track: .12, room: .57 },
-      { text: 'MERIDIAN COMMERCE', icon: 'bank', at: .985, line: .40, size: .095, track: .03, align: 'right' }, { text: 'INV-10482', icon: 'invoice', at: .985, line: .61, size: .095, track: .03, align: 'right' },
-    ],
-    preflight: [.15, .415, .66, .9].map((at, i) => ({ text: checks[i][0], icon: checks[i][1], at, size: .118, align: 'center', track: .02 })),
-    settlement: [{ text: 'USDT', coin: 'USDT', at: .01, size: .32 }, { text: money, icon: 'bank', after: true, at: .99, size: .24, align: 'right', room: .375 }],
-    reconciliation: [{ text: 'MATCHED', icon: 'seal', at: .01, size: .25, track: .01, room: .45 }, { text: 'INV-10482', icon: 'invoice', at: .99, size: .25, align: 'right', track: .01, room: .45 }],
+    instruction: { front: [
+      { text: abroad, coin: 'INR', at: .004, line: .44, size: .27, room: .56 }, { ...note(`Recipient gets${million ? ` · ${million} rupees` : ''}`.toUpperCase(), .006), room: .56 },
+      { text: 'MERIDIAN COMMERCE', icon: 'bank', at: .996, line: .40, size: .085, track: .03, align: 'right' }, { text: 'INV-10482', icon: 'invoice', at: .996, line: .61, size: .085, track: .03, align: 'right' },
+    ] },
+    preflight: { front: [.125, .375, .625, .875].flatMap((at, i) => [{ mark: checks[i][1], at, line: .42, size: .3, align: 'center' }, { text: checks[i][0], at, line: .7, size: .056, track: .1, align: 'center' }]) },
+    // Two coins of the funding currency go ahead of the amount and come out as rupees.
+    payment: {
+      front: [{ text: 'USDT', coin: 'USDT', at: .3357, line: .46, size: .2 }, amount(abroad, .8607), { coin: 'USDT', at: .9125, line: .46, size: .33 }, { coin: 'USDT', at: .9545, line: .46, size: .33 }],
+      back: [amount(india, .8607), note('DELIVERED', .8607, 'right'), { coin: 'INR', at: .9125, line: .46, size: .33 }, { coin: 'INR', at: .9545, line: .46, size: .33 }],
+      later: [{ text: 'MATCHED', icon: 'seal', at: .0929, line: .45, size: .2, track: .01, room: .149 }, note('INV-10482', .0946), amount(india, .4393), note('EXPECTED', .4393, 'right')],
+    },
   }[key];
 }
 function engrave(key) {
   if (cut.has(key) || !stage) return;
   cut.add(key);
-  stage.metal.setRecord(key, drawRecord(lettering(key), { length: regions(tall)[key][1], resolution: tall ? 1536 : 2560 }));
+  const { front, back = [], later } = lettering(key), [, length] = regions(tall)[key];
+  stage.metal.setRecord(key, drawRecord(front, { under: back, later, length, resolution: tall ? 1536 : Math.min(4096, Math.max(2560, Math.round(length * 760))) }));
 }
 
 // Where every text stands, in view units, whether or not its step is showing yet.
@@ -60,16 +76,21 @@ function makeRoom(aspect, height) {
   text = [{ right: tall ? aspect : Math.max(...hero.map(box => box.right)), bottom: Math.min(...hero.map(box => box.bottom)) }];
   fits = { hero: tall ? 0 : fitHero(aspect, clear, hero) };
   const header = { left: -aspect, right: aspect, top: 2, bottom: 1 - document.querySelector('.site-header').offsetHeight * unit };
+  // A window that had no room for the story is tried again once it is another width. Its
+  // height also changes as a phone's browser bars come and go, which is no reason to start.
+  if (cramped && cramped !== innerWidth && wanted()) { cramped = 0; page.classList.add('live'); }
   if (!isLive()) return;
   const written = key => boxes(pin, pin.querySelector(`[data-step="${key}"]`), 'h2, h3, p, dt, dd, .etch > span, .text-link');
-  for (const step of STEPS) fits[step.key] = fitStep(step, aspect, [header, ...written(step.key), ...boxes(pin, pin, '.story-nav li, .story-nav p')]);
+  // The strip does not move between the steps, so it stands clear of all their texts at once.
+  fits.story = fitStory(aspect, [header, ...STEPS.flatMap(step => written(step.key)), ...boxes(pin, pin, '.story-nav li, .story-nav p')], sides ? 56 / height : 0);
+  // Where the texts leave it no room, the story is not told on the strip: the page reads as usual.
+  if (!fits.story) { cramped = innerWidth; page.classList.remove('live'); read(); return; }
   shows = { intro: showing(-1, aspect, clear, fits, written('intro')) };
   for (const [i, { key }] of STEPS.entries()) shows[key] = showing(i, aspect, clear, fits, written(key));
 }
 
 const carried = taken(canvas), before = FOLDS[recall('opening')] ?? FOLDS.flat, entering = emptyFold();
 let from = null;
-flow = carried?.flow ?? 0;
 function frame({ clock, step, still, aspect, height, resized }) {
   if (tall !== isTall(aspect)) { tall = isTall(aspect); cut = new Set(); }
   if (resized || moved) {
@@ -80,13 +101,14 @@ function frame({ clock, step, still, aspect, height, resized }) {
   // Follow the scrollbar with a little weight, as metal would.
   shown = still || Math.abs(target - shown) < .0002 ? target : shown + (target - shown) * (1 - Math.exp(-step * 9));
   const state = pose(shown, aspect, clear, fits);
-  flow += step * .05 * state.speed;
+  // The print moves only as far as the payment has been drawn across the border.
+  flow = (carried?.flow ?? 0) + state.flow;
   if (state.record.key) engrave(state.record.key);
   // On arrival the strip is the one the last page handed over, or has that page's fold, or
   // none, and folds into the letter. Scrolling away hurries it along.
   let night = 0;
   if (arrival < 1) {
-    if (resized || !from) from = carried?.from() ?? { fold: before.profile, pose: place(before, aspect, text), heat: before.heat };
+    if (resized || !from) from = carried?.from() ?? stand(before, aspect, text);
     arrival = still ? 1 : Math.min(1, arrival + step / (target > .02 ? .7 : 2.1));
     const share = ease(carried ? arrival : .08 + arrival * .92);
     Object.assign(state, refold(from, state, share, entering));
@@ -95,13 +117,16 @@ function frame({ clock, step, still, aspect, height, resized }) {
     veil(canvas, (right + aspect) * height / 2, (1 - bottom) * height / 2 - scrollY, arrival);
   }
   if (isLive()) mark(stepAt(shown, tall), shown);
+  nameSides(sides, isLive() && fits.story?.named && state.border ? state : null, aspect, height);
   return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy: shown !== target || arrival < 1 };
 }
+
+const sides = pin.querySelector('.story-sides');
 
 let active = null, telling = null;
 function mark(index, progress) {
   const within = key => progress >= shows[key][0] && progress <= shows[key][1];
-  const key = index >= 0 ? STEPS[index].key : index === -2 ? 'turn' : within('intro') ? 'intro' : '';
+  const key = index >= 0 ? STEPS[index].key : within('intro') ? 'intro' : '';
   for (const [i, link] of links.entries()) link.parentElement.style.setProperty('--done', clamp((progress - STEPS[i].from) / ((STEPS[i + 1]?.from ?? .97) - STEPS[i].from)).toFixed(3));
   const text = shows[key] && within(key) ? key : '';
   if (text !== telling) for (const step of steps) step.classList.toggle('is-active', step.dataset.step === text);
@@ -133,10 +158,11 @@ root.addEventListener('focusin', event => {
 if (isLive() && STEPS.some(step => '#' + step.key === location.hash)) requestAnimationFrame(() => go(location.hash.slice(1), 'instant'));
 // Turning the phone or asking for less motion changes how the page is told. A keyboard
 // sliding up under the amount does not.
+const wanted = () => roomy.matches && !still.matches && !page.classList.contains('no-ribbon');
 for (const query of [roomy, still]) query.addEventListener('change', () => {
   if (page.classList.contains('no-ribbon') || document.activeElement === amount) return;
-  page.classList.toggle('live', roomy.matches && !still.matches);
-  moved = true; read();
+  page.classList.toggle('live', wanted());
+  cramped = 0; moved = true; read();
 });
 
 // The amount is grouped the Indian way as it is typed, and cut into the strip at once.
@@ -151,7 +177,7 @@ amount?.addEventListener('input', () => {
   for (const element of document.querySelectorAll('[data-story-amount]')) element.textContent = rupees(value);
   for (const element of document.querySelectorAll('[data-story-words]')) element.textContent = rupeesInWords(value);
   for (const element of document.querySelectorAll('[data-story-scale]')) element.textContent = scales(value);
-  cut.delete('instruction'); cut.delete('settlement');
+  cut.clear();
   stage?.run.wake();
 });
 

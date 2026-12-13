@@ -6,6 +6,8 @@
 .mast-stage { position: absolute; inset: 0; }
 .mast-stage canvas { width: 100%; height: 100%; }
 .mast-stage .fold-still { position: absolute; right: 0; top: 0; width: auto; height: 100%; max-width: 54%; object-fit: cover; -webkit-mask: linear-gradient(90deg, transparent, #000 34%); mask: linear-gradient(90deg, transparent, #000 34%); }
+/* The still of a place on the strip is shown whole, with its word, its sign and the border, and begins past the copy. */
+.mast--strip .fold-still { object-fit: contain; -webkit-mask: linear-gradient(90deg, transparent 9%, #000 23%); mask: linear-gradient(90deg, transparent 9%, #000 23%); }
 .mast-copy { position: relative; padding: calc(var(--header) + clamp(1.5rem, 6svh, 4.5rem)) 0 clamp(9rem, 24svh, 15rem); pointer-events: none; }
 .mast-copy > * { pointer-events: auto; }
 .mast-copy h1 { max-width: min(8.9em, 50%); font-size: clamp(2.625rem, min(5.5vw, 9.4svh), 6.25rem); letter-spacing: -.044em; }
@@ -13,6 +15,8 @@
 .mast-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.875rem; width: fit-content; max-width: 50%; margin-top: clamp(1.25rem, 3.2svh, 2.25rem); }
 .mast--tool { min-height: 0; }
 .mast--tool .mast-copy { padding-bottom: clamp(3.5rem, 7vw, 6.5rem); }
+/* A place on the strip stands beside the copy and fades out towards it. The copy keeps to the left half. */
+.mast--strip .mast-stage.is-live { --fade: linear-gradient(90deg, transparent 50%, rgb(0 0 0 / .06) 52%, rgb(0 0 0 / .24) 54.5%, rgb(0 0 0 / .62) 57.5%, rgb(0 0 0 / .9) 60.5%, #000 64%); -webkit-mask: var(--fade); mask: var(--fade); }
 .crumb { display: flex; flex-wrap: wrap; margin-bottom: clamp(1.25rem, 4svh, 2.75rem); font-size: var(--size-small); color: var(--ink-2); width: fit-content; max-width: 100%; }
 .crumb > * { display: inline-flex; align-items: center; min-height: 2rem; }
 .crumb > * + *::before { content: ""; width: .5rem; height: .375rem; margin-inline: .625rem; background: currentColor; opacity: .5; clip-path: polygon(32% 0, 100% 0, 68% 100%, 0 100%); }
@@ -154,8 +158,8 @@ aside.brief-output dd { font: 500 1rem/1.5 var(--text); letter-spacing: 0; color
 @media (max-width: 60rem) and (max-aspect-ratio: 13/10) {
   .mast { flex-direction: column-reverse; min-height: 0; } .mast-copy, .mast--tool .mast-copy { padding-bottom: 0; }
   .mast-copy h1, .mast-copy .lead, .mast-actions { max-width: none; } .mast-copy h1 { font-size: clamp(2.375rem, 10.6vw, 4.5rem); }
-  .mast-stage { position: relative; inset: auto; height: min(96vw, 64svh); --fade: linear-gradient(transparent, rgb(0 0 0 / .5) 3.5%, #000 8%); -webkit-mask: var(--fade); mask: var(--fade); } .mast--tool .mast-stage { height: min(64vw, 42svh); }
-  .mast-stage .fold-still { position: static; width: 100%; max-width: none; object-position: 50% 30%; -webkit-mask: none; mask: none; }
+  .mast-stage { position: relative; inset: auto; height: min(96vw, 64svh); -webkit-mask: var(--fade); mask: var(--fade); } .mast-stage, .mast--strip .mast-stage.is-live { --fade: linear-gradient(transparent, rgb(0 0 0 / .5) 3.5%, #000 8%); } .mast--tool .mast-stage { height: min(64vw, 42svh); }
+  .mast-stage .fold-still { position: static; width: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; -webkit-mask: none; mask: none; }
 }
 @media (max-width: 60rem) and (min-aspect-ratio: 131/100) { .site-header { -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); } .site-header::before { opacity: 1; } }
 @media (max-width: 60rem) {

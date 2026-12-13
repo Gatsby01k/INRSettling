@@ -149,12 +149,15 @@ export function drawPrint({ upper, lower, width = 4096 }) {
 // strip units, so lettering keeps its proportions whatever it says. Give `under` to cut
 // something else into the other face. A cut is a line of text, which a mark or a coin can
 // lead or follow (`icon`, `coin`, `after`), or a mark or coin alone (`mark`, `coin` without text).
-export function drawRecord(marks, { under, length, width = .5, resolution = 2560 } = {}) {
+export function drawRecord(marks, { under, later, length, width = .5, resolution = 2560 } = {}) {
   const ink = surface(resolution, Math.round(resolution * width / length));
   const { width: w, height: h } = ink.canvas;
   ink.fillStyle = '#000'; ink.fillRect(0, 0, w, h);
   ink.globalCompositeOperation = 'lighter'; ink.textBaseline = 'alphabetic';
-  const cuts = under ? [...marks.map(mark => ['#f00', mark]), ...under.map(mark => ['#0f0', mark])] : marks.map(mark => ['#ff0', mark]);
+  // Red is the upper face, green the underside, blue the upper face later on. A face nothing
+  // is given for says what the upper face says.
+  const upper = `#f${under ? 0 : 'f'}${later ? 0 : 'f'}`;
+  const cuts = [...marks.map(mark => [upper, mark]), ...(under ?? []).map(mark => ['#0f0', mark]), ...(later ?? []).map(mark => ['#00f', mark])];
   for (const [face, mark] of cuts) {
     const { text, icon, coin, at = 0, line = .5, size = .4, align = 'left', weight = 600, track = -.02, turned = false, room = 1 } = mark;
     ink.fillStyle = face;
@@ -169,9 +172,10 @@ export function drawRecord(marks, { under, length, width = .5, resolution = 2560
     set();
     // A sign leads its text, a little taller than the capitals, and takes its share of the room.
     const lead = () => icon || coin ? Math.min(cap * (coin ? 1.5 : 1.7), h * .48) : 0, gap = () => icon || coin ? Math.min(cap * .42, h * .12) : 0;
-    // Long amounts get smaller instead of running off the strip.
-    const natural = ink.measureText(text).width + lead() + gap();
-    if (natural > w * room) { cap *= w * room / natural; set(); }
+    // Long lettering gets smaller instead of running off the strip. `sized` lists other
+    // texts that are set at this place in turn, so that all of them come out one size.
+    const widest = () => Math.max(...(mark.sized ?? [text]).map(each => ink.measureText(each).width));
+    if (widest() + lead() + gap() > w * room) { cap *= Math.max(.1, w * room - lead() - gap()) / widest(); set(); }
     const wide = ink.measureText(text).width, whole = wide + lead() + gap();
     const left = w * at - (align === 'right' ? whole : align === 'center' ? whole / 2 : 0);
     ink.textAlign = 'left';

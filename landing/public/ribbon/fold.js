@@ -47,6 +47,14 @@ export function profile(segments, twists = []) {
 
 export const emptyFold = () => ({ bend: new Float32Array(SAMPLES), roll: new Float32Array(SAMPLES) });
 
+// Where an evenly heated strip turns teal, which is where its lettering changes sides: the
+// place along the strip, the way a payment runs across it, and how plainly the line is drawn.
+// A strip of one colour has no such place.
+export function drawnBorder([level, slope]) {
+  const even = Math.abs(slope) < .002, plain = Math.min(1, Math.abs(slope) / .02);
+  return [even ? (level > .5 ? -1e3 : 1e3) : MIDDLE + (.5 - level) / slope, slope < 0 ? -1 : 1, plain * plain * (3 - 2 * plain)];
+}
+
 export function blend(a, b, t, out = emptyFold()) {
   for (let i = 0; i < SAMPLES; i++) {
     out.bend[i] = lerp(a.bend[i], b.bend[i], t);

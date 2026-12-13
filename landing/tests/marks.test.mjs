@@ -133,7 +133,11 @@ test('an amount is spelt as an Indian cheque spells it, and counted on both scal
   // What the page says before the script runs is what the script would say.
   assert.ok(home.includes(`<span data-story-words>${rupeesInWords(1250000)}</span> <span data-story-scale>${scales(1250000)}</span>`));
   assert.ok(home.includes(`data-story-words>${rupeesInWords(1250000)}</span></p><p>Confirm`), 'the sample record spells the same amount');
-  assert.match(opening, /rupeesInWords\(value\)\.toUpperCase\(\)/, 'and the strip has it cut beneath the figure');
+  // The strip carries the figure itself on both sides of the border: grouped as the world
+  // groups it where it is funded, and in lakh where it is delivered.
+  assert.match(opening, /const world = amount => new Intl\.NumberFormat\('en-US', \{ maximumFractionDigits: 2 \}\)\.format\(amount\);/);
+  assert.match(opening, /const india = rupees\(value\)\.slice\(1\), abroad = world\(value\)/);
+  assert.match(opening, /front: \[[^\n]*amount\(abroad, [.\d]+\)[^\n]*\n\s+back: \[amount\(india, [.\d]+\)/, 'and only the commas differ');
 });
 
 test('each side of a corridor tells its own time, and India is half an hour off the rest', () => {
@@ -158,7 +162,7 @@ test('the strip is lettered in the currencies of the world on one side of the bo
   assert.match(surface, /const funded = lettered\(FUNDED\), delivered = lettered\(FUNDED\.map\(\(\) => 'INR'\)\)/);
   assert.match(surface, /data\[i\] = funded\[i\]; data\[i \+ 3\] = delivered\[i\]/);
   assert.match(metal, /float lettered\(vec4 ink, float side\)\{ return mix\(ink\.r,ink\.a,side\); \}/);
-  assert.match(metal, /float along=\(t-\.5\)\/max\(abs\(uHeat\.y\),\.002\)/, 'the border is where saffron turns to green');
+  assert.match(metal, /float along=uBorder\.y\*\(vS\.x-uBorder\.x\)\+\(vS\.y-\.5\)\*\.16/, 'the lettering changes sides at the border, wherever the strip turns over');
   assert.match(metal, /side=mix\(1\.-past,past,front\?uTrade\.x:uTrade\.y\)/, 'and a payment out of India is lettered the other way round');
   // The upload keeps the alpha channel as it was painted.
   assert.doesNotMatch(metal, /UNPACK_PREMULTIPLY_ALPHA_WEBGL, ?(true|1)/);

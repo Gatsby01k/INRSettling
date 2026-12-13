@@ -15,7 +15,7 @@ export const carry = `(()=>{let s;try{s=JSON.parse(sessionStorage.getItem('inrse
 export const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 // Browsers keep everything under /assets for a year, so stills that are drawn again go into a
 // new folder. The homepage and the workspace entry name it by hand.
-export const stills = '/assets/folds-3';
+export const stills = '/assets/folds-4';
 export const foldName = path => path === '/' ? 'opening' : path.slice(1).replaceAll('/', '-');
 
 // Drawn in the page so the first three letters can follow the text colour.

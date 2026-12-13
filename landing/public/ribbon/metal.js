@@ -1,7 +1,7 @@
 // Draws one strip of anodised metal with WebGL2. Bare steel takes colour where the
 // settlement has reached it: saffron first, teal once it has settled. The metal is brushed
 // along its length, sealed under a clear oxide, and lit by the room in studio.js.
-import { EYE, LENGTH, MIDDLE, SAMPLES, facing, trace } from './fold.js';
+import { EYE, LENGTH, MIDDLE, SAMPLES, drawnBorder, facing, trace } from './fold.js';
 import { PRINT } from './surface.js';
 import { SOFT, bake } from './studio.js';
 
@@ -18,12 +18,22 @@ void main(){
   vS=vec3(n.w,aRing.x+.5,aRing.w); vX=aRing.w>0.?x.xy:x.zw;
   gl_Position=uView*vec4(vP,1.);
 }`;
+// How settled the strip is at a point along it. Left alone, a strip runs evenly from steel
+// through saffron to teal. A payment under way says more: the strip is warm up to one line
+// (uWarm: where, how warm, how much of that shows) and settled between two others (uCool: from,
+// to, how settled, how much). Every such line leans across the strip as the border does.
+const SETTLED = `uniform vec2 uHeat; uniform vec3 uWarm; uniform vec4 uCool;
+float heatAt(float s, float lean){
+  float t=uHeat.x+uHeat.y*(s-${MIDDLE.toFixed(1)})+lean*abs(uHeat.y), at=s+lean;
+  t=mix(t,uWarm.y,uWarm.z*(1.-smoothstep(-.012,.012,at-uWarm.x)));
+  return mix(t,uCool.z,uCool.w*smoothstep(-.012,.012,at-uCool.x)*(1.-smoothstep(-.012,.012,at-uCool.y)));
+}`;
 // What the strip looks like from a lamp: how settled it is, whether it is coloured at all, and
 // how far in front of the page it stands.
 const COVER = `#version 300 es
 precision highp float;
-in vec3 vP, vS; uniform vec2 uHeat; uniform float uFloor; out vec4 o;
-void main(){ float t=uHeat.x+uHeat.y*(vS.x-${MIDDLE.toFixed(1)}); o=vec4(clamp(t,0.,1.),smoothstep(0.,.05,t),clamp((vP.z-uFloor)*.5,0.,1.),1.); }`;
+in vec3 vP, vS; ${SETTLED} uniform float uFloor; out vec4 o;
+void main(){ float t=heatAt(vS.x,0.); o=vec4(clamp(t,0.,1.),smoothstep(0.,.05,t),clamp((vP.z-uFloor)*.5,0.,1.),1.); }`;
 const SCREEN = `#version 300 es
 out vec2 vUV; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); vUV=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
 const blur = taps => `#version 300 es
@@ -52,9 +62,10 @@ void main(){
 const METAL = `#version 300 es
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
 in vec3 vP,vN,vB,vT,vS; in vec2 vX; out vec4 o;
-uniform vec3 uEye,uRecord,uScan,uWalls; uniform vec2 uHeat,uSize,uDrift; uniform vec3 uTrade; uniform mat4 uLight;
+uniform vec3 uEye,uRecord,uScan,uWalls,uBorder; uniform vec2 uSize,uDrift; uniform vec3 uTrade; uniform mat4 uLight;
+${SETTLED}
 uniform sampler2DShadow uDepth; uniform sampler2D uPrint,uRamp,uMark,uRoom;
-uniform float uTile,uFlow,uTurned,uLamps,uGap,uGlow;
+uniform float uTile,uFlow,uTurned,uLamps,uGap,uGlow,uLater,uQuiet;
 const float PI=3.14159265;
 // The room is a picture of every direction, flat about the one that points at the viewer.
 // The lamps drift a little, so the room is turned before it is read.
@@ -77,6 +88,9 @@ float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 // The print holds two letterings: red for the side a payment is funded from, alpha for the
 // side it is delivered to.
 float lettered(vec4 ink, float side){ return mix(ink.r,ink.a,side); }
+// A record holds three: red is cut into the upper face, green into the underside, and blue is
+// what the upper face says later, once the payment it records is matched.
+float written(vec3 cut, bool front, float later){ return front?mix(cut.r,cut.b,later):cut.g; }
 // Brushing: fine lines that run the length of the strip, never two alike.
 float brushed(float y, float lines){
   float i=floor(y*lines), f=fract(y*lines);
@@ -92,22 +106,24 @@ void main(){
   vec2 at=vec2((front||twisted?m:-m)/uTile,v), ax=dFdx(at), ay=dFdy(at);
   vec4 ink=texture(uPrint,at);
   float grain=(ink.b-.5)+brushed(vS.y+.004*sin(vS.x*2.3),150.)*.5+brushed(vS.y,46.)*.2;
-  float t=uHeat.x+uHeat.y*(vS.x-${MIDDLE.toFixed(1)})+(vS.y-.5)*.16*abs(uHeat.y);
+  float t=heatAt(vS.x,(vS.y-.5)*.16);
   float oxide=smoothstep(-.015,.05,t);
-  // A payment has been delivered where the strip has turned teal, and the lettering changes
-  // sides there: sharply, along the same slanted line as the colour. Which side is the rupee's
-  // depends on which way the payment runs.
-  float along=(t-.5)/max(abs(uHeat.y),.002), fine=max(.0026,fwidth(along)), past=smoothstep(-fine,fine,along), side=mix(1.-past,past,front?uTrade.x:uTrade.y);
-  float etch=lettered(ink,side)*plate, line=ink.g*plate;
+  // A payment is delivered beyond the border (uBorder: where it is, which way a payment runs
+  // across it, how plainly it is drawn), and the lettering changes sides there: sharply, along
+  // a slanted line. Which side is the rupee's depends on which way the payment runs.
+  float along=uBorder.y*(vS.x-uBorder.x)+(vS.y-.5)*.16, fine=max(.0026,fwidth(along)), past=smoothstep(-fine,fine,along), side=mix(1.-past,past,front?uTrade.x:uTrade.y);
+  // A strip that tells a payment keeps one rule of small print and gives up the other.
+  float ruled=1.-uQuiet*smoothstep(.76,.8,v);
+  float etch=lettered(ink,side)*plate*ruled, line=ink.g*plate;
   // The border is cut there too: one fine line from rule to rule, on that slant. A coin
   // lying across it is one currency on this side and another on that.
-  float border=(1.-smoothstep(fine*.5,fine*1.25,abs(along)))*smoothstep(.052,.07,v)*smoothstep(.948,.93,v)*smoothstep(0.,.02,abs(uHeat.y))*smoothstep(.02,.008,fine);
+  float border=(1.-smoothstep(fine*.5,fine*1.25,abs(along)))*smoothstep(.052,.07,v)*smoothstep(.948,.93,v)*uBorder.z*smoothstep(.02,.008,fine);
   // How steeply the lettering falls away, read from the print itself: across one pixel of
   // the screen or one of the print, whichever is the larger.
   vec2 reach=max(1./vec2(textureSize(uPrint,0)),.7*vec2(length(vec2(ax.x,ay.x)),length(vec2(ax.y,ay.y))));
   float coarse=log2(max(reach.x*float(textureSize(uPrint,0).x),reach.y*float(textureSize(uPrint,0).y)));
   vec2 fall=vec2(lettered(textureLod(uPrint,at+vec2(reach.x,0.),coarse),side)-lettered(textureLod(uPrint,at-vec2(reach.x,0.),coarse),side),lettered(textureLod(uPrint,at+vec2(0.,reach.y),coarse),side)-lettered(textureLod(uPrint,at-vec2(0.,reach.y),coarse),side))/(2.*reach);
-  vec2 rise=vec2(dot(fall,ax),dot(fall,ay))*plate;
+  vec2 rise=vec2(dot(fall,ax),dot(fall,ay))*plate*ruled;
   vec2 ruv=vec2((vS.x-uRecord.x)/uRecord.y,v); if(!front&&!twisted) ruv.x=1.-ruv.x;
   // A record has the middle of the strip to itself, and a little more at each end: the line
   // work stands back, the coins go and the border does not cross it. A strip that is all
@@ -116,14 +132,18 @@ void main(){
   // A coin goes whole or stays whole, with its code: it is judged by the middle of its field,
   // and is gone as soon as any of that field would reach into the record's place.
   float cell=at.x*${PRINT.coins.toFixed(1)}, own=step(fract(cell),${PRINT.field.toFixed(4)}), half_=${(PRINT.field / 2 / PRINT.coins).toFixed(5)}*uTile/uRecord.y;
-  float mid=(floor(cell)+${(PRINT.field / 2).toFixed(4)})/${PRINT.coins.toFixed(1)}*uTile; mid=((front||twisted?mid:-mid)+uFlow-uRecord.x)/uRecord.y;
+  float mid=(floor(cell)+${(PRINT.field / 2).toFixed(4)})/${PRINT.coins.toFixed(1)}*uTile, lies=(front||twisted?mid:-mid)+uFlow; mid=(lies-uRecord.x)/uRecord.y;
   float gone=max(uTrade.z,uRecord.z*smoothstep(-lead-half_,-.8*lead-half_,mid)*smoothstep(1.+lead+half_,1.+.8*lead+half_,mid));
+  // Where a strip that tells a payment turns over, no coin lies half on one side and half on the other.
+  gone=max(gone,uQuiet*(1.-smoothstep(.56,.68,abs(lies-uBorder.x))));
   float band=smoothstep(.2,.26,v)*smoothstep(.8,.74,v), cleared=held*band, away=mix(cleared,gone*band,own);
   line*=1.-.82*cleared; etch*=1.-away; rise*=1.-away; border*=1.-held;
   if(uRecord.z>0.&&ruv.x>0.&&ruv.x<1.){
-    // Red is cut into the upper face and green into the underside.
+    // The later writing takes over along a line that leans as the border does (uLater: how
+    // far along the strip the match has come back).
     vec2 rx=dFdx(ruv), ry=dFdy(ruv), far=max(1./vec2(textureSize(uMark,0)),.7*vec2(length(vec2(rx.x,ry.x)),length(vec2(rx.y,ry.y))));
-    #define CUT(by) (front?textureGrad(uMark,ruv+by,rx,ry).r:textureGrad(uMark,ruv+by,rx,ry).g)
+    float later=smoothstep(-.012,.012,vS.x+(vS.y-.5)*.16-uLater);
+    #define CUT(by) written(textureGrad(uMark,ruv+by,rx,ry).rgb,front,later)
     float cut=CUT(vec2(0.))*plate*uRecord.z;
     if(cut>etch){
       etch=cut; fall=vec2(CUT(vec2(far.x,0.))-CUT(vec2(-far.x,0.)),CUT(vec2(0.,far.y))-CUT(vec2(0.,-far.y)))/(2.*far);
@@ -155,7 +175,7 @@ void main(){
   coat=room(reflect(-V,normalize(mix(G,N,.45)+wall*.4))+place,blurred(.042));
   vec3 around=room(N,blurred(.95));
   // Where the strip lies over itself, a face reflects the strip and not the room.
-  float tn=uHeat.x+uHeat.y*(vX.y-${MIDDLE.toFixed(1)}), cover=vX.x*plate, met=cover*smoothstep(.08,.65,NV);
+  float tn=heatAt(vX.y,0.), cover=vX.x*plate, met=cover*smoothstep(.08,.65,NV);
   vec3 other=mix(steel,texture(uRamp,vec2(clamp(tn,.004,.996),.5)).rgb,smoothstep(-.015,.05,tn))*mix(.62,.16,cover)*uGap;
   base=mix(base,other,met); coat=mix(coat,other,met); around=mix(around,other*1.3,cover*.85);
   float key=mix(.5,1.,lit(vP,G));
@@ -166,6 +186,10 @@ void main(){
   float satin=mix(.05,.14,oxide)*(1.+1.4*etch);
   vec3 c=(base*key*(1.+grain*mix(.5,.34,oxide)*plate)*F+around*F0*satin*mix(.7,1.,key))*(1.-seal)+coat*key*seal;
   c*=1.-.5*etch*(1.-oxide);
+  // A lamp does not burn out the colour a record is cut in: there the cut metal stays the
+  // brightest thing, so the record can be read in any light. It eases off well past its ends.
+  float span=.9/uRecord.y, kept=max(uTrade.z,uRecord.z*smoothstep(-span,0.,ruv.x)*smoothstep(1.+span,1.,ruv.x))*oxide*plate*(1.-etch);
+  float most=max(c.r,max(c.g,c.b)); c*=mix(1.,min(1.,(1.35+.22*max(most-1.35,0.))/max(most,1e-4)),kept);
   // A single reading light passes along the strip during preflight.
   float beam=(vS.x-uScan.x)/uScan.y; c+=mix(vec3(.9,.95,1.),dye+.35,oxide)*exp(-beam*beam)*uScan.z*(.35+.65*NV)*plate;
   if(uGlow>.5){ float peak=max(c.r,max(c.g,c.b)); o=vec4(mix(c/max(peak,1e-4),vec3(1.),.45)*(1.-exp(-.55*max(peak-1.7,0.))),1.); return; }
@@ -291,14 +315,18 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
     // Upload the lettering for one step; the same key replaces it.
     setRecord(key, source) {
       const old = marks.get(key);
-      marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, source)));
+      marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, source)));
       if (old) gl.deleteTexture(old);
     },
     // `night` runs from 0, the lit page, to 1, the dark one, and sets the shadow, the light the
     // strip throws back and its glow unless a scene names them.
     // `trade` says, for the upper face and the underside, whether a payment is delivered in
     // rupees (1) or funded in them (0). `calm` keeps the coins off a strip that is all record.
-    render({ fold, pose, heat = [.35, .23], clock = 0, night = 0, flow = 0, turned = 0, trade = [1, 1], calm = 0, record, scan = [0, 1, 0], floor = -.42, shade, bounce, blur: soften = .0034, sun = [-.16, .42, .9], spill, bloom }) {
+    // `warm` and `cool` colour the strip up to the lines a payment has reached, `border` is
+    // where its lettering changes sides (by default, where an even strip turns teal), `later`
+    // the line past which a record's upper face shows its later writing, and `quiet` how far
+    // the strip has given up its second rule of small print.
+    render({ fold, pose, heat = [.35, .23], warm = [0, 0, 0], cool = [0, 0, 0, 0], border = drawnBorder(heat), later = 1e3, quiet = 0, clock = 0, night = 0, flow = 0, turned = 0, trade = [1, 1], calm = 0, record, scan = [0, 1, 0], floor = -.42, shade, bounce, blur: soften = .0034, sun = [-.16, .42, .9], spill, bloom }) {
       const dusk = (day, dark) => day + (dark - day) * night;
       shade ??= [dusk(.09, 0), dusk(.22, 0), dusk(.36, 0), dusk(.27, .34)]; bounce ??= dusk(.55, 1); spill ??= dusk(.035, .3); bloom ??= dusk(.32, .8);
       const scale = pose.scale || 1, size = [width * scale, thick * scale], aspect = canvas.width / canvas.height, near = .5, far = eye + 8;
@@ -327,7 +355,7 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
         const u = paint(passes.metal, fbo, pixels, lines);
         bind(0, frames, u.uFrames); bind(1, depth, u.uDepth); bind(2, paper, u.uPrint); bind(3, colours, u.uRamp); bind(4, marks.get(record?.key) || blank, u.uMark); bind(5, room, u.uRoom);
         gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, high); gl.uniform3f(u.uEye, 0, 0, eye);
-        gl.uniform2fv(u.uSize, size); gl.uniform2fv(u.uHeat, heat); gl.uniform1f(u.uTile, printLength(width)); gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uTurned, turned); gl.uniform3f(u.uTrade, trade[0], trade[1], calm);
+        gl.uniform2fv(u.uSize, size); gl.uniform2fv(u.uHeat, heat); gl.uniform3fv(u.uWarm, warm); gl.uniform4fv(u.uCool, cool); gl.uniform3fv(u.uBorder, border); gl.uniform1f(u.uLater, later); gl.uniform1f(u.uQuiet, quiet); gl.uniform1f(u.uTile, printLength(width)); gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uTurned, turned); gl.uniform3f(u.uTrade, trade[0], trade[1], calm);
         gl.uniform2f(u.uDrift, Math.cos(drift), Math.sin(drift)); gl.uniform1f(u.uLamps, dusk(1, .9)); gl.uniform1f(u.uGap, dusk(1, .8)); gl.uniform1f(u.uGlow, glowing);
         gl.uniform3f(u.uWalls, dusk(1, .016), dusk(1.02, .03), dusk(1.05, .05));
         gl.uniform3fv(u.uScan, scan); gl.uniform3f(u.uRecord, record?.at ?? 0, record?.length ?? LENGTH, record?.mix ?? 0);
@@ -345,7 +373,7 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       for (const [fbo, light, pixels] of [[toLight, high, shadow], [toGround, low, GROUND]]) {
         const u = paint(passes.cover, fbo, pixels, pixels);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        bind(0, frames, u.uFrames); gl.uniform2fv(u.uHeat, heat); gl.uniform2fv(u.uSize, size); gl.uniform1f(u.uFloor, floor); gl.uniformMatrix4fv(u.uView, false, light);
+        bind(0, frames, u.uFrames); gl.uniform2fv(u.uHeat, heat); gl.uniform3fv(u.uWarm, warm); gl.uniform4fv(u.uCool, cool); gl.uniform2fv(u.uSize, size); gl.uniform1f(u.uFloor, floor); gl.uniformMatrix4fv(u.uView, false, light);
         sheet();
       }
       // The strip once more, small, keeping only what glows.
