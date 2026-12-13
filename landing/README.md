@@ -155,6 +155,15 @@ from it.
   half of the way, and on the way back to a letter, the homepage's among them, it stays where
   it was and goes over the second half, so the strip is never left pale in between. A browser
   without view transitions between pages shows the same after a plain change of page.
+- **A scene draws every frame only while it moves**: while the page is scrolled, the window
+  resized or the strip has somewhere to go. At rest only the light drifts round the strip, and
+  it is drawn ten times a second (`REST` in `run.js`), which leaves the graphics chip free and
+  a fanless laptop cool. The homepage canvas holds at most 3.6 million pixels and steps its
+  resolution down when more than 12 of 30 moving frames come late.
+- **No frame waits for a record.** Cutting one takes longer than a frame, so the homepage cuts
+  all three before the strip is first seen, each in a task of its own, and again in a quiet
+  moment after the amount or the screen's shape changes. A record goes to the graphics chip
+  with four channels, as the canvas holds it, which spares the browser repacking every pixel.
 - **The workspace preview stands up as it enters the window**, and its chart grows once it is
   read. Where a browser cannot tie an animation to the scroll, the preview rises like any other
   block.
@@ -169,10 +178,14 @@ A stylesheet that comes later replaces an animation of the same name without a w
 - A window lower than 30rem gets the homepage story as an ordinary page. So does a phone
   on which some step's texts leave the strip less than 7.5rem, and a wide window where a
   step's text and its details cannot stand a rem apart in their column. The texts are
-  measured, not assumed, so large type is covered as well. Of the phones in the tests that
-  is the lowest two, 375 by 553 and 320 by 568; of wide windows, some only a little over 30rem
-  high, such as 1100 by 480. On a low, wide window the details are set as single rows to leave
-  the text room.
+  measured, not assumed, where they stand once told, so large type is covered as well. Of the
+  phones in the tests that is the lowest two, 375 by 553 and 320 by 568; a 375-wide phone with
+  its bars showing, 375 by 629 or more, has the story. Of wide windows it is some only a little
+  over 30rem high, such as 1100 by 480. On a low, wide window the details are set as single
+  rows to leave the text room.
+- Whatever stops a strip once its script runs, its still takes its place, so a stage is never
+  empty: no WebGL2, a context the browser refuses or takes back, or an error while drawing.
+  The homepage also falls back to its stills if the strip's script cannot be loaded.
 - On the lowest phones the note under the amount is not shown, to leave the strip its room.
   It is still read out. The measure is the window with its bars showing, so the note does
   not come and go with them.

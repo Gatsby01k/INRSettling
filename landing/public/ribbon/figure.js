@@ -136,7 +136,7 @@ function corridorScene(canvas) {
 export function show(canvas) {
   const scene = canvas.hasAttribute('data-corridor-ribbon') ? corridorScene : foldScene, frame = canvas.parentElement;
   const settle = stage => { frame.classList.toggle('is-live', Boolean(stage)); frame.classList.toggle('is-still', !stage); };
-  canvas.addEventListener('webglcontextlost', () => settle(null));
+  for (const lost of ['webglcontextlost', 'striplost']) canvas.addEventListener(lost, () => settle(null));
   const build = () => scene(canvas).then(settle, () => settle(null));
   if (canvas.hasAttribute('data-first')) return build();
   new IntersectionObserver(([entry], watch) => {

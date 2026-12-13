@@ -46,11 +46,22 @@ function lettering(key) {
     },
   }[key];
 }
+// Cutting a record takes longer than a frame, so none is cut on the frame that first shows it,
+// which would hold the story up just as it turns to that step. They are all cut before the
+// strip is first seen, and cut again in a quiet moment once the amount or the screen's shape
+// has changed. One that is needed sooner is cut then.
+const RECORDS = ['instruction', 'preflight', 'payment'];
+let stirred = 0;
 function engrave(key) {
   if (cut.has(key) || !stage) return;
-  cut.add(key);
+  cut.add(key); stirred = performance.now();
   const { front, back = [], later } = lettering(key), [, length] = regions(tall)[key];
   stage.metal.setRecord(key, drawRecord(front, { under: back, later, length, resolution: tall ? 1536 : Math.min(4096, Math.max(2560, Math.round(length * 760))) }));
+}
+function engraveAhead(busy) {
+  const now = performance.now(), key = RECORDS.find(key => !cut.has(key));
+  if (busy) stirred = now;
+  else if (key && now - stirred > 400) engrave(key);
 }
 
 // Where every text stands, in view units, whether or not its step is showing yet.
@@ -95,9 +106,11 @@ function frame_(aspect, height) {
     const scope = pin.querySelector(`[data-step="${key}"]`);
     let part;
     if (tall) {
-      const over = Math.max(0, ...edges(scope, '.lead, .story-copy > *').map(box => box.bottom - top)), under = Math.min(low, ...edges(scope, '.story-detail').map(box => box.top - top));
+      // Texts are measured where they stand once told, not lower down where they wait to rise.
+      const standing = selector => [...scope.querySelectorAll(selector)].filter(element => element.offsetWidth).map(element => inked(element, true));
+      const over = Math.max(0, ...standing('.lead, .story-copy > *').map(box => box.bottom - top)), under = Math.min(low, ...standing('.story-detail').map(box => box.top - top));
       // The strip fades in over 2.5rem from the texts, or less where they leave it little room.
-      const ramp = clamp((under - over - 7.5 * rem) / 2, 1.25 * rem, 2.5 * rem);
+      const ramp = clamp((under - over - 7.5 * rem) / 2, rem, 2.5 * rem);
       part = { l0: 0, l1: 0, t0: over + .25 * rem, t1: over + ramp, b1: under - ramp, b0: under - .25 * rem };
       room &&= part.b1 - part.t1 >= 7.5 * rem - .5;
     } else {
@@ -177,7 +190,9 @@ function frame({ clock, step, still, aspect, height, resized }) {
   canvas.classList.toggle('is-windowed', windowed > 0);
   let framing = false;
   if (windowed > 0) { canvas.style.setProperty('--win-on', windowed.toFixed(3)); framing = frameText(shown, step, still); }
-  return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy: shown !== target || arrival < 1 || framing };
+  const busy = shown !== target || arrival < 1 || framing;
+  engraveAhead(busy);
+  return { ...state, clock: clock + (carried?.clock ?? 0), flow, night, busy };
 }
 
 let active = null, telling = null;
@@ -234,16 +249,22 @@ amount?.addEventListener('input', () => {
   for (const element of document.querySelectorAll('[data-story-amount]')) element.textContent = rupees(value);
   for (const element of document.querySelectorAll('[data-story-words]')) element.textContent = rupeesInWords(value);
   for (const element of document.querySelectorAll('[data-story-scale]')) element.textContent = scales(value);
-  cut.clear();
+  // The record in view is cut again at once; the others wait until the typing stops.
+  cut.clear(); stirred = performance.now();
   stage?.run.wake();
 });
 
+// Whatever stops the strip, the still image takes its place: the page never shows an empty stage.
 function fallBack() { page.classList.remove('live', 'ribbon-ready'); page.classList.add('no-ribbon'); }
-const arrive = () => page.classList.add('ribbon-ready');
+const arrive = () => { if (!page.classList.contains('no-ribbon')) page.classList.add('ribbon-ready'); };
 read(); shown = target; if (target > .02) arrival = 1;
-createStage({ canvas, frame, limit: 3.6e6, onlost: fallBack }).then(made => {
+createStage({ canvas, frame, limit: 3.6e6, onlost: fallBack }).then(async made => {
   stage = made;
   if (!stage) return fallBack();
+  // Every record is cut before the strip is first seen, each in a task of its own, so no frame
+  // of the story waits for one however soon the visitor scrolls.
+  tall ??= isTall(canvas.clientWidth / Math.max(1, canvas.clientHeight));
+  for (const key of RECORDS) { await new Promise(next => setTimeout(next)); engrave(key); }
   read();
   requestAnimationFrame(arrive);
-});
+}).catch(error => { console.error(error); fallBack(); });

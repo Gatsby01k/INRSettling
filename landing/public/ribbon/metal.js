@@ -386,10 +386,11 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
 
   return {
     gl,
-    // Upload the lettering for one step; the same key replaces it.
+    // Upload the lettering for one step; the same key replaces it. A canvas goes up as it is
+    // held, four channels to a pixel: asked for three, a browser repacks every pixel first.
     setRecord(key, source) {
       const old = marks.get(key);
-      marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, source)));
+      marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source)));
       if (old) gl.deleteTexture(old);
     },
     // `night` runs from 0, the lit page, to 1, the dark one, and sets the shadow, the light the

@@ -7,7 +7,7 @@ import { initialSettlements } from '../public/app/data.js';
 import { engraving, ink } from '../public/ribbon/engrave.js';
 import { EYE, LENGTH, SAMPLES, blend, emptyFold, facing, lerp, trace } from '../public/ribbon/fold.js';
 import { BORDER, COOL, CROSSING, FOLDS, LEGS, TURN, TURNED, WARM, outline, place, refold, spot, stand } from '../public/ribbon/folds.js';
-import { createRun } from '../public/ribbon/run.js';
+import { REST, createRun } from '../public/ribbon/run.js';
 import { nameSides, pack, through, unpack } from '../public/ribbon/stage.js';
 import { ROOM, SOFT, bake, mapped, studio } from '../public/ribbon/studio.js';
 import { corridor, frameBorder, frameStrip, standing } from '../public/ribbon/turn.js';
@@ -406,7 +406,7 @@ test('the print stays where it is unless a payment moves it', async () => {
   assert.match(turn, /flow: drawn \+ way \* travel,/, 'the corridor strip moves it with the pair that is drawn in');
 });
 
-function harness({ reduced = false, ...options } = {}) {
+function harness({ reduced = false, busy = false, ...options } = {}) {
   const frames = new Map(), handlers = {}, drawn = [];
   const listen = (name, fn) => { handlers[name] = fn; };
   const still = { matches: reduced, addEventListener: listen, removeEventListener: name => delete handlers[name] };
@@ -417,7 +417,7 @@ function harness({ reduced = false, ...options } = {}) {
     cancelAnimationFrame: id => frames.delete(id),
     IntersectionObserver: class { constructor(fn) { handlers.seen = on => fn([{ isIntersecting: on }]); } observe() {} disconnect() {} },
   };
-  const run = createRun({ target: {}, view, page, still, draw(time) { drawn.push(time); return false; }, ...options });
+  const run = createRun({ target: {}, view, page, still, draw(time) { drawn.push(time); return busy; }, ...options });
   return {
     run, frames, handlers, drawn, still, page,
     tick(now) {
@@ -444,7 +444,7 @@ test('a scene draws only while it is on screen in a visible tab, with one pendin
 });
 
 test('time spent away never moves the scene', () => {
-  const { run, handlers, page, tick } = harness();
+  const { run, handlers, page, tick } = harness({ busy: true });
   handlers.seen(true);
   tick(1000); tick(1016);
   const before = tick(1032).clock;
@@ -454,6 +454,20 @@ test('time spent away never moves the scene', () => {
   handlers.seen(false); const left = tick(65032); handlers.seen(true);
   assert.equal(tick(125000).clock, run.clock);
   assert.ok(run.clock - left.clock < .05);
+});
+
+test('a scene at rest is drawn ten times a second, and on every frame again once woken', () => {
+  const { run, handlers, drawn, tick } = harness();
+  handlers.seen(true);
+  tick(1000);
+  for (let now = 1016; now < 1000 + REST; now += 16) tick(now);
+  assert.equal(drawn.length, 1, 'at rest a picture is drawn only every REST milliseconds, with a frame always pending');
+  tick(1000 + REST);
+  assert.equal(drawn.length, 2);
+  assert.ok(Math.abs(drawn.at(-1).step - REST / 1000) < 1e-9, 'and the light drifts on at its own pace');
+  run.wake(); tick(1000 + REST + 16);
+  assert.equal(drawn.length, 3, 'a scene that is woken is drawn on the very next frame');
+  assert.ok(drawn.at(-1).step <= .05);
 });
 
 test('reduced motion gives one still image, redrawn only when something changes', () => {

@@ -1,6 +1,10 @@
 // One frame loop per scene. It holds at most one pending frame, keeps its own clock so
 // nothing jumps after a pause, and rests while the scene is offscreen, the tab is hidden
 // or the visitor asks for reduced motion.
+// A scene at rest moves only by the light drifting round the strip, slowly enough that ten
+// pictures a second show it as smoothly as every frame would, for a sixth of the work. It is
+// drawn on every frame again as soon as anything wakes it or it has something to do.
+export const REST = 100;
 export function createRun({
   target, draw, idle = true,
   view = globalThis, page = globalThis.document,
@@ -12,7 +16,8 @@ export function createRun({
   function frame(now) {
     pending = 0;
     if (ended || !seen || page.hidden) { last = 0; return; }
-    const step = moving() && last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
+    if (idle && !busy && !stale && last && now - last < REST) { request(); return; }
+    const step = moving() && last ? Math.min(busy || stale ? .05 : REST * 1.2 / 1000, Math.max(0, (now - last) / 1000)) : 0;
     last = now; clock += step; stale = false;
     busy = draw({ clock, step, still: still.matches });
     if (moving() && (idle || busy)) request(); else last = 0;

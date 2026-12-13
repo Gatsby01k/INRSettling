@@ -24,9 +24,11 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
     metal = createMetal(canvas, { print: drawPrint({ ...LINES, ...lines, width: small ? 2048 : 4096 }), shadow: small ? 768 : 1024 });
   } catch { /* An old driver can reject the shaders; the still image stays in place. */ }
   if (!metal) { seen(); return null; }
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); run.end(); drawn.delete(canvas); onlost?.(); }, { once: true });
+  // A strip that cannot go on gives its place back to the still image.
+  const lose = () => { run.end(); drawn.delete(canvas); seen(); onlost?.(); canvas.dispatchEvent(new Event('striplost')); };
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lose(); }, { once: true });
 
-  let width = 0, height = 0, detail = 1, slow = 0, frames = 0, resized = true;
+  let width = 0, height = 0, detail = 1, slow = 0, frames = 0, resized = true, moving = false;
   const size = () => {
     const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(limit / Math.max(1, width * height))) * detail;
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -36,14 +38,19 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
     target: canvas, idle,
     draw(time) {
       if (!width || !height) return false;
-      const { busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height });
-      resized = false;
-      metal.render(state);
+      let busy, state;
+      try {
+        ({ busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height }));
+        resized = false;
+        metal.render(state);
+      } catch (error) { console.error(error); lose(); return false; }
       if (!drawn.has(canvas)) seen();
       drawn.set(canvas, state);
-      // Judge speed only on consecutive frames, never across a pause.
-      if (time.step) { frames++; if (time.step > .026) slow++; }
-      if (frames === 48) { if (slow > 20 && detail > .55) { detail *= .78; size(); } frames = slow = 0; }
+      // Judge speed only on frames that follow one another while something moves, never
+      // across a pause or the slower pace of a scene at rest.
+      if (time.step && moving) { frames++; if (time.step > .026) slow++; }
+      if (frames === 30) { if (slow > 12 && detail > .55) { detail *= .8; size(); } frames = slow = 0; }
+      moving = busy;
       return busy;
     },
   });

@@ -41,7 +41,7 @@
   <link rel="modulepreload" href="/ribbon/stage.js">
   <link rel="modulepreload" href="/ribbon/metal.js">
   <script type="module" src="/site.js" onerror="document.documentElement.className = ''"></script>
-  <script type="module" src="/ribbon/opening.js"></script>
+  <script type="module" src="/ribbon/opening.js" onerror="document.documentElement.classList.remove('live'); document.documentElement.classList.add('no-ribbon')"></script>
   <script type="module" src="/ribbon/figure.js"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/market.js"></script>
