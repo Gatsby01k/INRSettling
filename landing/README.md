@@ -72,8 +72,8 @@ and coloured by the layers of the strip that lie in front of it, and the strip t
 shadow on the page. Where
 WebGL2 or scripts are missing, the stills in `public/assets/folds-5/` take its place and the
 homepage story becomes an ordinary page. With reduced motion each scene is a single still
-image. Scenes rest while they are offscreen or the tab is hidden, and a movement cut short
-that way goes on from where it stopped. The artwork does not follow the cursor, and there is
+image. Scenes rest while they are offscreen, the tab is hidden or a dialog covers them, and a
+movement cut short that way goes on from where it stopped. The artwork does not follow the cursor, and there is
 no pause control: both are owner decisions.
 
 ### Marks and coins
@@ -106,15 +106,19 @@ from it.
 - **Each side of a corridor tells its own time.** `clocks()` in `settlement-planner.js` gives
   the hour in the funding currency's home market and in India, and the difference between
   them, which with India always ends in half an hour. A digital currency keeps UTC.
-- **The sample record** names an Indian bank account by a specimen IFSC that begins `DEMO`.
+- **The sample record** is one fictional settlement, STL-10482 to Meridian Commerce, and names
+  its Indian bank account only by the last four digits of a made-up number, 4821.
 - None of this states coverage, a rate, a route or a regulatory position. The marks name no
   payment rail and no bank, and the map of no country is drawn.
 
 ### See a settlement
 
-"See a settlement" opens the whole window and plays one sample payment by itself in fourteen
-seconds, on the corridor's level strip: abroad on the left, the border where it turns over,
-India on the right. Under each part of the strip stands its part of the record.
+"See a settlement" opens the whole window and plays one payment by itself in fourteen seconds,
+on the corridor's level strip: abroad on the left, the border where it turns over, India on
+the right. Under each part of the strip stands its part of the record, and beside the title
+the settlement's number and its status: Instructed, In preflight, Held, Ready to settle,
+Settling, Reconciling, Settled. It reads as a record does: nothing in it calls it a
+demonstration, and nothing is sent anywhere.
 
 - A coin is dropped abroad and carried to the border, and the instruction is cut behind it.
 - Preflight meets three checks and finds the supplier invoice missing. The coin is knocked
@@ -122,16 +126,38 @@ India on the right. Under each part of the strip stands its part of the record.
   funded and no funds have moved.
 - The invoice arrives from the India side and is filed in its line. The checks run again,
   the steel behind them warms, and the coin crosses as a rupee. The delivery is cut behind
-  it, and matching it to the invoice runs teal back along the whole strip. A stamp says
-  Matched.
+  it, and matching it to the invoice runs teal back along the whole strip. A stamp with the
+  settlement's number says Matched; it lands across the top edge of the delivery, over none
+  of its lines.
 - The show can be skipped to its end, which is all that reduced motion shows. At the end the
-  amount and the funding currency can be changed, which cuts the strip again, the show can be
-  run again, and a sample receipt is downloaded as one HTML file that opens offline. It
-  states the hold and that no funds moved, and reads nothing behind the workspace sign-in.
+  amount and the funding currency can be changed, which cuts the strip again, and the show
+  can be run again. View receipt opens the receipt in a tab of its own; where no tab may open,
+  it is downloaded instead.
 - It names no rate, fee or delivery time. The beats are `BEATS` in `settlement-tour.js`; the
   strip is `ribbon/tour.js`, which places the coin and the lettering for any window and says
   where everything is at any second, so the show can start anywhere and stand still at its
   end. On a phone the strip is a band along the top and the record scrolls under it.
+- **It starts without a stumble.** The strip is built as soon as a button that opens the show
+  is pointed at or focused, so its programs and print are ready before the dialog opens. Its
+  records are cut in tasks of their own before its first frame, and the show starts once the
+  dialog has risen and the strip has drawn a whole picture (`prime()` in `ribbon/tour.js`).
+  Meanwhile the page's own strip, under the dialog, is not drawn, and the page is covered by
+  plain paper rather than blurred: in Safari every picture under a dialog costs it a frame.
+
+### The receipt
+
+`sample-receipt.js` makes the receipt of the settlement as it was played: one HTML file with
+its typefaces inside, which opens offline and reads nothing behind the workspace sign-in.
+
+- **It is a whole document.** The amount delivered in figures and in words; payer and
+  beneficiary; the settlement, client, invoice and payout references; the four preflight
+  checks, the invoice met after the hold; the reconciliation, with a difference of ₹0.00; the
+  six things that happened, dated; and a SHA-256 fingerprint of the record. Engraved bands run
+  along its top and bottom, and the S is engraved beside the amount.
+- **It prints on one A4 page** and can be saved as a PDF from its own button, or downloaded.
+- **It says what it is.** Anyone can make one for any amount, so an outlined Specimen crosses
+  the page and its footer says that it is not proof of payment, as the workspace's sample
+  documents do. A test keeps both, and the absence of a rate, a fee or a time.
 
 ### Where the strip stands
 
@@ -181,8 +207,10 @@ India on the right. Under each part of the strip stands its part of the record.
 - **A scene draws every frame only while it moves**: while the page is scrolled, the window
   resized or the strip has somewhere to go. At rest only the light drifts round the strip, and
   it is drawn ten times a second (`REST` in `run.js`), which leaves the graphics chip free and
-  a fanless laptop cool. The homepage canvas holds at most 3.6 million pixels and steps its
-  resolution down when more than 12 of 30 moving frames come late.
+  a fanless laptop cool. The homepage canvas holds at most 3.6 million pixels and the strip of
+  "See a settlement" one and a half times its size in CSS pixels. Every canvas steps its
+  resolution down when more than five of thirty moving frames come late, and does so before
+  its next picture, for a canvas that is resized loses what it shows.
 - **No frame waits for a record.** Cutting one takes longer than a frame, so the homepage cuts
   all three before the strip is first seen, each in a task of its own, and again in a quiet
   moment after the amount or the screen's shape changes. A record goes to the graphics chip
@@ -236,8 +264,8 @@ landing/
     marks.js              every pictogram and coin, for the pages and for the strip
     market.js             corridor guide and inquiry handoff
     settlement-planner.js validated discovery selections and downloadable briefs
-    settlement-tour.js    "See a settlement": one sample payment, played by itself
-    sample-receipt.js     its downloadable receipt, one file that opens offline
+    settlement-tour.js    "See a settlement": one payment, played by itself
+    sample-receipt.js     its receipt, one file that opens offline and prints on one A4 page
     commercial.js, commercial-model.js   planner and partner intake
     ribbon/               the strip
       fold.js             its shape: bend and twist along a constant length

@@ -79,19 +79,43 @@ export function moment(t, spot, beats) {
   };
 }
 
+// A task of its own, so the work before it and after it never shares a frame.
+const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+const frames = count => new Promise(resolve => { const next = () => (count-- > 0 ? requestAnimationFrame(next) : resolve()); next(); });
+
 export async function tourStrip({ canvas, sides, beats, clock, playing, amounts }) {
-  let spot = null, cut = true, made = null, stage = null;
-  stage = await createStage({
-    canvas, limit: 2.4e6,
-    frame({ clock: time, still, resized, aspect, height, width }) {
-      if (resized || !spot) { spot = places(aspect); cut = true; }
-      if (cut && stage) {
-        cut = false;
-        made = records(spot, amounts());
-        const resolution = Math.min(4096, Math.max(2048, Math.round(width * 1.6)));
-        stage.metal.setRecord('delivered', drawRecord(made.delivered.front, { under: made.delivered.under, length: made.length, resolution }));
-        stage.metal.setRecord('matched', drawRecord(made.matched.front, { under: made.matched.under, length: made.length, resolution }));
+  let spot = null, made = null, stage = null, cutFor = '', cutting = null;
+  // The two records are cut for the stage's size, each in a task of its own and never inside
+  // a frame: cut in the frame that first shows them, they held it for a quarter of a second
+  // in Safari, just as the coin was dropped. Until a new cut is ready the last one is drawn.
+  function cut(width, height) {
+    const size = `${Math.round(width)}x${Math.round(height)}`;
+    if (size === cutFor) return Promise.resolve();
+    if (cutting?.size === size) return cutting.done;
+    const job = { size };
+    cutting = job;
+    job.done = (async () => {
+      const next = records(places(width / height), amounts()), resolution = Math.min(4096, Math.max(2048, Math.round(width * 1.6)));
+      const cuts = {};
+      for (const key of ['delivered', 'matched']) {
+        await pause();
+        if (cutting !== job) return;
+        cuts[key] = drawRecord(next[key].front, { under: next[key].under, length: next.length, resolution });
       }
+      await pause();
+      if (cutting !== job) return;
+      stage.metal.setRecord('delivered', cuts.delivered);
+      stage.metal.setRecord('matched', cuts.matched);
+      made = next; cutFor = size; cutting = null;
+      stage.run.wake();
+    })();
+    return job.done;
+  }
+  stage = await createStage({
+    canvas, limit: 2.4e6, sharp: 1.5,
+    frame({ clock: time, still, resized, aspect, height, width }) {
+      if (resized || !spot) spot = places(aspect);
+      if (stage) cut(width, height);
       const t = still ? beats.end : clock(), now = moment(t, spot, beats);
       const state = {
         fold: spot.fold, pose: spot.pose, heat: now.heat, warm: now.warm, cool: now.cool, border: now.border,
@@ -104,5 +128,16 @@ export async function tourStrip({ canvas, sides, beats, clock, playing, amounts 
   });
   if (!stage) return null;
   stage.run.wake();
-  return { ...stage, recut() { cut = true; stage.run.wake(); } };
+  return {
+    ...stage,
+    // Everything the first frame of the show needs: the records cut and one picture drawn
+    // with them, which makes the browser ready every program and texture it draws with.
+    async prime() {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (width && height) await cut(width, height);
+      stage.run.wake();
+      await frames(2);
+    },
+    recut() { cutFor = ''; cutting = null; const { width, height } = canvas.getBoundingClientRect(); if (width && height) cut(width, height); },
+  };
 }

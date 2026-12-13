@@ -16,7 +16,7 @@ export const LINES = {
 const drawn = new Map();
 const seen = () => { globalThis.stripDrawn?.(); };
 
-export async function createStage({ canvas, frame, idle = true, lines = LINES, limit = 3.4e6, onlost }) {
+export async function createStage({ canvas, frame, idle = true, lines = LINES, limit = 3.4e6, sharp = 2, onlost }) {
   await loadFaces();
   const small = Math.min(screen.width, screen.height) < 700;
   let metal = null;
@@ -28,9 +28,9 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
   const lose = () => { run.end(); drawn.delete(canvas); seen(); onlost?.(); canvas.dispatchEvent(new Event('striplost')); };
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lose(); }, { once: true });
 
-  let width = 0, height = 0, detail = 1, slow = 0, frames = 0, resized = true, moving = false;
+  let width = 0, height = 0, detail = 1, slow = 0, frames = 0, resized = true, moving = false, coarser = false;
   const size = () => {
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(limit / Math.max(1, width * height))) * detail;
+    const ratio = Math.min(devicePixelRatio || 1, sharp, Math.sqrt(limit / Math.max(1, width * height))) * detail;
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   };
@@ -38,6 +38,9 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
     target: canvas, idle,
     draw(time) {
       if (!width || !height) return false;
+      // A smaller picture is taken up before a frame is drawn, never just after one, for a
+      // canvas that is resized loses what it shows.
+      if (coarser) { coarser = false; size(); }
       let busy, state;
       try {
         ({ busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height }));
@@ -47,9 +50,10 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
       if (!drawn.has(canvas)) seen();
       drawn.set(canvas, state);
       // Judge speed only on frames that follow one another while something moves, never
-      // across a pause or the slower pace of a scene at rest.
-      if (time.step && moving) { frames++; if (time.step > .026) slow++; }
-      if (frames === 30) { if (slow > 12 && detail > .55) { detail *= .8; size(); } frames = slow = 0; }
+      // across a pause or the slower pace of a scene at rest. A frame that misses its turn
+      // takes twice its time; when more than five in thirty do, the picture is made smaller.
+      if (time.step && moving) { frames++; if (time.step > .024) slow++; }
+      if (frames === 30) { if (slow > 5 && detail > .6) { detail *= .85; coarser = true; } frames = slow = 0; }
       moving = busy;
       return busy;
     },

@@ -65,7 +65,15 @@ function around(ink, width, count, draw) {
   for (let i = -1; i <= count; i++) draw(i * width / count);
 }
 
+// Every strip on a page carries the same print, so a second strip, such as the one in "See a
+// settlement", takes the one already drawn instead of drawing it again.
+const prints = new Map();
 export function drawPrint({ width = 4096 } = {}) {
+  if (!prints.has(width)) prints.set(width, paintPrint(width));
+  return prints.get(width);
+}
+
+function paintPrint(width) {
   const height = width * 3 / 32, unit = height / 384;
   const ink = surface(width, height);
   ink.fillStyle = '#000080'; ink.fillRect(0, 0, width, height);

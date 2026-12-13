@@ -612,3 +612,18 @@ test('the engraved mark prints cleanly, follows the settlement and differs betwe
   assert.deepEqual(ink(.9, .4), [132, 147, 161]);
   assert.deepEqual(ink(0, 1.4), [0, 124, 112]);
 });
+
+test('a scene under an open dialog rests, and goes on once the dialog is closed', () => {
+  const { run, frames, handlers, page, tick } = harness();
+  const holds = { contains: () => true }, covers = { contains: () => false };
+  let open = [];
+  page.querySelectorAll = () => open;
+  handlers.seen(true); run.wake();
+  tick(1000); assert.equal(frames.size, 1);
+  open = [holds]; tick(1016);
+  assert.equal(frames.size, 1, 'a dialog the scene stands in does not stop it');
+  open = [holds, covers]; tick(1033);
+  assert.equal(frames.size, 0, 'a dialog over it does');
+  open = []; handlers.close();
+  assert.equal(frames.size, 1, 'and closing that dialog wakes it');
+});

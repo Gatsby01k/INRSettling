@@ -1,11 +1,12 @@
 import { rupees, rupeesInWords, world } from './ribbon/words.js';
 
-// "See a settlement" plays one sample payment from end to end, by itself, in fourteen seconds.
-// The instruction is written abroad; preflight holds the payment at the border because the
+// "See a settlement" plays one payment from end to end, by itself, in fourteen seconds. The
+// instruction is written abroad; preflight holds the payment at the border because the
 // supplier invoice is missing; the invoice is attached, the checks are met, and the payment is
 // carried over, delivered in rupees and matched to the invoice. The strip and the record under
 // it keep the same time: the record's three parts stand under the part of the strip they
-// belong to, abroad, the border and India. Nothing is sent anywhere and no funds move.
+// belong to, abroad, the border and India. It reads as a real record does, and nothing is
+// sent anywhere: the page plays it on its own.
 
 // The show, in seconds from its start.
 export const BEATS = {
@@ -15,9 +16,11 @@ export const BEATS = {
 };
 // When each line of the record is written, and when each check is met. The invoice is found
 // missing at `MISSING` and is met once it is attached.
-const ROWS = { amount: .4, words: .75, beneficiary: 1.05, purpose: 1.35, funding: 1.65, funded: 9.7, delivered: 11.7, matched: 13.2 };
+const ROWS = { amount: .4, words: .75, beneficiary: 1.05, purpose: 1.35, funding: 1.65, funded: 9.7, delivered: 11.7, reference: 12, matched: 13.2 };
 const CHECKS = { beneficiary: 3.2, purpose: 3.6, route: 4 }, MISSING = 4.5;
 const STAGES = [0, BEATS.check[0], BEATS.cross[0], BEATS.match[0]];
+// The settlement's status beside its number, as the workspace shows it.
+const STATUS = [[0, 'Instructed'], [BEATS.check[0], 'In preflight'], [BEATS.hold[0], 'Held'], [BEATS.attach[1], 'Ready to settle'], [BEATS.cross[0], 'Settling'], [BEATS.match[0], 'Reconciling'], [BEATS.end, 'Settled']];
 // What is read out as it happens.
 const SAID = [
   [.5, sum => `Instruction: ${sum} to Meridian Commerce, a supplier payment.`],
@@ -35,7 +38,7 @@ const hide = (element, hidden) => { if (element.hidden !== hidden) element.hidde
 
 export function setupSettlementTour({ dialog, open, close, download, openWorkspace }) {
   const get = selector => dialog.querySelector(selector), all = selector => [...dialog.querySelectorAll(selector)];
-  const amount = get('#tour-amount'), stage = get('.show-stage'), canvas = get('canvas'), sides = get('.sides'), border = get('[data-border]'), legs = get('.show-legs');
+  const amount = get('#tour-amount'), stage = get('.show-stage'), canvas = get('canvas'), sides = get('.sides'), border = get('[data-border]'), legs = get('.show-legs'), status = get('[data-status]');
   const skip = get('#tour-skip'), replay = get('#demo-replay'), receipt = get('#demo-receipt'), next = get('#tour-next');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const show = { from: 0, started: 0, playing: false, at: 0 };
@@ -85,6 +88,7 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     dialog.toggleAttribute('data-held', held);
     dialog.toggleAttribute('data-ready', past(BEATS.attach[1]));
     write(border, held ? 'Held' : 'Border');
+    write(status, STATUS.findLast(([when]) => past(when))[1]);
     mark(get('.invoice-paper'), past(BEATS.attach[1]) ? 'attached' : past(BEATS.attach[0]) ? 'coming' : 'away');
     get('.stamp').toggleAttribute('data-shown', past(BEATS.match[1]));
     const current = STAGES.findLastIndex(past);
@@ -113,7 +117,7 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     show.playing = false; show.at = BEATS.end;
     render(BEATS.end);
     strip?.run.wake();
-    if (skipped) announce(`Sample settlement of ${rupees(value)} to Meridian Commerce: held at preflight until the supplier invoice was attached, then delivered and matched to invoice INV-10482. No funds moved.`);
+    if (skipped) announce(`Settlement STL-10482, ${rupees(value)} to Meridian Commerce: held at preflight until the supplier invoice was attached, then delivered and matched to invoice INV-10482.`);
   }
 
   function play(from = 0) {
@@ -134,14 +138,29 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     frame = requestAnimationFrame(tick);
   }
 
-  // The strip is built the first time the dialog opens. The show waits for it a moment, not
-  // longer: without it, the record plays on its own beside the still picture.
-  function ready() {
+  // The strip is built the first time it is wanted: as the pointer comes over a button that
+  // opens the show, or one is focused, so that its programs and print are ready before the
+  // dialog opens. Without it, the record plays on its own beside the still picture.
+  function prepare() {
+    if (!loading) for (const type of ['pointerover', 'focusin']) document.removeEventListener(type, wanted);
     loading ??= import('./ribbon/tour.js')
       .then(({ tourStrip }) => tourStrip({ canvas, sides, beats: BEATS, clock: now, playing: () => show.playing, amounts: () => ({ sent: world(value), received: rupees(value).slice(1) }) }))
-      .then(made => { strip = made; return made; }, error => { console.error(error); return null; })
-      .then(made => { stage.classList.toggle('is-live', Boolean(made)); stage.classList.toggle('is-still', !made); });
-    return Promise.race([loading, new Promise(resolve => setTimeout(resolve, 1500))]);
+      .then(made => { strip = made; return made; }, error => { console.error(error); return null; });
+    return loading;
+  }
+  function wanted(event) { if (event.target.closest?.('[data-tour], [data-detail-tour]')) prepare(); }
+  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, wanted, { passive: true });
+
+  // The show starts once the dialog has risen and the strip has drawn a picture with all it
+  // needs, then faded in over its still, so its first frame does no work a frame cannot carry.
+  // It waits for this a moment, not longer.
+  async function ready() {
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const risen = Promise.race([Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {}))), wait(800)]);
+    const made = await Promise.race([prepare(), wait(1500)]);
+    if (made && dialog.open) await Promise.race([made.prime(), wait(1200)]);
+    stage.classList.toggle('is-live', Boolean(strip)); stage.classList.toggle('is-still', !strip);
+    await Promise.all([risen, wait(strip ? 240 : 0)]);
   }
   canvas.addEventListener('striplost', () => { strip = null; stage.classList.replace('is-live', 'is-still'); });
 
@@ -162,13 +181,21 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
   skip.addEventListener('click', () => { finish(true); next.focus({ preventScroll: true }); });
   replay.addEventListener('click', () => { play(0); skip.focus({ preventScroll: true }); });
   next.addEventListener('click', () => { close(dialog); openWorkspace(); });
+  // The receipt opens as a page of its own, where it is read, printed or kept. Its tab is opened
+  // at once, inside the click, for a browser opens no tab later, and is filled once the receipt
+  // is made; where no tab may open, the receipt is downloaded instead.
   receipt.addEventListener('click', async () => {
+    const tab = window.open('', '_blank');
+    tab?.document.write('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settlement receipt</title><body style="margin:0;background:#e6edf3"><p style="padding:2.5rem 1.5rem;font:1rem system-ui,sans-serif;color:#384c63">Preparing the receipt…</p>');
     try {
-      const { sampleReceipt } = await import('./sample-receipt.js');
-      download(await sampleReceipt({ value, funding: funding() }), 'INRSettle-DEMO-10482-sample-receipt.html', 'text/html;charset=utf-8');
+      const { settlementReceipt, RECEIPT_FILE } = await import('./sample-receipt.js');
+      const html = await settlementReceipt({ value, funding: funding(), issued: new Date() });
+      if (tab && !tab.closed) tab.location.replace(URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })));
+      else download(html, RECEIPT_FILE, 'text/html;charset=utf-8');
     } catch (error) {
       console.error(error);
-      announce('The sample receipt could not be prepared. Try again in a moment.');
+      tab?.close();
+      announce('The receipt could not be prepared. Try again in a moment.');
     }
   });
   dialog.addEventListener('close', () => { cancelAnimationFrame(frame); show.at = now(); show.playing = false; });

@@ -267,12 +267,17 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
    border, delivery in India. */
 .settlement-show { --hold: #b3360f; --pad: clamp(1.25rem, 3.4vw, 2.75rem); inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border-radius: 0; background: var(--paper); box-shadow: none; overflow: hidden auto; }
 .settlement-show[open] { display: grid; grid-template-rows: auto minmax(9rem, 1fr) auto auto; }
+/* The show covers the whole window, so nothing under it is blurred: Safari would blur the page
+   again for every picture drawn under it. */
+.settlement-show::backdrop { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .show-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1.5rem; padding: 1rem var(--pad); }
 .show-header .modal-logo { width: 7.5rem; margin: 0; }
 .show-heading { padding-left: 1.5rem; border-left: 1px solid var(--line); }
 .settlement-show h2 { padding: 0; font-size: clamp(1.375rem, 2.2vw, 2rem); outline: 0; }
 .show-heading p { margin-top: .25rem; font-size: var(--size-small); color: var(--ink-2); }
-.show-note { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 99px; font: 600 var(--size-fine)/1 var(--text); color: var(--ink-2); white-space: nowrap; }
+.show-note { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 99px; font: 600 var(--size-fine)/1 var(--text); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.show-note b { margin-left: .375rem; padding-left: .5rem; border-left: 1px solid var(--line); font-weight: 600; color: var(--ink); transition: color .3s; }
+.settlement-show[data-held] .show-note b { color: var(--hold); } .settlement-show[data-done] .show-note b { color: var(--teal-ink); }
 .show-header .modal-close { position: static; }
 .show-stage { position: relative; min-height: 0; }
 .show-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; } .show-stage.is-live canvas { opacity: 1; }
@@ -320,7 +325,8 @@ dl.story-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(
 .show-verdict strong { color: var(--hold); }
 .show-verdict .verdict-ready { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 7%, var(--sheet)); } .verdict-ready strong { color: var(--teal-ink); }
 .settlement-show[data-held] .verdict-held, .settlement-show[data-ready] .verdict-ready { opacity: 1; visibility: visible; translate: none; transition-delay: 0s; }
-.stamp { position: absolute; right: 0; top: 1.125rem; display: grid; justify-items: center; padding: .375rem .75rem .4375rem; border: 2px solid var(--teal-ink); border-radius: 4px; font: 600 .625rem/1.2 var(--text); letter-spacing: .12em; text-transform: uppercase; color: var(--teal-ink); rotate: -7deg; opacity: 0; scale: 1.6; transition: opacity .2s, scale .35s cubic-bezier(.3, 1.5, .5, 1); }
+/* The stamp lands across the top edge of the delivery, where it covers none of its lines. */
+.stamp { position: absolute; right: 0; top: -1.375rem; display: grid; justify-items: center; padding: .375rem .75rem .4375rem; border: 2px solid var(--teal-ink); border-radius: 4px; font: 600 .625rem/1.2 var(--text); letter-spacing: .12em; text-transform: uppercase; color: var(--teal-ink); rotate: -7deg; opacity: 0; scale: 1.6; transition: opacity .2s, scale .35s cubic-bezier(.3, 1.5, .5, 1); }
 .stamp span { font: 700 1.25rem/1.1 var(--display); letter-spacing: .06em; } .stamp[data-shown] { opacity: 1; scale: 1; }
 .show-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 1rem var(--pad); border-top: 1px solid var(--line); background: var(--sheet); }
 .show-steps { display: grid; grid-template-columns: repeat(4, minmax(4.5rem, 8.5rem)); gap: .375rem; }
