@@ -67,6 +67,14 @@ test('every page shows the one strip folded into the S, at a place on it or whol
   for (const name of inner.filter(name => !FOLDS[name].side)) assert.deepEqual([...FOLDS[name].profile.bend], [...FOLDS.opening.profile.bend], `${name} is neither a place nor the whole`);
   for (const page of pages) {
     const html = await readFile(new URL(`.${page.path}/index.html`, site), 'utf8');
+    // The planner's strip is the corridor its sentence describes, drawn at once, and its own
+    // place on the strip is the picture the menus show for it.
+    if (page.phrase) {
+      assert.match(html, /<canvas data-corridor-ribbon data-first data-from="[A-Z]+" data-to="[A-Z]+"><\/canvas>/, page.path);
+      assert.doesNotMatch(html, /data-fold=/, page.path);
+      assert.match(html, new RegExp(`${stills}/${foldName(page.path)}-s\\.webp`), page.path);
+      continue;
+    }
     assert.match(html, new RegExp(`<canvas[^>]*data-fold="${foldName(page.path)}"`), page.path);
   }
   const files = (await readdir(site, { recursive: true })).filter(name => name.endsWith('.html'));

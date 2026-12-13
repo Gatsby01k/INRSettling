@@ -122,14 +122,17 @@ function corridorScene(canvas) {
   const code = id => document.getElementById(id)?.textContent.trim();
   const start = corridor(canvas.dataset.from ?? code('plan-source-code') ?? 'USDC', canvas.dataset.to ?? code('plan-destination-code') ?? 'INR');
   const facing = value => ({ ...start, way: value === 'to-india' ? start.way : -start.way });
-  let strip = null, pair = start;
+  let strip = null, pair = start, held = canvas.hasAttribute('data-held');
   const turnTo = next => { pair = next; strip?.turnTo(next); };
-  document.addEventListener('inrsettle:corridor-change', ({ detail }) => turnTo(corridor(detail.funding, detail.delivery)));
+  document.addEventListener('inrsettle:corridor-change', ({ detail }) => {
+    held = Boolean(detail.held); strip?.hold(held);
+    turnTo(corridor(detail.funding, detail.delivery));
+  });
   for (const input of document.querySelectorAll('[name="settlement-direction"]')) {
     input.addEventListener('change', () => turnTo(facing(input.value)));
     if (input.checked) pair = facing(input.value);
   }
-  return borderStrip({ canvas, pair, sides: canvas.parentElement.querySelector('.sides') }).then(made => { strip = made; strip?.turnTo(pair); return made; });
+  return borderStrip({ canvas, pair, held, sides: canvas.parentElement.querySelector('.sides') }).then(made => { strip = made; strip?.hold(held); strip?.turnTo(pair); return made; });
 }
 
 // A scene is only built once it is about to be seen.

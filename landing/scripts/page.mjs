@@ -3,6 +3,7 @@ import { arrow, SIGNS } from '../content/marks.mjs';
 import { mark } from '../public/marks.js';
 import { pages } from '../content/pages.mjs';
 import { enterpriseForm } from '../content/enterprise.mjs';
+import { phrasePage } from '../content/phrase.mjs';
 import { carry, escape, foldName, siteFooter, siteHeader, stills } from './shell.mjs';
 import { FOLDS } from '../public/ribbon/folds.js';
 
@@ -16,6 +17,7 @@ const sections = ['/products', '/industries', '/partners', '/intelligence', '/de
 const reading = ['/developers', '/docs', '/docs/integration', '/docs/reconciliation', '/security', '/privacy', '/status', '/company', '/products'];
 function following(page) {
   if (!pages.includes(page)) return null;
+  if (page.phrase) return named('/request');
   if (page.form) return page.form === 'planner' ? named('/request') : null;
   const section = page.parent ?? page.path, children = pages.filter(item => item.parent && item.parent === page.parent);
   const sibling = children[children.indexOf(page) + 1];
@@ -98,6 +100,7 @@ const library = page => {
 };
 
 function content(page) {
+  if (page.phrase) return phrasePage(page, { crumb, stills, worded });
   if (page.index) return folio(page) + (page.body ? `\n    <div class="leaf">${notes(page)}</div>` : '');
   const parts = [];
   if (page.flow && !page.form) parts.push(bars(page.flow));
@@ -130,7 +133,7 @@ ${metadata}
   <link rel="modulepreload" href="/ribbon/metal.js">
   <script type="module" src="/site.js" onerror="document.documentElement.className = ''"></script>
   <script type="module" src="/ribbon/figure.js"></script>
-${page.script ? '  <script type="module" src="/commercial.js"></script>\n' : ''}</head>
+${page.script ? `  <script type="module" src="${page.phrase ? '/phrase.js' : '/commercial.js'}"></script>\n` : ''}</head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   ${siteHeader(page.path, page.night)}

@@ -111,6 +111,38 @@ from it.
 - None of this states coverage, a rate, a route or a regulatory position. The marks name no
   payment rail and no bank, and the map of no country is drawn.
 
+### The corridor planner
+
+The planner at `/plan` is one sentence, already true of the commonest case: *We’re a software
+or services company in the United States, working with India. As a merchant or platform, we
+pay suppliers and invoices into India, from US dollars to rupees…* Each underlined word is one
+field of a commercial brief, and choosing it changes the field. Nothing has to be filled in
+before there is a brief: it stands beside the sentence from the first moment and is written
+again where it changed.
+
+- **The strip runs the corridor** the sentence describes, with the hour at both ends. Money
+  leaving India turns it round. An activity INRSettle does not accept holds it at the border:
+  the side it would arrive on is not cut, the strip stays saffron and the border reads Not
+  accepted. The brief then has nothing to send.
+- **Digital assets** go to enhanced eligibility review, as in the intake.
+- **Direction and currencies stay in step**: rupees in means money leaving India, rupees out
+  means money arriving, so the sentence never describes a corridor that cannot exist.
+- **A place can be typed** if it is not in the list. A link to the page carries a sentence
+  (`?industry=…&direction=…`), and links from the corridor guide arrive written in.
+- **Sending asks only who is sending it**: name, job title, company and work email in one
+  more sentence, an optional note, and consent. The sentence is the brief's details. The
+  intake receives the same fields as from the full intake form at `/request`, with entry
+  `planner`, and a blocked activity is refused there too.
+- **The brief can be kept** as a document: `brief-document.js` writes one HTML file in the
+  receipt's paper, with the sentence, the requirement in the intake's words, what to prepare
+  and what it is not. It opens offline and prints on one A4 page.
+- On one column a dock carries the brief's status and route until the brief is in sight.
+  Without scripts the words are plain words, the strip is a still and the page says where to
+  write instead.
+
+`phrase-model.js` holds the words and the rules, shared by the build and the page;
+`phrase-view.js` the markup both write; `content/phrase.mjs` the page; `phrase.js` what it does.
+
 ### See a settlement
 
 "See a settlement" opens the whole window and plays one payment by itself in fourteen seconds,
@@ -255,6 +287,7 @@ landing/
   content/
     pages.mjs, enterprise.mjs   page copy, metadata and social profiles
     marks.mjs                   the inline arrow, and which mark stands for which title
+    phrase.mjs                  the corridor planner's page
   public/
     index.html            the homepage: semantic markup, icon sprite, dialogs
     system.css            tokens, type, buttons, fields, header and footer
@@ -263,10 +296,13 @@ landing/
     app.js, site.js       dialogs and inquiry on the homepage; shared navigation
     marks.js              every pictogram and coin, for the pages and for the strip
     market.js             corridor guide and inquiry handoff
-    settlement-planner.js validated discovery selections and downloadable briefs
+    settlement-planner.js validated discovery selections, and the hour at both ends
+    phrase-model.js, phrase-view.js   the corridor planner's sentence: its words and markup
+    phrase.js             the corridor planner: the words, the strip, the brief, sending
+    brief-document.js     the corridor brief as one file that opens offline and prints on A4
     settlement-tour.js    "See a settlement": one payment, played by itself
     sample-receipt.js     its receipt, one file that opens offline and prints on one A4 page
-    commercial.js, commercial-model.js   planner and partner intake
+    commercial.js, commercial-model.js   the full intake form, and the brief model
     ribbon/               the strip
       fold.js             its shape: bend and twist along a constant length
       folds.js            the border, every page's place on the strip, where it stands

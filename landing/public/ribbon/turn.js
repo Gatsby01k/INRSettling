@@ -121,7 +121,7 @@ const CODES = Object.keys(COINS);
 function letter(places, { room, reach, far }) {
   const gap = 2 * reach, starts = [0, gap, far, far + gap].slice(0, places.length), length = starts.at(-1) + room;
   const sized = ({ abroad, india }) => COINS[abroad] && COINS[india] ? CODES : [abroad, india];
-  const cuts = side => places.flatMap((place, i) => place ? [{ text: place[side], ...sign(place[side]), sized: sized(place), at: (room / 2 + starts[i]) / length, align: 'center', line: .54, size: .4, room: room * .94 / length }] : []);
+  const cuts = side => places.flatMap((place, i) => place?.[side] ? [{ text: place[side], ...sign(place[side]), sized: sized(place), at: (room / 2 + starts[i]) / length, align: 'center', line: .54, size: .4, room: room * .94 / length }] : []);
   return { length, front: cuts('abroad'), back: cuts('india') };
 }
 // The side the money comes from is funded and the other delivered. `begins` is where the
@@ -137,11 +137,13 @@ export function standing(aspect, pair) {
 // the same place, so a sign that crosses the border shows its other side. The strip runs the
 // way the money does. A new pair is not swapped in: it is drawn through the border from the
 // side that funds the payment, until it stands where the old one stood. And when the money
-// turns round, the strip runs back, taking its colour with it.
-export async function borderStrip({ canvas, pair, sides, resolution = 4096, ...options }) {
+// turns round, the strip runs back, taking its colour with it. A payment that is held stops at
+// the border: nothing is cut beyond it, nothing beyond it is coloured, and the border is cut deep.
+export async function borderStrip({ canvas, pair, sides, held: holding = false, resolution = 4096, ...options }) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // `shown` stands on both sides of the border, `coming` is on its way there.
-  let shown = null, coming = null, queued = null, progress = 0, drawn = 0, view = null, cut = true, length = 1, stage = null, seen = false;
+  let shown = null, coming = null, queued = null, progress = 0, drawn = 0, view = null, cut = true, length = 1, stage = null, seen = false, held = holding ? 1 : 0;
+  const hold = on => { if (on === holding) return; holding = on; cut = true; stage?.run.wake(); };
   const turnTo = next => {
     if (same(next, coming ?? shown)) { queued = null; return; }
     // A pair on its way arrives first, a little faster, and only the latest request is kept.
@@ -165,19 +167,25 @@ export async function borderStrip({ canvas, pair, sides, resolution = 4096, ...o
       if (cut && stage) {
         cut = false;
         // The pair on its way waits beyond the side it comes from.
-        const made = letter(!coming ? [shown, shown] : way > 0 ? [coming, coming, shown, shown] : [shown, shown, coming, coming], view);
+        // Held, the currency the payment would arrive in is not cut: the strip shows only the
+        // side it set out from.
+        const stop = place => place && holding ? { ...place, [place.way > 0 ? 'india' : 'abroad']: null } : place;
+        const made = letter((!coming ? [shown, shown] : way > 0 ? [coming, coming, shown, shown] : [shown, shown, coming, coming]).map(stop), view);
         length = made.length;
         stage.metal.setRecord('pairs', drawRecord(made.front, { under: made.back, length, resolution }));
       }
       const turned = coming && shown && coming.way !== shown.way;
       const state = coloured(view, ((shown ?? coming)?.way ?? 1) > 0 ? turned ? way * travel : 0 : turned ? way * travel - far : -far);
+      held = still ? +holding : Math.max(0, Math.min(1, held + (holding ? 1 : -1) * passed / .6));
+      const holdingOn = held > 0 && held < 1;
+      if (held) { state.cool = [...state.cool.slice(0, 3), state.cool[3] * (1 - ease(held))]; state.border = [state.border[0], 1, ease(held)]; }
       nameSides(sides, state, aspect, height);
-      return { ...state, clock, flow: drawn + way * travel, busy: Boolean(coming) && (seen || still), record: { key: 'pairs', at: BORDER - reach - room / 2 - (coming && way > 0 ? far : 0) + way * travel, length, mix: 1 } };
+      return { ...state, clock, flow: drawn + way * travel, busy: (Boolean(coming) && (seen || still)) || holdingOn, record: { key: 'pairs', at: BORDER - reach - room / 2 - (coming && way > 0 ? far : 0) + way * travel, length, mix: 1 } };
     },
   });
   if (!stage) return null;
   // The first pair comes in once the strip is in front of the reader.
   new IntersectionObserver(([entry], watch) => { if (entry.isIntersecting) { seen = true; watch.disconnect(); stage.run.wake(); } }, { threshold: .4 }).observe(canvas);
   cut = true; turnTo(pair);
-  return { ...stage, turnTo };
+  return { ...stage, turnTo, hold };
 }

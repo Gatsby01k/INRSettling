@@ -18,12 +18,12 @@ const esc = text => String(text).replace(/[&<>"]/g, letter => ({ '&': '&amp;', '
 const decimals = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const longDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 // The rupee sign lives in Instrument Sans' extended set, so both of its files travel along.
-const FONTS = [
+export const FONTS = [
   ['Sora', '/assets/fonts/sora-latin-variable.woff2', '100 800', 'U+0000-02FF,U+2000-20A8,U+20AA-21FF'],
   ['Instrument Sans', '/assets/fonts/instrument-sans-latin-variable.woff2', '400 700', 'U+0000-00FF,U+2000-20A8,U+20AA-21FF'],
   ['Instrument Sans', '/assets/fonts/instrument-sans-latin-ext-variable.woff2', '400 700', 'U+0100-02FF,U+20A9-20B9'],
 ];
-const inline = async path => {
+export const inline = async path => {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path} is unavailable`);
   const blob = await response.blob();
@@ -117,7 +117,7 @@ tr > :last-child { text-align: right; white-space: nowrap; }
 `;
 
 // A band of interlaced waves, as engraved along the edge of a cheque or a banknote.
-function band() {
+export function band() {
   const lines = [];
   for (let i = 0; i < 8; i++) {
     const phase = i * Math.PI / 4;
@@ -134,7 +134,7 @@ function band() {
 }
 
 // The engraved strip of a settled record: the one the workspace cuts into its receipts.
-function mark(id) {
+export function mark(id) {
   const seed = [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7), height = .18 + (seed % 11) / 100;
   const { viewBox, ratio, body } = engraving({
     profile: FOLDS.opening.profile, pose: { ...FOLDS.opening.at, x: 0, y: 0, scale: 1 }, front: 1.5,

@@ -56,9 +56,10 @@ const drawn = await page.evaluate(async ({ only, listed }) => {
     zoom: frameHeight / height, shiftX: (frameWidth - 2 * left - width) / width, shiftY: (height + 2 * top - frameHeight) / height } });
   if (wanted('opening')) for (const [name, frame, [left, top, width, height], clear] of [['opening-wide', [1600, 1000], [-480, 0, 2080, 1120], -.42], ['opening-tall', [780, 1688], [0, 1004, 780, 684], -.16]])
     out[name] = save(width, height, 2, part(script.pose(0, frame[0] / frame[1], clear), frame, [left, top, width, height]), .8);
-  // The corridor strip with the pair each page starts from, into India. The stylesheet fills the
+  // The corridor strip with the pair each page starts from, into India (the planner's sentence
+  // starts from US dollars). The stylesheet fills the
   // stage with the picture, so it is as tall as the narrowest stage and loses height on a wider one.
-  if (wanted('corridor')) for (const [name, funding, delivery] of [['corridor', 'USDC', 'INR'], ['corridor-world', 'WORLD', 'INDIA']]) for (const [size, width, height] of [['', 1600, 720], ['-wide', 2880, 376]]) {
+  if (wanted('corridor')) for (const [name, funding, delivery] of [['corridor', 'USDC', 'INR'], ['corridor-usd', 'USD', 'INR'], ['corridor-world', 'WORLD', 'INDIA']]) for (const [size, width, height] of [['', 1600, 720], ['-wide', 2880, 376]]) {
     const { cut, state } = paired(width / height, corridor(funding, delivery)), key = `${name}${size}`;
     metal.setRecord(key, drawRecord(cut.front, { under: cut.back, length: cut.length, resolution: 4096 }));
     out[key] = save(width, height, 2, { ...state, record: { ...state.record, key } }, .8);
