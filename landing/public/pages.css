@@ -68,6 +68,7 @@
 
 .model, .notes { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 4rem clamp(2rem, 7vw, 8rem); align-items: start; padding-block: var(--section); scroll-margin-top: 0; }
 .bars + .notes { padding-top: clamp(4rem, 8vw, 8rem); }
+.model + .notes { padding-top: 0; }
 .model-steps > h2 { max-width: 9em; margin-bottom: clamp(2.5rem, 5vw, 5rem); }
 .model .sheet, .notes .sheet { position: sticky; top: calc(var(--header) + 2.5rem); }
 .sheet-head h2 { font: 600 1.0625rem/1.4 var(--text); letter-spacing: -.01em; }
@@ -97,6 +98,15 @@ aside.sheet .microprint { margin-top: .5rem; }
 .prose .strip-list li + li { margin-top: clamp(2rem, 3.4vw, 3.25rem); }
 .prose section > p { max-width: 38em; font-size: var(--size-lead); line-height: 1.52; letter-spacing: -.008em; color: var(--ink-2); }
 .prose section > p + p { margin-top: 1rem; }
+.prose code { font-size: .88em; overflow-wrap: anywhere; }
+.api-example { max-width: 100%; overflow-x: auto; margin-block: 1.5rem; padding: clamp(1rem, 3vw, 2rem); background: #06131f; color: #eef4f8; border-radius: .5rem; line-height: 1.55; }
+.api-example code { font-size: clamp(.75rem, 1.3vw, 1rem); }
+.match-report { width: 100%; border-collapse: collapse; margin-block: 1.75rem; font-variant-numeric: tabular-nums; font-size: clamp(.75rem, 2.8vw, 1.125rem); }
+.match-report caption { text-align: left; color: var(--ink-2); padding-bottom: .75rem; }
+.match-report :is(td, th) { padding: 1rem 0; text-align: right; border-top: 1px solid var(--line); }
+.match-report th:first-child { text-align: left; }
+.match-report tfoot { font-weight: 650; }
+.match-report tfoot tr > * { border-top-color: var(--ink); }
 .prose section > p a:not(.text-link) { color: var(--ink); text-underline-offset: .25em; text-decoration-thickness: 1.5px; overflow-wrap: anywhere; }
 .prose section > p .text-link, .prose > p .text-link { color: var(--ink); font-size: 1.0625rem; }
 .prose section > :is(.pairs, .strip-list, .states) + p { margin-top: 2rem; }

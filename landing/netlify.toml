@@ -34,6 +34,41 @@
   status = 301
 
 [[redirects]]
+  from = "/sample-report.html"
+  to = "/docs/reconciliation"
+  status = 301
+
+[[redirects]]
+  from = "/sample-report"
+  to = "/docs/reconciliation"
+  status = 301
+
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/assets/inrsettle-favicon.ico"
+  status = 301
+
+[[redirects]]
+  from = "/assets/favicon.ico"
+  to = "/assets/inrsettle-favicon.ico"
+  status = 301
+
+[[redirects]]
+  from = "/assets/brand-favicon.svg"
+  to = "/assets/inrsettle-favicon.svg"
+  status = 301
+
+[[redirects]]
+  from = "/assets/icon-180.png"
+  to = "/assets/inrsettle-icon-180.png"
+  status = 301
+
+[[redirects]]
+  from = "/assets/icon-512.png"
+  to = "/assets/inrsettle-icon-512.png"
+  status = 301
+
+[[redirects]]
   from = "/docs/reconciliation.html"
   to = "/docs/reconciliation"
   status = 301

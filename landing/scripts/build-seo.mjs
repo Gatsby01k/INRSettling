@@ -21,6 +21,7 @@ function metadata(page) {
       description: page.description, inLanguage: 'en', isPartOf: { '@id': url('/#website') },
       about: { '@id': url('/#organization') } },
   ];
+  if (page.lastmod) graph[2].dateModified = page.lastmod;
   if (page.path !== '/') {
     const crumbs = [{ name: brand, item: url('/') }];
     if (page.parent) crumbs.push({ name: pages.find(item => item.path === page.parent).label, item: url(page.parent) });
@@ -80,7 +81,7 @@ for (const page of pages) {
 await copyFile(new URL('../../reference/api/openapi.json', import.meta.url), resolve(root, 'docs/settlement-openapi.json'));
 await writeFile(resolve(root, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[home, ...pages].map(page => `  <url><loc>${url(page.path)}</loc></url>`).join('\n')}
+${[home, ...pages].map(page => `  <url><loc>${url(page.path)}</loc>${page.lastmod ? `<lastmod>${page.lastmod}</lastmod>` : ''}</url>`).join('\n')}
 </urlset>
 `);
 // Do not disallow /app: crawlers must be able to see its noindex response.

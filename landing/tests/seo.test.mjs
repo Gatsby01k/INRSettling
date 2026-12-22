@@ -207,3 +207,85 @@ test('legacy URLs reported by Search Console preserve their original intent', as
     assert.equal((await fetch(destination)).status, 200);
   }
 });
+
+test('the public report and retired icon paths redirect once to usable resources', async () => {
+  const redirects = [
+    ['/sample-report', '/docs/reconciliation', 'text/html'],
+    ['/favicon.ico', '/assets/inrsettle-favicon.ico', 'image/x-icon'],
+    ['/assets/favicon.ico', '/assets/inrsettle-favicon.ico', 'image/x-icon'],
+    ['/assets/brand-favicon.svg', '/assets/inrsettle-favicon.svg', 'image/svg+xml'],
+    ['/assets/icon-180.png', '/assets/inrsettle-icon-180.png', 'image/png'],
+    ['/assets/icon-512.png', '/assets/inrsettle-icon-512.png', 'image/png'],
+  ];
+  for (const file of ['vercel.json', 'landing/vercel.json']) {
+    const config = JSON.parse(await readFile(new URL(file, repo), 'utf8'));
+    for (const [source, destination] of redirects) {
+      assert.ok(config.redirects.some(rule => rule.source === source && rule.destination === destination && rule.permanent), file + source);
+    }
+  }
+  for (const [source, target, type] of [...redirects, ['/sample-report.html', '/docs/reconciliation', 'text/html']]) {
+    const response = await fetch(base + source + '?ref=test', { redirect: 'manual' });
+    assert.equal(response.status, 308, source);
+    assert.equal(response.headers.get('location'), target + '?ref=test');
+    const current = await fetch(base + target, { redirect: 'manual' });
+    assert.equal(current.status, 200, target);
+    assert.equal(current.headers.get('content-type').split(';')[0], type);
+  }
+});
+
+test('the downloadable report agrees with every invoice and the batch totals in rupees', async () => {
+  const page = documents.get('/docs/reconciliation');
+  assert.match(page, /id="sample-report"/);
+  const link = page.match(/href="([^"]+\.csv)" download/)[1];
+  const response = await fetch(base + link);
+  assert.match(response.headers.get('content-type'), /^text\/csv/);
+  const [header, ...rows] = (await response.text()).trim().split(/\r?\n/);
+  assert.match(header, /expected_minor_units,credited_minor_units,shortfall_minor_units/);
+  const totals = [0, 0, 0];
+  const cells = amounts => amounts.map(paise => '<td>' + (paise / 100).toLocaleString('en-IN') + '</td>').join('');
+  for (const row of rows) {
+    const [example, invoice, , , currency, expected, credited, shortfall, result] = row.split(',');
+    assert.equal(example, 'true');
+    assert.equal(currency, 'INR');
+    assert.equal(Number(expected) - Number(credited), Number(shortfall));
+    assert.equal(result, Number(shortfall) ? 'short_credit' : 'matched');
+    const amounts = [expected, credited, shortfall].map(Number);
+    amounts.forEach((value, index) => { totals[index] += value; });
+    assert.ok(page.includes(invoice + '</th>' + cells(amounts)), invoice);
+  }
+  assert.ok(page.includes('Total</th>' + cells(totals)));
+});
+
+test('the developer example matches the published sandbox contract', async () => {
+  const spec = await (await fetch(base + '/docs/settlement-openapi.json')).json();
+  const page = documents.get('/developers');
+  const example = page.match(/<code>POST (\/v1\/quotes)\n([\s\S]*?)\n\n({[\s\S]*?})<\/code>/);
+  const operation = spec.paths[example[1]].post;
+  const version = operation.parameters.find(param => param.name === 'INRSettle-Version');
+  assert.ok(example[2].includes(version.name + ': ' + version.schema.enum[0]));
+  const body = JSON.parse(example[3]);
+  assert.equal(body.direction, 'recipient_first');
+  assert.equal(body.funding_currency, 'USDT');
+  assert.deepEqual(body.recipient_amount, { currency: 'INR', minor_units: '125000000' });
+  assert.ok(operation.responses['201'] && spec.paths['/v1/settlements'].post.responses['202']);
+});
+
+test('modification dates agree across sitemap and structured data for edited pages only', async () => {
+  const sitemap = await (await fetch(base + '/sitemap.xml')).text();
+  for (const [path, page] of documents) {
+    const node = JSON.parse(page.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])['@graph'].find(item => item['@type'] === 'WebPage');
+    const entry = sitemap.split('<loc>' + origin + path + '</loc>')[1].split('</url>')[0];
+    assert.equal(entry, node.dateModified ? '<lastmod>' + node.dateModified + '</lastmod>' : '', path);
+    if (node.dateModified) assert.equal(new Date(node.dateModified).toISOString().slice(0, 10), node.dateModified);
+  }
+});
+
+test('the collection and payout comparison can be reached from the homepage without JavaScript', () => {
+  const main = documents.get('/').split('<main')[1].split('</main>')[0];
+  assert.match(main, /href="\/products\/digital-assets"/);
+  const product = documents.get('/products/digital-assets');
+  assert.match(product, /<h2[^>]*>INR collection to USDT settlement<\/h2>/);
+  assert.match(product, /<h2[^>]*>USDT funding to an INR payout<\/h2>/);
+  assert.match(product, /href="\/developers#quote-example"/);
+  assert.match(documents.get('/products/liquidity'), /href="\/docs\/reconciliation#sample-report"/);
+});

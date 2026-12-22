@@ -14,6 +14,11 @@ async function checkAvailability() {
     const response = await fetch('/api/opportunities', { cache: 'no-store', signal: AbortSignal.timeout(7000) });
     available = response.ok && (await response.json()).available === true;
   } catch { available = false; }
+  const checked = document.querySelector('[data-intake-checked]');
+  if (checked) {
+    checked.textContent = `Last check on this device · ${new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'long' })}`;
+    checked.hidden = false;
+  }
   for (const node of nodes) {
     node.textContent = available ? 'Commercial intake is accepting briefs.' : 'Online intake is temporarily unavailable. You can save the brief or contact our team for a general inquiry.';
     if (!available) {

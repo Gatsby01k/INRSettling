@@ -21,6 +21,36 @@
       "source": "/contact",
       "destination": "/request",
       "permanent": true
+    },
+    {
+      "source": "/sample-report",
+      "destination": "/docs/reconciliation",
+      "permanent": true
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/assets/inrsettle-favicon.ico",
+      "permanent": true
+    },
+    {
+      "source": "/assets/favicon.ico",
+      "destination": "/assets/inrsettle-favicon.ico",
+      "permanent": true
+    },
+    {
+      "source": "/assets/brand-favicon.svg",
+      "destination": "/assets/inrsettle-favicon.svg",
+      "permanent": true
+    },
+    {
+      "source": "/assets/icon-180.png",
+      "destination": "/assets/inrsettle-icon-180.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/icon-512.png",
+      "destination": "/assets/inrsettle-icon-512.png",
+      "permanent": true
     }
   ],
   "headers": [

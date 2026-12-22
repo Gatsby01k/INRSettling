@@ -1,5 +1,30 @@
 # Search appearance and indexing
 
+## Public site update — 22 December 2026
+
+The sitemap contains 34 canonical pages. Maintain the homepage body in
+`public/index.html` outside the generated blocks. Edit resource copy in
+`content/pages.mjs` and product and guide copy in `content/enterprise.mjs`.
+Run `node landing/scripts/build-seo.mjs` from the repository root. Regenerate
+HTML before running `node --test 'landing/tests/*.test.mjs'`.
+
+Set a page’s optional `lastmod` to the date of a substantial content change.
+The generator uses that date for both the sitemap and WebPage.dateModified.
+Keep it unchanged on rebuilds and remove it if the actual date is unknown.
+See [Google’s sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
+
+The [sample report](/landing/public/docs/reconciliation-example.csv) contains
+fictional invoices. Its amounts are in paise. Tests compare the file with the
+rupee amounts and totals in the HTML. Keep operational and customer data out
+of the examples. Both INR and USDT directions are planning scenarios. The API
+example covers a simulated INR payout only.
+
+After deployment, verify that `/sample-report` permanently redirects to
+`/docs/reconciliation`, the sample CSV downloads, and the old icon URLs lead
+to their current files. Check coverage for the documentation, digital assets
+and status pages separately in URL Inspection. Compare clicks and impressions
+by query and destination over equal, complete 28-day windows after recrawling.
+
 ## Audit — 2 October 2026
 
 Direct public HTTP requests confirmed the following production responses before

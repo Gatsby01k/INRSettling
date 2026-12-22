@@ -1,0 +1,3 @@
+example_only,invoice_id,settlement_id,provider_reference,currency,expected_minor_units,credited_minor_units,shortfall_minor_units,match_result
+true,INV-10482,STL-10482,DEMO-01,INR,125000000,125000000,0,matched
+true,INV-10483,STL-10483,DEMO-02,INR,8000000,7950000,50000,short_credit

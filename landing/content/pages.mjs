@@ -12,32 +12,65 @@ export const socialProfiles = [
   { label: 'Telegram', url: 'https://t.me/INRSettle' },
 ];
 export const twitterHandle = '@INRSettle';
-export const legacyRedirects = { '/legal/privacy': '/privacy', '/contact': '/request' };
+export const legacyRedirects = {
+  '/legal/privacy': '/privacy',
+  '/contact': '/request',
+  '/sample-report': '/docs/reconciliation',
+  '/favicon.ico': '/assets/inrsettle-favicon.ico',
+  '/assets/favicon.ico': '/assets/inrsettle-favicon.ico',
+  '/assets/brand-favicon.svg': '/assets/inrsettle-favicon.svg',
+  '/assets/icon-180.png': '/assets/inrsettle-icon-180.png',
+  '/assets/icon-512.png': '/assets/inrsettle-icon-512.png',
+};
 export const home = {
   path: '/',
   title: 'INRSettle | Cross-Border Settlement Infrastructure for India',
-  description: 'Plan India-linked payment and settlement workflows. Review corridor requirements, reconciliation and professional partnerships with INRSettle.',
+  description: 'Plan cross-border payments into and out of India. Compare INR collection and payout workflows, test the settlement API in a sandbox and reconcile delivery.',
+  lastmod: '2026-12-22',
 };
 
 export const pages = [
   {
     path: '/developers', library: true, words: ['Beneficiaries', 'Quotes', 'Authorization', 'Status', 'Reconciliation'], label: 'Developers',
-    title: 'India Settlement API & Integration | INRSettle',
-    description: 'Explore the INRSettle integration model for India-linked settlement: beneficiaries, quotes, preflight, authorization, status updates and reconciliation.',
-    heading: 'Connect your platform. Keep the settlement clear.',
-    intro: 'Bring India-linked settlement into your payment product through a shared workflow for beneficiaries, quotes, authorization, execution status and reconciliation.',
-    body: `<section><h2>A recipient-first settlement workflow</h2><p>Start with a verified Indian beneficiary, the exact INR amount the recipient should receive and the commercial purpose. Funding currency, payment requirements, FX and provider execution belong to the same settlement record.</p><ol class="strip-list"><li><h3>Prepare the instruction</h3><p>Define beneficiary, recipient amount, purpose and your own reference. Check the requirements and quote before asking for authorization.</p></li><li><h3>Authorize and observe</h3><p>Keep creation and authorization as separate permissions. Follow the recorded state and address a specific requirement when action is needed.</p></li><li><h3>Reconcile the result</h3><p>Connect delivery evidence, provider references and the final receipt to your own operating records.</p></li></ol></section>
+    title: 'India Settlement API – Sandbox & OpenAPI | INRSettle',
+    description: 'Download the OpenAPI specification and test an INR payout quote. Follow the sandbox flow from beneficiary checks through authorization to a reconciled receipt.',
+    heading: 'Test the India settlement API.',
+    intro: 'Start with a simulated INR payout. Request a quote, check the beneficiary and follow the settlement through to its receipt in a partner sandbox.',
+    lastmod: '2026-12-22',
+    action: ['/docs/settlement-openapi.json', 'Open the API specification'],
+    body: `<section id="quote-example"><h2>Request a sandbox quote</h2>
+        <p>Suppose a supplier should receive ₹12,50,000. With recipient-first pricing, the request fixes the amount in paise. Send 125000000 as a string to preserve the exact value.</p>
+        <pre class="api-example" tabindex="0" aria-label="Example sandbox quote request"><code>POST /v1/quotes
+Authorization: Bearer TEST_KEY
+INRSettle-Version: 2026-08-31
+Content-Type: application/json
+Idempotency-Key: demo-quote-10482
+
+{
+  "direction": "recipient_first",
+  "recipient_amount": {
+    "currency": "INR",
+    "minor_units": "125000000"
+  },
+  "funding_currency": "USDT"
+}</code></pre>
+        <p>Use your sandbox base URL and replace <code>TEST_KEY</code> with your sandbox key on the server. A successful request returns <code>201 Created</code>. Save the quote <code>id</code> and check the recipient amount, funding amount, FX rate and fees. This simulation moves no money.</p>
+        <p>Pass the ID as <code>quote_id</code> with a verified beneficiary and purpose code to <code>POST /v1/settlements</code>. A <code>202 Accepted</code> response starts preflight. Check the <a href="/docs#settlement-states">settlement status</a> before authorization and compare eventual delivery with the <a href="/docs/reconciliation#sample-report">sample reconciliation report</a>.</p>
+      </section>
+      <section><h2>A recipient-first settlement workflow</h2><p>Start with a verified Indian beneficiary, the exact INR amount the recipient should receive and the commercial purpose. Funding currency, payment requirements, FX and provider execution belong to the same settlement record.</p><ol class="strip-list"><li><h3>Prepare the instruction</h3><p>Define beneficiary, recipient amount, purpose and your own reference. Check the requirements and quote before asking for authorization.</p></li><li><h3>Authorize and observe</h3><p>Keep creation and authorization as separate permissions. Follow the recorded state and address a specific requirement when action is needed.</p></li><li><h3>Reconcile the result</h3><p>Connect delivery evidence, provider references and the final receipt to your own operating records.</p></li></ol></section>
       <section><h2>Integration boundaries to agree</h2><div class="pairs"><article><h3>Workspace and environment</h3><p>Credentials are scoped to a workspace and environment. Sandbox and live records remain separate.</p></article><article><h3>Safe retries</h3><p>Use a stable idempotency key for each logical settlement creation or authorization. An uncertain provider outcome needs review before resubmission.</p></article><article><h3>Event delivery</h3><p>Verify webhook signatures, record event identifiers and tolerate duplicate deliveries. Your system should not infer finality from a single provider response.</p></article><article><h3>Evidence and receipts</h3><p>Retain settlement references and reconciliation outcomes so your team can trace the result after execution.</p></article></div></section>
       <section><h2>Sandbox API reference</h2><p>Run the INRSettle partner runtime in your own sandbox or discuss test access. Use workspace-scoped sandbox credentials, the version header defined by the contract, and idempotency keys for retries.</p><p><a href="/docs/settlement-openapi.json">Download the sandbox OpenAPI specification</a> · <a href="/request?audience=payments&amp;entry=developers&amp;integration=api">Discuss sandbox integration</a></p></section><section><h2>Plan an integration with our team</h2><p>Share your business role, jurisdictions, proposed funding currency, Indian destination, use case and indicative volume. We will discuss route eligibility, provider responsibilities, access and acceptance criteria.</p><p>The public workspace is a demonstration. API access, supported routes and commercial terms are confirmed during onboarding; this website does not issue production credentials or initiate payments.</p><p><a class="text-link" href="/docs/integration">Review the provider integration model ${arrow}</a></p></section>`,
   },
   {
     path: '/docs', library: true, words: ['Instruction', 'Preflight', 'Execution', 'Reconciliation'], label: 'Documentation',
-    title: 'India Settlement Workflow & Documentation | INRSettle',
-    description: 'Understand the INRSettle operating model: beneficiary verification, quotes, preflight, approval, provider execution, reconciliation and settlement receipts.',
-    heading: 'Understand the workflow. Follow the evidence.',
-    intro: 'A settlement brings the recipient, agreed terms, execution and result into one record. Start with the lifecycle, then review integration and operating controls.',
+    title: 'INR Settlement Guide – Payouts, Status & Receipts | INRSettle',
+    description: 'Trace an INR payout from an approved instruction to a bank credit. Check five settlement states, provider evidence and a sample reconciliation report.',
+    heading: 'Follow an INR payout from start to finish.',
+    intro: 'Use the five settlement states to decide when to wait, request evidence or reconcile a payout against an invoice.',
+    action: ['/docs/reconciliation#sample-report', 'See a sample report'],
+    lastmod: '2026-12-22',
     body: `<section><h2>From instruction to final record</h2><ol class="strip-list"><li><h3>Define the recipient and terms</h3><p>Identify a verified Indian beneficiary, the required recipient INR amount, payment purpose and funding currency. Link the instruction to a commercial reference.</p></li><li><h3>Check requirements before authorization</h3><p>Preflight identifies outstanding requirements. Review the quote, fees and validity, then authorize the agreed settlement under the workspace policy.</p></li><li><h3>Observe execution</h3><p>Funding, payout execution and provider observations are tracked against the instruction. Exceptions need an explicit resolution rather than an assumed success.</p></li><li><h3>Reconcile and retain the result</h3><p>Match delivery evidence to the expected amount and recipient. A settled outcome is supported by reconciliation and a final receipt.</p></li></ol></section>
-      <section><h2>Five customer-facing states</h2><dl class="states"><div><dt>Ready</dt><dd>The requirements are satisfied; execution has not been authorized.</dd></div><div><dt>Settling</dt><dd>The authorized settlement is progressing through execution.</dd></div><div><dt>Settled</dt><dd>Delivery and reconciliation support the final result; the receipt is available.</dd></div><div><dt>Action required</dt><dd>A stated requirement or exception needs attention.</dd></div><div><dt>Cancelled</dt><dd>The settlement did not complete and has a recorded resolution.</dd></div></dl><p>The demo illustrates these states. It does not represent a live provider connection or a completed financial transaction.</p></section>
+      <section id="settlement-states"><h2>Five settlement states</h2><dl class="states"><div><dt>Ready</dt><dd>The requirements are satisfied; execution has not been authorized.</dd></div><div><dt>Settling</dt><dd>The authorized settlement is progressing through execution.</dd></div><div><dt>Settled</dt><dd>Delivery and reconciliation support the final result; the receipt is available.</dd></div><div><dt>Action required</dt><dd>A stated requirement or exception needs attention.</dd></div><div><dt>Cancelled</dt><dd>The settlement did not complete and has a recorded resolution.</dd></div></dl><p>In the <a href="/developers#quote-example">sandbox API example</a>, the settlement can briefly have a null status while preflight runs. Wait for the next update before treating an instruction as ready. The demo uses simulated records.</p></section>
       <section><h2>Explore the operating model</h2><div class="pairs"><a class="pair-link" href="/docs/integration"><h3>Provider integration</h3><p>Funding, provider execution, status observations and evidence boundaries.</p><span class="text-link">Read the integration guide ${arrow}</span></a><a class="pair-link" href="/developers"><h3>Platform integration</h3><p>Beneficiaries, quotes, authorization, safe retries and event delivery.</p><span class="text-link">Explore developer workflows ${arrow}</span></a><a class="pair-link" href="/security"><h3>Operating controls</h3><p>Workspace scope, permissions, financial integrity and demo access.</p><span class="text-link">Review the security model ${arrow}</span></a><a class="pair-link" href="/docs/reconciliation"><h3>Reconciliation and receipts</h3><p>Match delivery evidence to the instruction and retain the final record.</p><span class="text-link">Review settlement evidence ${arrow}</span></a></div></section>`,
   },
   {
@@ -52,11 +85,30 @@ export const pages = [
   },
   {
     path: '/docs/reconciliation', library: true, words: ['Instruction', 'Provider reference', 'Delivery evidence', 'Receipt'], label: 'Reconciliation', parent: '/docs',
-    title: 'Settlement Reconciliation & Receipts | INRSettle',
-    description: 'Understand settlement reconciliation with INRSettle: match delivery evidence to the expected recipient and INR amount, resolve exceptions and retain receipts.',
-    heading: 'Match the evidence. Retain the final record.',
-    intro: 'A provider status is an observation. Reconciliation connects the expected settlement to delivery evidence and a record your operations team can trace.',
-    body: `<section><h2>Start with the authorized instruction</h2><p>Keep the beneficiary, required recipient INR amount, payment purpose and agreed terms together. Your own external reference connects this instruction to your commercial records.</p><p>Compare the observed outcome with those terms. An accepted provider request or a successful status message does not, on its own, establish the final reconciled result.</p></section>
+    title: 'INR Settlement Reconciliation Report & Sample CSV | INRSettle',
+    description: 'Download a sample settlement report in CSV. Match an invoice to an INR bank credit, trace provider references and investigate a partial payout.',
+    heading: 'Reconcile an INR payout.',
+    intro: 'Match each invoice to its settlement instruction and the amount credited to the recipient. Try the sample report with one exact match and one short payment.',
+    action: ['#sample-report', 'View sample report'],
+    lastmod: '2026-12-22',
+    body: `<section id="sample-report"><h2>Sample settlement report</h2>
+        <p>These two fictional invoices show how to check an INR payout batch. The CSV uses integer paise throughout. Divide by 100 to compare its amounts with a bank statement in rupees.</p>
+        <div data-nosnippet>
+          <table class="match-report">
+            <caption>Example batch · INR</caption>
+            <thead><tr><th scope="col">Invoice</th><th scope="col">Expected</th><th scope="col">Credited</th><th scope="col">Shortfall</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">INV-10482</th><td>12,50,000</td><td>12,50,000</td><td>0</td></tr>
+              <tr><th scope="row">INV-10483</th><td>80,000</td><td>79,500</td><td>500</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Total</th><td>13,30,000</td><td>13,29,500</td><td>500</td></tr></tfoot>
+          </table>
+        </div>
+        <p><a href="/docs/reconciliation-example.csv" download>Download the sample report (CSV)</a></p>
+        <p>Join each invoice to its settlement ID, then find the provider reference in the delivery record. For INV-10482, the recorded credit matches the amount due. Confirm the recipient before closing the invoice.</p>
+        <p>For INV-10483, keep the ₹500 difference open. Ask the provider to trace DEMO-02 against the credit and any separate fee entry. Record the explanation and supporting evidence before deciding whether any balance remains due.</p>
+      </section>
+      <section><h2>Start with the authorized instruction</h2><p>Keep the beneficiary, required recipient INR amount, payment purpose and agreed terms together. Your own external reference connects this instruction to your commercial records.</p><p>Compare the observed outcome with those terms. An accepted provider request or a successful status message does not, on its own, establish the final reconciled result.</p></section>
       <section><h2>Build a traceable evidence chain</h2><ol class="strip-list"><li><h3>Preserve the provider reference</h3><p>Record which payout the provider observed, when the observation arrived and which instruction it relates to. Verify the source of status events.</p></li><li><h3>Match the delivery details</h3><p>Check the recipient, expected amount and relevant provider or bank reference. Keep the evidence source attached to the reconciliation record.</p></li><li><h3>Resolve mismatches explicitly</h3><p>A partial credit, rejection or uncertain outcome needs a stated resolution. Do not replace the original instruction or infer a new payout from a timeout.</p></li><li><h3>Retain the final receipt</h3><p>Once the settlement has a supported final result, keep the receipt and its settlement reference with your operational records.</p></li></ol></section>
       <section><h2>Agree your reconciliation handoff</h2><p>Discuss evidence sources, reference mapping, exception ownership and the record your team needs after settlement. Funding methods, provider responsibilities and production availability are confirmed for the proposed route during onboarding.</p><p>The public workspace contains illustrative records. A demo receipt is not evidence of a financial transaction.</p><p><a class="text-link" href="/docs/integration">Review provider responsibilities ${arrow}</a></p></section>`,
   },

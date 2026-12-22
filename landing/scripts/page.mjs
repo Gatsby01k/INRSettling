@@ -105,7 +105,10 @@ function content(page) {
   const parts = [];
   if (page.flow && !page.form) parts.push(bars(page.flow));
   if (page.routes) parts.push(explorer(page.routes));
-  if (page.operatingSteps) parts.push(model(page));
+  if (page.operatingSteps) {
+    parts.push(model(page));
+    if (page.body) parts.push(notes({ body: page.body }));
+  }
   else if (page.form) parts.push(`<section class="tool page" aria-label="${page.label}" data-reveal>${enterpriseForm(page.form)}</section>`);
   else if (page.library) parts.push(library(page));
   else parts.push(notes(page));
