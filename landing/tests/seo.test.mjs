@@ -101,12 +101,19 @@ test('sitemap lists only canonical public pages and robots allows noindex to be 
   assert.ok(!/Disallow:\s*\/app/.test(robots));
 });
 
-test('social previews reference a publicly readable 1200 × 630 PNG', async () => {
+// A JPEG says its size in its frame header, the first segment marked C0 to C3.
+function jpegSize(file) {
+  assert.equal(file.readUInt16BE(0), 0xffd8, 'starts as a JPEG');
+  for (let at = 2; at < file.length; at += 2 + file.readUInt16BE(at + 2)) if ([0xffc0, 0xffc1, 0xffc2, 0xffc3].includes(file.readUInt16BE(at))) return [file.readUInt16BE(at + 7), file.readUInt16BE(at + 5)];
+}
+
+test('social previews reference a publicly readable 1200 × 630 JPEG', async () => {
   const images = new Set();
   for (const html of documents.values()) {
     assert.equal(meta(html, 'name', 'twitter:card')[0], 'summary_large_image');
     assert.equal(meta(html, 'property', 'og:image:width')[0], '1200');
     assert.equal(meta(html, 'property', 'og:image:height')[0], '630');
+    assert.equal(meta(html, 'property', 'og:image:type')[0], 'image/jpeg');
     const image = meta(html, 'property', 'og:image')[0];
     assert.equal(meta(html, 'name', 'twitter:image')[0], image);
     images.add(new URL(image).pathname);
@@ -114,12 +121,10 @@ test('social previews reference a publicly readable 1200 × 630 PNG', async () =
   for (const path of images) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get('content-type'), 'image/png');
-    const png = Buffer.from(await response.arrayBuffer());
-    assert.equal(png.subarray(1, 4).toString(), 'PNG');
-    assert.equal(png.readUInt32BE(16), 1200);
-    assert.equal(png.readUInt32BE(20), 630);
-    assert.ok(png.length < 500000, 'keep the sharing asset lightweight');
+    assert.equal(response.headers.get('content-type'), 'image/jpeg');
+    const picture = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual(jpegSize(picture), [1200, 630]);
+    assert.ok(picture.length < 500000, 'keep the sharing asset lightweight');
   }
 });
 
@@ -211,11 +216,19 @@ test('legacy URLs reported by Search Console preserve their original intent', as
 test('the public report and retired icon paths redirect once to usable resources', async () => {
   const redirects = [
     ['/sample-report', '/docs/reconciliation', 'text/html'],
-    ['/favicon.ico', '/assets/inrsettle-favicon.ico', 'image/x-icon'],
-    ['/assets/favicon.ico', '/assets/inrsettle-favicon.ico', 'image/x-icon'],
-    ['/assets/brand-favicon.svg', '/assets/inrsettle-favicon.svg', 'image/svg+xml'],
-    ['/assets/icon-180.png', '/assets/inrsettle-icon-180.png', 'image/png'],
-    ['/assets/icon-512.png', '/assets/inrsettle-icon-512.png', 'image/png'],
+    ['/favicon.ico', '/assets/inrsettle-s.ico', 'image/x-icon'],
+    ['/assets/favicon.ico', '/assets/inrsettle-s.ico', 'image/x-icon'],
+    ['/assets/brand-favicon.svg', '/assets/inrsettle-s-96.png', 'image/png'],
+    ['/assets/icon-180.png', '/assets/inrsettle-s-180.png', 'image/png'],
+    ['/assets/icon-512.png', '/assets/inrsettle-s-512.png', 'image/png'],
+    ['/assets/inrsettle-favicon.ico', '/assets/inrsettle-s.ico', 'image/x-icon'],
+    ['/assets/inrsettle-favicon.svg', '/assets/inrsettle-s-96.png', 'image/png'],
+    ['/assets/inrsettle-icon-180.png', '/assets/inrsettle-s-180.png', 'image/png'],
+    ['/assets/inrsettle-icon-512.png', '/assets/inrsettle-s-512.png', 'image/png'],
+    ['/assets/inrsettle-wordmark.svg', '/assets/inrsettle-logo.webp', 'image/webp'],
+    ['/assets/inrsettle-wordmark-light.svg', '/assets/inrsettle-logo-night.webp', 'image/webp'],
+    ['/assets/inrsettle-symbol.svg', '/assets/inrsettle-s.webp', 'image/webp'],
+    ['/assets/share-one-ribbon-4.png', '/assets/share-planet-1.jpg', 'image/jpeg'],
   ];
   for (const file of ['vercel.json', 'landing/vercel.json']) {
     const config = JSON.parse(await readFile(new URL(file, repo), 'utf8'));

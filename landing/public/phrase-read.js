@@ -4,7 +4,7 @@
 // where it was said, so the page can show the words it understood. What was not said keeps a
 // starting value and is marked as assumed, for the person to confirm with a tap. Nothing leaves
 // the browser: the reading is a few lists of words and the order they come in.
-import { HOME_MONEY, SAY, UNSTATED } from './phrase-model.js';
+import { HOME_MONEY, SAY, UNSTATED, blocked } from './phrase-model.js';
 
 // The text with curly quotes, dashes and odd spaces made plain, letter for letter, so whatever
 // is found in one is at the same place in the other.
@@ -76,7 +76,12 @@ const MONEY_EXACT = Object.entries(MONEY).map(([code, names]) => [code, new RegE
 const MONEY_WORDS = Object.values(MONEY).flat().filter(name => !name.includes('$') && name.length > 1).sort((a, b) => b.length - a.length).map(phrase).join('|');
 // The rough worth of each in US dollars, only to place an amount in a band of monthly volume.
 // It is never shown, and it is no rate.
-const WORTH = { USD: 1, USDT: 1, USDC: 1, EUR: 1.1, GBP: 1.25, AED: 0.27, SGD: 0.75, INR: 0.012, other: 1 };
+const WORTH = { USD: 1, USDT: 1, USDC: 1, EUR: 1.1, GBP: 1.25, AED: 0.27, SGD: 0.75, INR: 0.012 };
+// Forty million yen is not forty million dollars: the brief calls these one "other currency",
+// and an amount in them is still weighed as what it is.
+const OTHER_WORTH = [[/yen|jpy/i, 0.0065], [/yuan|cny|rmb/i, 0.14], [/cad|c\$|canadian/i, 0.73], [/aud|a\$|australian/i, 0.66], [/nz\$|new zealand/i, 0.6], [/hkd|hk\$|hong kong/i, 0.13],
+  [/chf|franc/i, 1.15], [/sar|qar|riyal/i, 0.27], [/ringgit/i, 0.22], [/baht/i, 0.029], [/naira/i, 0.0007], [/shilling/i, 0.0077]];
+const worth = (code, word = '') => WORTH[code] ?? OTHER_WORTH.find(([re]) => re.test(word))?.[1] ?? 1;
 
 // An amount: a sign or code, a number in figures or words, a scale, a currency and how often.
 // A scale of one letter must touch its number, so "B2B" is never two billion.
@@ -223,6 +228,9 @@ const each = (re, text, make) => { re.lastIndex = 0; return [...text.matchAll(re
 
 function amounts(text, lower) {
   const found = [];
+  // An amount said without its money is in the money the sentence names. The rupee is what
+  // arrives, so it is taken for the amount's own only where it stands beside it.
+  const named = MONEY_PATTERNS.filter(([code]) => code !== 'INR').flatMap(([code, re]) => each(re, text, m => ({ code, word: m[0], start: m.index }))).sort((a, b) => a.start - b.start)[0];
   const take = (m, weight) => {
     const { sign, sign2, figure, spoken, hundred, after, often, oftenWord } = m.groups;
     const unit = m.groups.scale ?? m.groups.scaleShort;
@@ -238,7 +246,7 @@ function amounts(text, lower) {
     const per = PER_MONTH[(often || oftenWord || 'month').toLowerCase().replace(/\./g, '')] ?? 1;
     const yearly = !often && !oftenWord && /\b(?:annual(?:ly)?|yearly|per (?:year|annum)|a year)\b/.test(lower.slice(Math.max(0, start - 40), start) + lower.slice(end, end + 20));
     found.push({ group: 'money', field: 'volume', start, end, weight: weight + (often || oftenWord ? 1 : 0), code,
-      monthly: number * (yearly ? 1 / 12 : per) * (WORTH[code ?? 'USD'] ?? 1) });
+      monthly: number * (yearly ? 1 / 12 : per) * (code ? worth(code, after ?? sign ?? sign2) : named ? worth(named.code, named.word) : 1) });
   };
   for (const m of text.matchAll(RANGE)) take(m, 5);
   for (const m of text.matchAll(AMOUNT)) take(m, 4);
@@ -421,5 +429,23 @@ export function read(raw) {
     input: Object.fromEntries(ordered.map(field => [field, input[field]])),
     heard,
     marks: marks.sort((a, b) => a.start - b.start || b.end - a.end).filter((one, i, all) => !all.slice(0, i).some(other => overlaps(one, other))),
+  };
+}
+
+// The same words as the strip on the first screen tells them: the pair of currencies its coins
+// carry, the way the money goes and the amount. Only what was said is there: a side that was not
+// named is left out, and so is an amount. Nothing is told of an activity INRSettle does not accept.
+// A country goes by the short name the world knows it by.
+const BRIEFLY = { 'United Arab Emirates': 'UAE', 'United Kingdom': 'UK', 'United States': 'USA', 'Not stated': '' };
+const placed = name => (BRIEFLY[name] ?? name).toUpperCase();
+export function legend(words) {
+  const { input, heard, marks } = read(words);
+  if (!heard.size || blocked(input)) return null;
+  const outward = input.direction === 'from-india', abroad = outward ? input.settlementCurrency : input.currency;
+  const [home, other] = [placed(input.jurisdiction), placed(input.market)], far = home === 'INDIA' ? other : home, amount = marks.find(mark => mark.field === 'volume');
+  return {
+    from: input.currency, to: input.settlementCurrency, abroad, outward, direction: input.direction,
+    route: far && far !== 'INDIA' ? (outward ? `INDIA → ${far}` : `${far} → INDIA`) : outward ? 'OUT OF INDIA' : 'INTO INDIA',
+    amount: amount && /\d/.test(words.slice(amount.start, amount.end)) ? words.slice(amount.start, amount.end).replace(/^(?:about|around|roughly|approximately|approx\.?|some|~)\s*/i, '').toUpperCase() : '',
   };
 }

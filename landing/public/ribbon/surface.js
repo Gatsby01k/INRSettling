@@ -140,31 +140,34 @@ function paintPrint(width) {
 // The signs on the two faces of the coin a payment travels in, as heights: red is the dollar
 // on its six-sided face, green the rupee on its round one. Softened, so that the relief has a
 // bevel that catches the light.
-export function drawSigns(size = 512) {
+export function drawSigns(size = 512, code = 'USD', turned = false) {
+  // The first face of a coin is the sender's; for a payment out of India that is the rupee.
+  const [abroad, india] = turned ? ['#0f0', '#f00'] : ['#f00', '#0f0'];
   const ink = surface(size, size);
   ink.fillStyle = '#000'; ink.fillRect(0, 0, size, size);
   ink.globalCompositeOperation = 'lighter';
-  ink.fillStyle = '#f00';
-  const cap = size * .36;
+  ink.fillStyle = abroad;
+  const [sign] = COINS[code] ?? ['FX'], cap = size * (sign.length > 2 ? .19 : sign.length > 1 ? .27 : .36);
   ink.font = `650 ${cap / .7}px ${FACE}`; ink.textAlign = 'center'; ink.textBaseline = 'alphabetic';
-  ink.fillText('$', size / 2, size / 2 + cap / 2);
-  ink.fillStyle = ink.strokeStyle = '#0f0';
+  ink.fillText(sign, size / 2, size / 2 + cap / 2);
+  ink.fillStyle = ink.strokeStyle = india;
   ink.save();
   ink.translate(size * .04, size * .04); ink.scale(size * .92 / 32, size * .92 / 32); ink.translate(RUPEE_IN_COIN.x, RUPEE_IN_COIN.y); ink.scale(RUPEE_IN_COIN.scale, RUPEE_IN_COIN.scale);
   ink.lineWidth = 2.5 / RUPEE_IN_COIN.scale; ink.lineCap = 'butt';
   ink.stroke(new Path2D(MARKS.rupee.ink)); ink.fill(new Path2D(MARKS.rupee.strip));
   ink.restore();
-  // Two passes of a box blur each way come close to a gaussian, the same in every browser.
-  const image = ink.getImageData(0, 0, size, size), data = image.data, reach = Math.round(size / 110), line = new Float32Array(size);
-  for (let pass = 0; pass < 4; pass++) for (let a = 0; a < size; a++) for (const channel of [0, 1]) {
-    const across = pass % 2 === 0, at = b => (across ? a * size + b : b * size + a) * 4 + channel;
-    let sum = 0;
-    for (let b = -reach; b <= reach; b++) sum += data[at(Math.min(size - 1, Math.max(0, b)))];
-    for (let b = 0; b < size; b++) {
-      line[b] = sum / (reach * 2 + 1);
-      sum += data[at(Math.min(size - 1, b + reach + 1))] - data[at(Math.max(0, b - reach))];
+  // Two passes of a box blur each way come close to a gaussian, the same in every browser. It is
+  // plain counting along the bytes, for a coin can change its face while the strip is moving.
+  const image = ink.getImageData(0, 0, size, size), data = image.data, reach = Math.round(size / 110), wide = reach * 2 + 1, last = size - 1, line = new Uint8ClampedArray(size);
+  for (let pass = 0; pass < 4; pass++) for (let channel = 0; channel < 2; channel++) for (let a = 0; a < size; a++) {
+    const step = pass % 2 ? size * 4 : 4, from = a * (pass % 2 ? 4 : size * 4) + channel, first = data[from], end = data[from + last * step];
+    for (let b = 0, at = from; b < size; b++, at += step) line[b] = data[at];
+    let sum = first * (reach + 1);
+    for (let b = 1; b <= reach; b++) sum += line[b];
+    for (let b = 0, at = from; b < size; b++, at += step) {
+      data[at] = sum / wide;
+      sum += (b + reach < last ? line[b + reach + 1] : end) - (b > reach ? line[b - reach] : first);
     }
-    for (let b = 0; b < size; b++) data[at(b)] = line[b];
   }
   return image;
 }

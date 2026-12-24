@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pages } from '../content/pages.mjs';
-import { carry } from '../scripts/shell.mjs';
+import { carry, turning } from '../scripts/shell.mjs';
 
 const site = new URL('../public/', import.meta.url);
 const read = name => readFile(new URL(name, site), 'utf8');
@@ -45,7 +45,11 @@ test('a page opens without a script, and nothing further down waits for one that
   const still = system.slice(system.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(still, /\.js \.reveal \{ opacity: 1; translate: none; \}/);
   assert.match(still, /\[data-enter\], \.word > span \{ animation: none; \}/);
-  assert.match(system, /@media print \{[^\n]*\.js \.reveal \{ opacity: 1 !important; translate: none !important; \} \[data-enter\], \.word > span \{ animation: none !important; translate: none !important; \}/);
+  // On paper nothing waits to be scrolled to, and only the words are printed.
+  const print = system.slice(system.indexOf('@media print {'));
+  assert.match(print, /\*, \*::before, \*::after \{[^\n]*animation: none !important; transition: none !important; \}/);
+  assert.match(print, /\.js \.reveal, \[data-enter\], \.word > span \{ opacity: 1 !important; translate: none !important; \}/);
+  assert.match(print, /\.skip-link, [^\n]*\.site-footer, \.next, [^\n]*canvas, \.fold-still, [^\n]*\{ display: none !important; \}/);
   assert.match(script, /if \(!matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) \{/);
   // If the script itself cannot be fetched, the page forgets that scripts run.
   for (const [name, html] of documents) assert.match(html, /<script type="module" src="\/site\.js" onerror="document\.documentElement\.className = ''"><\/script>/, name);
@@ -85,6 +89,11 @@ test('every page hands the strip on, and takes it, with the same script', () => 
   const held = carry.match(/\/\^([a-z]+)\/\.test\(a\.animationName/)?.[1];
   for (const [, name] of system.matchAll(/^(?:\[data-enter\]|h1\[data-enter\])[^{\n]*\{ animation: ([\w-]+) /gm)) assert.ok(name.startsWith(held), `${name} is held`);
   for (const [name, html] of documents) assert.ok(html.includes(carry), name);
+  // A browser asks whether pages turn into one another before it has fetched a stylesheet, so
+  // the answer stands in the page itself, ahead of the script that takes the strip over. A
+  // person who asked for less movement gets none.
+  assert.match(turning, /@view-transition\{navigation:auto\}@media \(prefers-reduced-motion:reduce\)\{@view-transition\{navigation:none\}\}/);
+  for (const [name, html] of documents) assert.ok(html.indexOf(turning) > 0 && html.indexOf(turning) < html.indexOf(carry), name);
 });
 
 test('each capability in the register carries the line its dialog opens with', async () => {

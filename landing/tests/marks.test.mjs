@@ -5,8 +5,8 @@ import { pages } from '../content/pages.mjs';
 import { SIGNS } from '../content/marks.mjs';
 import { COINS, HEAT, MARKS, coin, heatGradient, mark } from '../public/marks.js';
 import { HEAT as STRIP_HEAT, printLength } from '../public/ribbon/metal.js';
-import { CROSSING, coinAt } from '../public/ribbon/folds.js';
 import { rupeesInWords, scales, world } from '../public/ribbon/words.js';
+import { isDigital } from '../public/ribbon/world.js';
 import { clocks, currencies } from '../public/settlement-planner.js';
 
 const site = new URL('../public/', import.meta.url);
@@ -109,10 +109,10 @@ test('the homepage opens on the marks its script would draw', () => {
   assert.deepEqual([...panel.matchAll(/data-mark="(\w+)"/g)].map(([, name]) => name), steps);
   // Every capability, every check and every call has one; every currency has its coin.
   const count = (from, to, pattern) => [...home.slice(home.indexOf(from), home.indexOf(to)).matchAll(pattern)].length;
-  assert.equal(count('class="register"', 'class="corridor"', /<(?:button|a)[^>]*><svg class="mark" data-mark=/g), 6);
+  assert.equal(count('class="register"', 'class="record page"', /<(?:button|a)[^>]*><svg class="mark" data-mark=/g), 6);
   assert.equal(count('class="calls"', 'class="integration-links"', /<li><svg class="mark" data-mark=/g), 5);
   assert.equal(count('class="sheet-rows"', 'class="sheet-foot"', /<dt><svg class="mark" data-mark=/g), 4);
-  for (const code of Object.keys(currencies)) assert.ok(home.includes(`value="${code}"${code === 'USDC' ? ' checked' : ''}><span>${coin(code)}${code}</span>`), code);
+  for (const code of Object.keys(currencies)) assert.ok(home.includes(`value="${code}"${code === 'USDT' ? ' checked' : ''}><span>${coin(code)}${code}</span>`), code);
   assert.ok(home.includes(`<i class="leg-coin" id="plan-destination-coin">${coin('INR')}</i>`));
 });
 
@@ -133,14 +133,16 @@ test('an amount is spelt as an Indian cheque spells it, and counted on both scal
   // What the page says before the script runs is what the script would say.
   assert.ok(home.includes(`<span data-story-words>${rupeesInWords(1250000)}</span> <span data-story-scale>${scales(1250000)}</span>`));
   assert.ok(home.includes(`data-story-words>${rupeesInWords(1250000)}</span></p><p>Confirm`), 'the sample record spells the same amount');
+  assert.ok(home.includes('"minor_units": <i>"<span data-story-minor>125000000</span>"</i>'), 'and the request that carries it counts it in paise');
   // The strip carries the figure itself on both sides of the border: grouped as the world
   // groups it in the instruction, where it is funded, and in lakh in the payment, where it is
   // delivered.
   assert.equal(world(1250000), '1,250,000');
-  assert.match(opening, /import \{ rupees, rupeesInWords, scales, world \} from '\.\/words\.js';/);
-  assert.match(opening, /const india = rupees\(value\)\.slice\(1\), abroad = world\(value\)/);
-  assert.match(opening, /instruction: \{ front: \[\{ text: abroad, icon: 'rupee'/, 'the instruction in the world’s grouping');
-  assert.match(opening, /payment: \{\n\s+front: \[\{ text: india, icon: 'rupee'/, 'and the payment in lakh: only the commas differ');
+  assert.match(opening, /import \{ rupees, rupeesInWords, scales, world as abroad \} from '\.\/words\.js';/);
+  assert.match(opening, /const india = rupees\(value\)\.slice\(1\);/);
+  assert.match(opening, /const instruction = \{ front: \[\{ text: abroad\(value\), icon: 'rupee'/, 'the instruction in the world’s grouping');
+  const payments = [...opening.matchAll(/payment: \{\n\s+front: \[\{ text: india, icon: 'rupee'.*\n\s+later: \[\{ text: india, icon: 'rupee'.*text: 'MATCHED'/g)];
+  assert.equal(payments.length, 2, 'and the payment in lakh, on a phone and on a desk: only the commas differ');
 });
 
 test('each side of a corridor tells its own time, and India is half an hour off the rest', () => {
@@ -171,15 +173,20 @@ test('the strip is engraved in one pattern where a payment is funded and in anot
   assert.match(surface, /new Path2D\(MARKS\.rupee\.ink\)/);
 });
 
-test('a payment travels in one coin: six-sided in the sender’s money until the border, round and in rupees past it', async () => {
-  for (const at of [0, 6.72, CROSSING - .2]) assert.deepEqual([coinAt(at).round, coinAt(at).face], [0, 0], `before the border, at ${at}`);
-  for (const at of [CROSSING + .2, 12.5, 17]) assert.deepEqual([coinAt(at).round, coinAt(at).face], [1, 1], `past the border, at ${at}`);
-  // Its two signs are drawn once: the dollar in the display face, the rupee from the drawing on the page.
-  assert.match(surface, /export function drawSigns\(size = 512\)/);
-  assert.match(surface, /ink\.fillText\('\$', size \/ 2, size \/ 2 \+ cap \/ 2\)/);
-  assert.match(metal, /float height\(vec2 q\)\{ vec2 t=texture\(uSign,q\)\.rg; return mix\(t\.r,t\.g,uFace\); \}/);
-  // Its outline runs from a hexagon to a circle, and the rim and the edge follow.
-  assert.match(metal, /float r=mix\(k\/cos\(s\),1\.,uRound\)/);
+test('a payment travels in one coin: the sender’s money up to the border, rupees past it, and cut in two on it', async () => {
+  // Its two signs are drawn once for each currency: the sender's in the display face, the rupee from the drawing on the page.
+  assert.match(surface, /export function drawSigns\(size = 512, code = 'USD', turned = false\)/);
+  assert.match(surface, /const \[sign\] = COINS\[code\] \?\? \['FX'\]/, 'the sign is the one the page’s own coin has');
+  assert.match(surface, /ink\.fillText\(sign, size \/ 2, size \/ 2 \+ cap \/ 2\)/);
+  // The metal changes exactly where the strip does: at the plane of the border, not at a moment.
+  assert.match(metal, /beyond=dot\(uCross\.xyz,vP\)-uCross\.w/);
+  assert.match(metal, /faced=uSplit>\.5\?smoothstep\(-thin,thin,beyond\):uFace;/);
+  assert.match(metal, /return mix\(t\.r,t\.g,faced\); \}/);
+  // Its outline runs from a hexagon to a circle there, and the rim and the edge follow; only a
+  // digital currency has six sides, as on the page.
+  assert.match(metal, /round_=smoothstep\(-\.004,\.004,dot\(uCross\.xyz,there\)-uCross\.w\); \}\n\s+round_=mix\(1\.,round_,uHex\);/);
+  assert.match(metal, /float r=mix\(k\/cos\(s\),1\.,round_\)/);
+  for (const [code, [, digital]] of Object.entries(COINS)) assert.equal(isDigital(code), Boolean(digital), code);
   // One length of print is 32 strip widths to 3, and the uniform is set from the same sum.
   assert.equal(printLength(.5), 16 / 3);
   assert.match(metal, /gl\.uniform1f\(u\.uTile, printLength\(width\)\)/);

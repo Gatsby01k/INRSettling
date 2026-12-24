@@ -29,27 +29,67 @@
     },
     {
       "source": "/favicon.ico",
-      "destination": "/assets/inrsettle-favicon.ico",
+      "destination": "/assets/inrsettle-s.ico",
       "permanent": true
     },
     {
       "source": "/assets/favicon.ico",
-      "destination": "/assets/inrsettle-favicon.ico",
+      "destination": "/assets/inrsettle-s.ico",
       "permanent": true
     },
     {
       "source": "/assets/brand-favicon.svg",
-      "destination": "/assets/inrsettle-favicon.svg",
+      "destination": "/assets/inrsettle-s-96.png",
       "permanent": true
     },
     {
       "source": "/assets/icon-180.png",
-      "destination": "/assets/inrsettle-icon-180.png",
+      "destination": "/assets/inrsettle-s-180.png",
       "permanent": true
     },
     {
       "source": "/assets/icon-512.png",
-      "destination": "/assets/inrsettle-icon-512.png",
+      "destination": "/assets/inrsettle-s-512.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-favicon.ico",
+      "destination": "/assets/inrsettle-s.ico",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-favicon.svg",
+      "destination": "/assets/inrsettle-s-96.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-icon-180.png",
+      "destination": "/assets/inrsettle-s-180.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-icon-512.png",
+      "destination": "/assets/inrsettle-s-512.png",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-wordmark.svg",
+      "destination": "/assets/inrsettle-logo.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-wordmark-light.svg",
+      "destination": "/assets/inrsettle-logo-night.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/inrsettle-symbol.svg",
+      "destination": "/assets/inrsettle-s.webp",
+      "permanent": true
+    },
+    {
+      "source": "/assets/share-one-ribbon-4.png",
+      "destination": "/assets/share-planet-1.jpg",
       "permanent": true
     }
   ],

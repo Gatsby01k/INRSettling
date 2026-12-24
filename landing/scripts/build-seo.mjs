@@ -13,7 +13,7 @@ function metadata(page) {
   const canonical = url(page.path);
   const graph = [
     { '@type': 'Organization', '@id': url('/#organization'), name: brand, url: url('/'),
-      logo: { '@type': 'ImageObject', url: url('/assets/inrsettle-icon-512.png'), width: 512, height: 512 }, email: 'info@inrsettle.com',
+      logo: { '@type': 'ImageObject', url: url('/assets/inrsettle-s-512.png'), width: 512, height: 512 }, email: 'info@inrsettle.com',
       sameAs: socialProfiles.map(profile => profile.url) },
     { '@type': 'WebSite', '@id': url('/#website'), name: brand, url: url('/'),
       inLanguage: 'en', publisher: { '@id': url('/#organization') } },
@@ -45,7 +45,7 @@ function metadata(page) {
   <meta property="og:image" content="${url(shareImage)}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:alt" content="INRSettle — cross-border settlement infrastructure for India">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="${twitterHandle}">

@@ -168,12 +168,11 @@ export const enterprisePages = [
     sheet: { title: 'Availability', rows: [['Start here', 'Commercial assessment'], ['Activation', 'Separate review and agreed provider scope'], ['Infrastructure', `<a href="/products/${product}">${products.find(item => item[0] === product)[1]}</a>`]] },
   })),
   enterprise('/partners', 'Partners', 'Build with the businesses that move money.', 'A professional partnership starts with the clients, technology, capital or distribution you already have and the responsibility each business is able to assume.', {
-    title: 'India Payment & Liquidity Partnerships | INRSettle',
-    night: true, index: { title: 'Find your partnership', items: partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading]) },
+    title: 'India Payment & Liquidity Partnerships | INRSettle', index: { title: 'Find your partnership', items: partner.map(([id, label, heading]) => [`/partners/${id}`, label, heading]) },
     body: text('How we evaluate a partnership', 'We review verifiable business activity, permissions and decision ownership. Any shared commercial upside depends on a signed agreement and activity both sides can reconcile.'),
   }),
   ...partner.map(([id, label, heading, intro, evidence, operating, action]) => enterprise(`/partners/${id}`, label, heading, intro, {
-    parent: '/partners', night: true, flow: partnerFlows[id],
+    parent: '/partners', flow: partnerFlows[id],
     action: [`/request?audience=${id}&entry=partners${id === 'otc' ? '&use=otc-technology' : id === 'liquidity' ? '&use=treasury-liquidity' : ''}`, `Start a ${action.toLowerCase()}`],
     body: text('What to bring', evidence) + text('How we would work together', operating) + (id === 'otc' ? text('About INRP2P Exchange', 'INRP2P controls its own onboarding, counterparties, pricing, escrow and dispute operations. The commercial brief stays with INRSettle unless you opt in and a permitted handoff is confirmed. <a href="https://inrp2p.com/" rel="external noreferrer">View INRP2P’s public product information</a>.') : ''),
     sheet: { title: 'Partnership review', rows: [['Intake', 'Existing businesses and professional operators'], ['Timing', 'Agreed after qualification'], ['Commercial terms', 'Written agreement before activation']] },
@@ -205,7 +204,7 @@ export const enterprisePages = [
       + text('Primary references', '<a href="https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=12043">RBI list of authorised payment operators</a> and <a href="https://fiuindia.gov.in/files/downloads/downloads.html">FIU-IND reporting entity guidance</a>.') + more('/partners/payments', 'Explore payment partnerships'),
   }),
   enterprise('/company', 'Company', 'Focused on cross-border settlement for India.', 'INRSettle helps institutional teams define India-linked payment and settlement requirements and evaluate the operating path with the relevant counterparties.', {
-    night: true, words: ['Corridors', 'Treasury', 'Reconciliation', 'Partner fit'], body: text('Our working scope', 'We help teams discuss India corridors, payment and treasury requirements, reconciliation and partner fit. Our developer materials and settlement workspace show how an integration can be evaluated in a sandbox.') + text('How to engage', 'Bring a specific legal entity, corridor and business problem. Review the operating responsibilities together, then agree the evidence and commercial terms for the next step.'),
+    planet: true, words: ['Corridors', 'Treasury', 'Reconciliation', 'Partner fit'], body: text('Our working scope', 'We help teams discuss India corridors, payment and treasury requirements, reconciliation and partner fit. Our developer materials and settlement workspace show how an integration can be evaluated in a sandbox.') + text('How to engage', 'Bring a specific legal entity, corridor and business problem. Review the operating responsibilities together, then agree the evidence and commercial terms for the next step.'),
     sheet: { title: 'Trust and contact', rows: [['Access, operating controls and data handling', '<a href="/security">Security and trust</a>'], ['What the commercial workflow collects', '<a href="/privacy">Inquiry privacy</a>'], ['Tell us what your business needs', '<a href="/request">Commercial contact</a>']] },
   }),
   enterprise('/status', 'Platform status', 'Check commercial intake availability.', 'This status check verifies whether the website can accept commercial briefs. Route coverage and financial execution require separate confirmation.', {
@@ -263,7 +262,7 @@ ${mode === 'intake' ? '      <p class="intake-availability" data-intake-availabi
       </fieldset>
     </div>
     <aside id="brief-output" class="sheet brief-output" aria-labelledby="brief-output-title" tabindex="-1">
-      <div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><p>Operating brief</p></div>
+      <div class="sheet-head"><img src="/assets/inrsettle-logo.webp" width="728" height="104" alt=""><p>Operating brief</p></div>
       <h2 id="brief-output-title">What to prepare</h2>
       <p id="brief-output-summary">Enter your proposed workflow to see a tailored checklist and download it for your team.</p>
       <dl id="brief-output-items" class="sheet-rows"></dl>

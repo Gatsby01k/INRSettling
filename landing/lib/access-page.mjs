@@ -42,9 +42,9 @@ export function renderAccessPage({
   <meta name="theme-color" content="#06131f">
   <meta name="robots" content="noindex, nofollow, nosnippet">
   <title>${escapeHtml(signin ? 'Sign in' : unavailable ? 'Workspace access' : 'Private preview')} · INRSettle</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/inrsettle-favicon.svg">
-  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-favicon.ico" sizes="16x16 32x32 48x48">
-  <link rel="apple-touch-icon" href="/assets/inrsettle-icon-180.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/inrsettle-s-96.png">
+  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-s.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/assets/inrsettle-s-180.png">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
   <link rel="stylesheet" href="/system.css">
@@ -55,12 +55,12 @@ export function renderAccessPage({
 <body class="access night">
   <a class="skip-link" href="#access-main">Skip to workspace access</a>
   <header class="access-header page">
-    <a class="site-logo" href="/" aria-label="INRSettle website"><img src="/assets/inrsettle-wordmark-light.svg" width="923" height="84" alt=""></a>
+    <a class="site-logo" href="/" aria-label="INRSettle website"><img src="/assets/inrsettle-logo-night.webp" width="728" height="104" alt=""></a>
     <a class="text-link" href="/">Back to website</a>
   </header>
   <main id="access-main" tabindex="-1">
     <section aria-labelledby="access-heading">
-      <div class="access-stage" aria-hidden="true"><canvas data-fold="access" data-first data-line="WORKSPACE · PRIVATE PREVIEW · SAMPLE DATA · "></canvas><img class="fold-still" src="/assets/folds-5/access.webp" width="960" height="900" alt=""></div>
+      <div class="access-stage" aria-hidden="true"><canvas data-fold="access" data-first data-line="WORKSPACE · PRIVATE PREVIEW · SAMPLE DATA · "></canvas><picture class="fold-still"><source media="(max-aspect-ratio: 13/10)" srcset="/assets/folds-6/access-tall.webp" width="780" height="1200"><img src="/assets/folds-6/access.webp" width="1600" height="900" alt=""></picture></div>
       <div class="access-panel page">
         <h1 id="access-heading" data-clear>${heading}</h1>
         <p class="lead" data-clear>${description}</p>

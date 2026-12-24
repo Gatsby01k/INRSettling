@@ -1,16 +1,13 @@
 // The corridor planner: say or type what the business needs to move, in your own words, and the
 // brief writes itself beside it. The words that were understood are marked under the text, the
-// facts read from them stand in a row for a tap to correct, the strip runs the corridor they
+// facts read from them stand in a row for a tap to correct, the planet turns to the corridor they
 // describe, and sending asks only who is sending. The words are read in the browser: nothing
 // reaches INRSettle until the brief is sent.
 import { arrow } from './marks.mjs';
 import { mark } from '../public/marks.js';
 import { START, ends, view } from '../public/phrase-model.js';
+import { read } from '../public/phrase-read.js';
 import { briefRow, esc, routeMarkup } from '../public/phrase-view.js';
-
-// The clocks hold their room before the script tells the hour, so nothing below them moves when
-// it does. The hour they are written with is fixed, so the page builds the same every time.
-const waiting = ends(START, new Date('2026-01-15T12:00:00Z'));
 
 // Three ways in, each a whole brief in a few words. The field suggests them while it is empty.
 export const EXAMPLES = [
@@ -19,18 +16,8 @@ export const EXAMPLES = [
   ['Payouts to sellers in India', 'Marketplace in Dubai paying out sellers in India from USDT, starting next month.'],
 ];
 
-// What the brief listens for, until it has something to write.
-const LISTENS = [['business', 'What your business does'], ['entity', 'Where it is based'], ['border', 'Which way the money goes'],
-  ['exchange', 'Which currency'], ['purpose', 'What the payments are for'], ['chart', 'Roughly how much']];
-
-const sheet = brief => `<aside class="sheet planner-brief" id="brief" aria-labelledby="brief-name" data-tone="${brief.tone}" data-empty tabindex="-1" data-enter>
-          <div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><p id="brief-name">Corridor brief</p></div>
-          <div class="brief-empty" data-brief="empty">
-            <p class="brief-empty-title">Your brief writes itself here.</p>
-            <p>As you type or speak, it notes:</p>
-            <ul class="brief-listen">${LISTENS.map(([name, text]) => `<li>${mark(name)}<span>${text}</span></li>`).join('')}</ul>
-            <p class="brief-empty-fine">Whatever you leave out stays open. Tap it to settle it, or leave it for the team.</p>
-          </div>
+const sheet = brief => `<aside class="sheet planner-brief" id="brief" aria-labelledby="brief-name" data-tone="${brief.tone}" data-empty tabindex="-1">
+          <div class="sheet-head"><img src="/assets/inrsettle-logo.webp" width="728" height="104" alt=""><p id="brief-name">Corridor brief</p></div>
           <div class="brief-made" data-brief="made">
             <p class="brief-status" data-brief="status">${esc(brief.status)}</p>
             <h2 class="brief-route" id="brief-title" data-brief="route">${routeMarkup(START, brief)}</h2>
@@ -71,35 +58,44 @@ const chooser = `<div class="chooser" id="chooser" role="dialog" aria-labelledby
       <ul class="chooser-list" id="chooser-list" role="listbox" aria-labelledby="chooser-title" tabindex="0"></ul>
     </div>`;
 
+// The planet opens on the corridor of the first example. Its clocks hold their room before the
+// script tells the hour, and the hour they are written with is fixed, so the page builds the same
+// every time.
+const opened = read(EXAMPLES[0][1]).input, waiting = ends(opened, new Date('2026-01-15T12:00:00Z'));
+const globe = still => `<div class="planner-globe"><div class="planner-sky">
+              <canvas data-planet="planner" data-first data-city="${waiting.city}" data-code="${opened.currency}" aria-hidden="true"></canvas>${still}
+              <p class="place" data-place="abroad"><span data-clock="abroad">${waiting.abroad}</span></p><p class="place" data-place="border"><span>Not accepted</span></p><p class="place" data-place="india"><span data-clock="india">${waiting.india}</span></p>
+            </div></div>`;
+
 // The field is sized by an echo of its own words, so it grows with them; until there are words,
 // the echo holds the longest suggestion, so the suggestions never change its height.
 const longest = EXAMPLES.map(([, words]) => words).sort((a, b) => b.length - a.length)[0];
 
-export function phrasePage(page, { crumb, stills, worded }) {
+export function phrasePage(page, { crumb, still, worded }) {
   const brief = view(START);
-  return `<section class="planner" aria-labelledby="page-title">
+  return `<section class="planner night is-waiting" aria-labelledby="page-title">
       <div class="planner-grid page">
         <div class="planner-say">
           ${crumb(page)}
           <h1 class="planner-title" id="page-title" data-enter aria-label="${esc(page.heading)}">${worded(page.heading)}</h1>
-          <div class="ask" data-enter data-empty>
+          <div class="ask" data-clear data-enter data-empty>
             <div class="ask-field">
               <div class="ask-echo" aria-hidden="true" data-echo>${esc(longest)}</div>
               <textarea id="ask" name="ask" rows="3" maxlength="600" autocomplete="off" spellcheck="false" aria-label="What your business needs to pay or receive, in your own words" aria-describedby="ask-note" placeholder="${esc(EXAMPLES[0][1])}" data-examples="${esc(JSON.stringify(EXAMPLES.map(([, words]) => words)))}"></textarea>
             </div>
             <div class="ask-bar">
               <p class="ask-status" data-ask-status role="status"></p>
-              <button class="text-link ask-clear" type="button" data-clear hidden>Clear</button>
+              <button class="text-link ask-clear" type="button" data-wipe hidden>Clear</button>
               <button class="ask-voice" type="button" data-voice hidden>${mark('voice')}<span data-voice-label>Speak</span></button>
             </div>
           </div>
           <p class="ask-note" id="ask-note">Type it<span data-voice-note> or say it</span>, in your own words. <span data-voice-note>Speech is turned into text by your browser’s own speech service, such as Google’s in Chrome or Apple’s in Safari. </span>Nothing reaches INRSettle until you send the brief.</p>
           <noscript><p class="ask-note">This page reads your words with a script in your browser. Without it, email <a href="mailto:info@inrsettle.com">info@inrsettle.com</a> or use the <a href="/request">full intake form</a>.</p></noscript>
-          <div class="ask-try" data-try><span class="ask-try-label">Try</span>${EXAMPLES.map(([label, words]) => `<button class="ask-example" type="button" data-example="${esc(words)}">${esc(label)}</button>`).join('')}</div>
-          <ul class="heard" data-heard aria-label="What the brief has understood. Choose one to change it" hidden></ul>
-          <p class="phrase-held" id="phrase-held" hidden>${mark('alert')}<span>INRSettle does not accept this activity, so there is no brief to send. Change what the payments are for to go on.</span></p>
-          <div class="corridor-stage planner-stage" aria-hidden="true"><canvas data-corridor-ribbon data-first data-from="${START.currency}" data-to="${START.settlementCurrency}"></canvas><p class="sides" aria-hidden="true"><span>Abroad</span><span>Border</span><span>India</span></p><picture><source media="(min-width: 100rem)" srcset="${stills}/corridor-usd-wide.webp"><img class="fold-still corridor-still" src="${stills}/corridor-usd.webp" width="1600" height="720" alt="" loading="lazy" decoding="async"></picture></div>
-          <p class="planner-clocks is-waiting" data-clocks><span data-clock="abroad">${waiting.abroad}</span><span class="planner-gap" data-clock="gap">${waiting.gap}</span><span data-clock="india">${waiting.india}</span></p>
+          <div class="ask-try" data-clear data-try><span class="ask-try-label">Try</span>${EXAMPLES.map(([label, words]) => `<button class="ask-example" type="button" data-example="${esc(words)}">${esc(label)}</button>`).join('')}</div>
+          <ul class="heard" data-clear data-heard aria-label="What the brief has understood. Choose one to change it" hidden></ul>
+          <p class="phrase-held" id="phrase-held" data-clear hidden>${mark('alert')}<span>INRSettle does not accept this activity, so there is no brief to send. Change what the payments are for to go on.</span></p>
+          ${globe(still)}
+          <p class="planner-gap" data-clock="gap">${waiting.gap}</p>
           <a class="planner-dock" href="#brief" data-dock hidden><span class="dock-status" data-dock="status"></span><span class="dock-route" data-dock="route"></span><span class="dock-go">See the brief</span></a>
         </div>
         ${sheet(brief)}

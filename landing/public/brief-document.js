@@ -25,7 +25,7 @@ h1, h2, .num, .said, .route { font-family: "Sora", "Instrument Sans", Arial, san
 .paper { position: relative; max-width: 50rem; margin: 0 auto; padding: clamp(1.75rem, 5.5vw, 3.25rem) clamp(1.25rem, 5.5vw, 3.25rem); border-radius: 3px; background: #fff; box-shadow: 0 1px 1px rgb(7 26 47 / .08), 0 1.25rem 3rem rgb(7 26 47 / .12); overflow: hidden; isolation: isolate; }
 .band { position: absolute; left: 0; width: 100%; height: .75rem; color: var(--teal); opacity: .5; } .band.top { top: .375rem; } .band.bottom { bottom: .375rem; rotate: 180deg; }
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-bottom: 1.375rem; border-bottom: 1px solid var(--line); }
-.head img { width: 9.75rem; height: auto; margin-top: .375rem; }
+.head img { width: 12.25rem; height: auto; margin-top: .125rem; }
 .doc { text-align: right; }
 .doc h1 { font-size: .75rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 .doc .num { margin-top: .125rem; font-size: 1.3125rem; font-weight: 600; letter-spacing: -.02em; }
@@ -59,7 +59,7 @@ dt { color: var(--ink-3); } dd { font-weight: 550; text-align: right; overflow-w
   .tools { display: none; }
   .paper { max-width: none; padding: 5.5mm 0 5mm; border-radius: 0; box-shadow: none; }
   .band { height: 2.4mm; } .band.top { top: 0; } .band.bottom { bottom: 0; }
-  .head { padding-bottom: 3mm; } .head img { width: 30mm; } .doc .num { font-size: 13pt; }
+  .head { padding-bottom: 3mm; } .head img { width: 37mm; } .doc .num { font-size: 13pt; }
   .sum { padding: 3.5mm 0; } .mark { top: -1mm; right: -2mm; width: 50mm; }
   .said { margin-top: 2.5mm; font-size: 14pt; } .route { margin-top: 2mm; font-size: 9pt; }
   .block { padding: 3mm 0; } .block.last { padding-bottom: 0; } .grid { margin-top: 1.2mm; } .grid div { padding: .85mm 0; }
@@ -94,7 +94,7 @@ function reference(input, words) {
 export async function briefDocument({ input, words = '', link, issued = new Date() }) {
   const own = words.trim().replace(/\s+/g, ' ');
   const brief = view(input), ref = reference(input, own), date = longDate.format(issued), iso = issued.toISOString().slice(0, 10);
-  const [wordmark, ...fonts] = await Promise.all(['/assets/inrsettle-wordmark.svg', ...FONTS.map(([, path]) => path)].map(inline));
+  const [logo, ...fonts] = await Promise.all(['/assets/inrsettle-logo.webp', ...FONTS.map(([, path]) => path)].map(inline));
   const faces = FONTS.map(([family, , weight, range], i) => `@font-face{font-family:"${family}";src:url("${fonts[i]}") format("woff2");font-weight:${weight};unicode-range:${range}}`).join('');
   const rows = [...facts(input), ['Time difference', ends(input, issued).gap]];
   const micro = `INRSETTLE · CROSS-BORDER SETTLEMENT INFRASTRUCTURE FOR INDIA · CORRIDOR BRIEF · ${ref} · `.repeat(6);
@@ -103,7 +103,7 @@ export async function briefDocument({ input, words = '', link, issued = new Date
 <header class="tools"><span>Corridor brief · ${ref}</span><div><button type="button" data-save>Download</button><button type="button" class="primary" data-print>Print or save as PDF</button></div></header>
 <main><article class="paper" aria-label="Corridor brief ${ref}">
   <svg class="band top" aria-hidden="true" focusable="false"><use href="#band"/></svg>
-  <header class="head"><img src="${wordmark}" width="923" height="84" alt="INRSettle"><div class="doc"><h1>Corridor brief</h1><p class="num">${ref}</p><p>Prepared <time datetime="${iso}">${date}</time></p></div></header>
+  <header class="head"><img src="${logo}" width="728" height="104" alt="INRSettle"><div class="doc"><h1>Corridor brief</h1><p class="num">${ref}</p><p>Prepared <time datetime="${iso}">${date}</time></p></div></header>
   <section class="sum" aria-label="${own ? 'The requirement in your words' : 'The requirement in one sentence'}">${engraved(ref)}<p class="status${brief.tone === 'enhanced' ? ' enhanced' : ''}">${esc(brief.status)}</p>
     <p class="said">${esc(own || sentence(input))}</p>
     <p class="route">${esc(brief.route)} · ${esc(brief.way)}</p></section>

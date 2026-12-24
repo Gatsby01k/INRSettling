@@ -3,7 +3,7 @@ html:has(> .control) { background: #fff; }
 .control { --fill: #f2f6fa; --fill-2: #e6eef4; background: var(--white); font-size: 1rem; line-height: 1.5; }
 .control :is(main, .control-header) { width: min(100% - 2 * var(--gutter), 82rem); margin-inline: auto; }
 .control-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.5rem; border-bottom: 1px solid var(--line-soft); }
-.control-header img { width: 10rem; }
+.control-header img { width: 12.5rem; height: auto; }
 .control main { padding-block: clamp(2rem, 4vw, 3.5rem) 6rem; }
 .control h1 { font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: 1.06; overflow-wrap: anywhere; }
 .control h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.03em; }

@@ -1,4 +1,4 @@
-import { buildPlan, clocks, planBrief } from './settlement-planner.js';
+import { buildPlan } from './settlement-planner.js';
 import { coin, mark } from './marks.js';
 
 const $ = selector => document.querySelector(selector);
@@ -50,30 +50,17 @@ function renderScenario(role) {
 }
 document.addEventListener('inrsettle:role-change', event => renderScenario(event.detail.role));
 
-const CHECK_MARKS = ['business', 'purpose', 'route', 'receipt'];
-function tellClocks() {
-  if (!currentPlan) return;
-  try {
-    const now = clocks(currentPlan.funding, currentPlan.delivery);
-    // Written only when the minute has turned, so a reader's selection is left alone.
-    const say = (id, text) => { const place = $(id); if (place.textContent !== text) place.textContent = text; };
-    say('#plan-source-clock', now.funding); say('#plan-destination-clock', now.delivery);
-    say('#plan-clock-gap', now.gap); $('#plan-clock-gap').parentElement.hidden = false;
-  } catch { /* A browser that does not know these time zones shows no clocks. */ }
-}
-
 const planner = $('#corridor-planning');
 const chosen = name => planner.querySelector(`[name="${name}"]:checked`).value;
 let currentPlan;
 
-function renderPlan() {
+function renderPlan(aloud = true) {
   const direction = chosen('route-direction');
   planner.dataset.direction = direction;
   currentPlan = buildPlan({
     direction,
     currency: chosen('plan-currency'),
-    purpose: $('#plan-purpose').value,
-    volume: $('#plan-volume').value
+    purpose: 'supplier-payments', volume: 'evaluating',
   });
   $('#plan-currency-label').textContent = direction === 'to-india' ? 'Funding currency' : 'Delivery currency';
   $('#plan-source-code').textContent = currentPlan.funding;
@@ -81,25 +68,20 @@ function renderPlan() {
   $('#plan-source-label').textContent = currentPlan.fundingLabel;
   $('#plan-destination-label').textContent = currentPlan.deliveryLabel;
   $('#plan-source-coin').innerHTML = coin(currentPlan.funding); $('#plan-destination-coin').innerHTML = coin(currentPlan.delivery);
-  tellClocks();
-  $('#plan-checks').innerHTML = currentPlan.checks.map(({ title, text }, i) =>
-    `<li>${mark(CHECK_MARKS[i] ?? 'checklist')}<strong>${title}</strong><p>${text}</p></li>`).join('');
-  $('#plan-note').textContent = currentPlan.note;
   $('#plan-contact').href = '/plan?' + new URLSearchParams({
     direction: currentPlan.direction, currency: currentPlan.funding, settlementCurrency: currentPlan.delivery,
-    use: currentPlan.purpose, volume: currentPlan.volume,
   });
-  $('#plan-announcement').textContent = `${currentPlan.directionLabel}. ${currentPlan.title}. ${currentPlan.purposeLabel}. ${currentPlan.volumeLabel}.`;
+  if (aloud) $('#plan-announcement').textContent = `${currentPlan.directionLabel}. ${currentPlan.title}.`;
 
   document.dispatchEvent(new CustomEvent('inrsettle:corridor-change', { detail: currentPlan }));
 }
-planner.addEventListener('change', renderPlan);
-$('#plan-download').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([planBrief(currentPlan)], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url; link.download = `INRSettle-${currentPlan.funding}-${currentPlan.delivery}-brief.txt`;
-  document.body.append(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+// The corridor told of on the first screen is picked here too, until one is picked by hand.
+let picked = false;
+planner.addEventListener('change', () => { picked = true; renderPlan(); });
+document.addEventListener('inrsettle:told', ({ detail: { direction, abroad } }) => {
+  const currency = planner.querySelector(`[name="plan-currency"][value="${abroad}"]`);
+  if (picked || !currency) return;
+  currency.checked = planner.querySelector(`[name="route-direction"][value="${direction}"]`).checked = true;
+  renderPlan(false);
 });
-renderPlan();
-setInterval(() => document.hidden || tellClocks(), 15000);
+renderPlan(false);

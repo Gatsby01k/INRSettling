@@ -22,59 +22,84 @@ node landing/scripts/serve-site.mjs
 Then http://localhost:8080/. Serve it — opening the file from disk breaks the
 absolute `/assets/…` paths.
 
-## Design: one ribbon
+## Design: one strip, one sky, one planet
 
-The S of the mark is a folded strip of metal, and the whole site is that one strip.
+The S of the logo is a folded strip of metal. The whole site is that one strip, seen from
+different places and at different hours.
 
-- **It keeps its shape.** The strip is always the S: two bends, and between them the bar a
-  payment passes under. Only the camera moves along it, and on the homepage only scrolling
-  moves the camera (`script.js`).
-- **One payment crosses it.** A coin is dropped on the top shelf, abroad, as the instruction
-  is written. It is carried round the first bend and under the bar, which is the border
-  (`CROSSING` in `folds.js`), and comes out onto the bottom shelf, in India. Until the border
-  it is six-sided and shows a dollar; past it, it is round and shows the rupee (`coinAt()` in
-  `folds.js`, the coin shaders in `metal.js`).
+- **Abroad it is day, in India it is night.** The strip's first bend is the border. A payment
+  goes in on the shelf above it by day, crosses the bend in the evening and comes out on the
+  shelf below it at night (`folds.js`, `script.js`). Day and night here are places. They never
+  say how long a payment takes.
+- **Every page has its hour.** A page about what happens before the border is a day page, a page
+  about the crossing is an evening page and a page about the delivery is a night page. `side` in
+  `FOLDS` says which, and `build-seo.mjs` works the colours of the page out from it. The header
+  turns light or dark with whatever is under it.
+- **The strip goes round the planet.** On the homepage the camera follows a payment along the S,
+  then pulls back until the ground under the lower shelf is the whole Earth. It is the same
+  strip with the same bend all along it (`orbit.js`), and it always comes down in India. It
+  is a belt round a globe and must never read as an arch over nothing.
+- **It keeps its shape.** Only the camera moves along the S, and on the homepage only scrolling
+  moves the camera. A fold says only how much the strip bends and twists along its length, so
+  going from one fold to another bends the metal and never stretches it.
+- **One payment crosses it.** A coin is six-sided and shows a dollar until the border, and is
+  round and shows the rupee past it. Everywhere else payments go by in the same way every few
+  seconds: one is coming, one is on the border, one has arrived.
 - **Colour has a cause.** Bare steel is an instruction nobody has checked. A line of light
-  checks it as far as the border, and the steel behind the line turns saffron. What the coin
-  has carried across the border is teal, and the match runs back along the side the payment
-  came from. No colour changes by itself (`warm` and `cool` in `metal.js`). The same ramp
-  marks reading progress, hover and focus.
-- **The steel is engraved like a banknote.** Abroad the guilloche is a woven rope of waves;
-  in India it is loops drawn round a row of dots, as a kolam is drawn, over a lattice of
-  petals. The pattern changes where the strip crosses the border (`drawPrint()` in
-  `surface.js`). Nothing is written in it: words are cut into the strip as records.
+  checks it as far as the border, and the steel behind the line turns saffron. What has crossed
+  the border is teal, and the match runs back along the side the payment came from. The same
+  ramp marks reading progress, hover and focus.
+- **The steel is engraved like a banknote.** Abroad the guilloche is a woven rope of waves; in
+  India it is loops drawn round a row of dots, as a kolam is drawn, over a lattice of petals.
+  The pattern changes where the strip crosses the border (`drawPrint()` in `surface.js`).
 - **The figure crosses too.** Abroad the sample amount reads `1,250,000`; in India the same
-  digits read `12,50,000`. Only the commas differ. Each record is cut beside the coin, on the
-  face the camera sees, and a record the coin carries in shows only where the coin has been.
-- **Every inner page is a place on that S.** A page about one part of a payment is seen
-  before the border, on it or past it (`LEGS` in `folds.js`), with the coin where the payment
-  is by then and the page's own word and mark cut behind it. A page about the whole of a
-  payment shows the S from further back. In a directory the camera goes to the place of
-  whichever page is in focus, and from page to page the coin rides the strip.
-- **The corridor guide** shows the chosen pair on a level strip, what is paid abroad before
-  the border and what is paid in India after it. A new currency is drawn in through the
-  border. The other direction runs the strip the other way, and the colours go with it:
-  funded is saffron, delivered is teal.
-- **Its length never changes.** A fold says only how much the strip bends and twists along
-  its length, so going from one fold to another bends the metal and never stretches it.
-- **At the workspace entry** the strip is wound up and cold, and warms as the access code
-  is typed. Inside, one strip stands for one settlement and is as warm as it is far along.
-- **On a settlement record** the same S is engraved in fine lines, banknote style. Its
-  pattern comes from the settlement's number.
-- **A record is signed.** Every cut in a record can be led or followed by a mark or a coin
-  (`drawRecord()` in `surface.js`). The page spells the amount out the way an Indian cheque spells it.
-- **A record can be read in any light.** Along a record the colour is kept from burning out
-  under a lamp, so the cut metal stays the brightest thing there (`kept` in `metal.js`).
+  digits read `12,50,000`. Only the commas differ.
+- **Every inner page is a place on that S**, with the page's own word and mark cut into the
+  strip and a payment beside it (`SHOTS` in `folds.js` says how a place is seen on a wide screen
+  and on a phone). In a directory the camera goes to the place of whichever page is in focus.
+- **At the workspace entry** the strip is wound up and cold, and warms as the access code is
+  typed. Inside, one strip stands for one settlement and is as warm as it is far along.
+- **On a settlement record** the same S is engraved in fine lines, banknote style. Its pattern
+  comes from the settlement's number.
 
-The strip is drawn in WebGL2 by the modules in `public/ribbon/`, with no library. Its metal
-reflects a room of lamps and dark cards that `studio.js` works out once. Each face is darkened
-and coloured by the layers of the strip that lie in front of it, and the strip throws a soft
-shadow on the page. Where
-WebGL2 or scripts are missing, the stills in `public/assets/folds-5/` take its place and the
-homepage story becomes an ordinary page. With reduced motion each scene is a single still
-image. Scenes rest while they are offscreen, the tab is hidden or a dialog covers them, and a
-movement cut short that way goes on from where it stopped. The artwork does not follow the cursor, and there is
-no pause control: both are owner decisions.
+The strip, the sky and the planet are drawn in WebGL2 by the modules in `public/ribbon/`, with
+no library. The metal reflects a room of lamps and dark cards that `studio.js` works out once. Each
+face is darkened and coloured by the layers of the strip that lie in front of it. The artwork does
+not follow the cursor, and there is no pause control: both are owner decisions.
+
+### The first screen
+
+The first screen has one field: *Tell us what you need to move.* A person types or says it, and
+the strip answers at once. The coins take the two currencies, and the route and the amount are cut
+into the lower shelf. Further down the planet turns to that corridor, and the planner at `/plan`
+opens with the brief written. The words are read in the browser (`phrase-read.js`) and kept in
+the tab's own storage, never in an address. While the field is empty it shows examples, and the
+strip shows those (`tell.js`, `ribbon/legend.js`, `voice.js`).
+
+### The planet
+
+- **Where a corridor is picked.** Each funding currency has a city on the globe: New York for
+  dollars, Frankfurt for euros, Dubai for dirhams, Singapore for its dollar. A digital currency has none,
+  and its strip goes on round the far side. Choosing one swings the strip round India and turns
+  the planet after it. The other direction runs the strip the other way:
+  the payer's side is always saffron and the receiver's always teal.
+- **It can be turned by hand.** Dragging turns it and it comes back by itself (`roads.js`).
+- **The land is drawn by hand for this site**, to about a degree, in `earth.js`. There are no
+  political borders on it, and it names no country it does not have to.
+- **On the homepage and on `/company`** the evening always falls between the two ends of the
+  road. On `/plan` the planet is lit by the real sun of that minute, so it agrees with the two
+  hours told beside it.
+- None of this states coverage, a rate, a route or a regulatory position.
+
+### The logo
+
+The S is the owner's own picture. `brand/brand-mark-supplied.webp` is that picture as it was
+supplied, and `render-logo.mjs` cuts the S out along its edge and makes it smaller. **It is never
+drawn again, recoloured or improved.** The name beside it is drawn by `wordmark.mjs`: each letter is
+a folded strip of the same metal, steel for INR and the strip's colours for SETTLE. The logo comes
+in two tones, for light and for dark ground, and every header holds both. At the foot of a page the
+name lies in cold steel and takes its colours as it is reached. Large files on clear ground are in
+`brand/`.
 
 ### Marks and coins
 
@@ -87,8 +112,8 @@ from it.
   `coin(code)` returns it. Only the rupee is in colour, and its sign is the site's own
   drawing. These coins are plain drawings, not the logo of an issuer or a network. The sample
   workspace has currency artwork of its own, credited in `public/assets/currencies/`.
-- **The colours** come from one gradient, `#strip-heat`, which `shell.mjs` writes into the
-  header's wordmark on every page. In print a mark falls back to ink.
+- **The colours** come from one gradient, `#strip-heat`, which `shell.mjs` writes beside the
+  header's logo on every page. In print a mark falls back to ink.
 - **Which mark stands for what** is listed in `content/marks.mjs`, by the title a page gives
   a step, a part of its operating model, a row of its sheet or a card. `page.mjs` looks a
   title up there. A test fails if a page names something that has no mark.
@@ -108,8 +133,7 @@ from it.
   them, which with India always ends in half an hour. A digital currency keeps UTC.
 - **The sample record** is one fictional settlement, STL-10482 to Meridian Commerce, and names
   its Indian bank account only by the last four digits of a made-up number, 4821.
-- None of this states coverage, a rate, a route or a regulatory position. The marks name no
-  payment rail and no bank, and the map of no country is drawn.
+- The marks name no payment rail and no bank.
 
 ### The corridor planner
 
@@ -132,9 +156,9 @@ and nothing reaches INRSettle until they send it.
   microphone shows only there. The words appear as they are heard and listening stops after a
   pause. The privacy notice says the audio goes to the browser’s provider under its terms and
   INRSettle receives only the text sent.
-- **The strip runs the corridor** the words describe, with the hour at both ends. Money
-  leaving India turns it round. An activity INRSettle does not accept holds it at the border,
-  the chip turns red and the brief has nothing to send. A denial (*no betting*) is not
+- **The planet turns to the corridor** the words describe, with the hour at both ends. Money
+  leaving India turns the strip round. An activity INRSettle does not accept holds it at the
+  border, the chip turns red and the brief has nothing to send. A denial (*no betting*) is not
   mistaken for one.
 - **Digital assets** go to enhanced eligibility review, as in the intake.
 - **Direction and currencies stay in step**, so a correction never describes a corridor that
@@ -152,7 +176,7 @@ and nothing reaches INRSettle until they send it.
   receipt’s paper, quoting the person’s words, with the requirement in the intake’s words,
   what to prepare and what it is not. It opens offline and prints on one A4 page.
 - On one column a dock carries the brief’s status and route until the brief is in sight.
-  Without scripts the page says where to write instead and the strip is a still.
+  Without scripts the page says where to write instead and the planet is a still.
 
 `phrase-read.js` reads the words; `phrase-model.js` holds the fields, their words and the
 rules, shared by the build and the page; `phrase-view.js` the chips and brief markup;
@@ -161,35 +185,34 @@ rules, shared by the build and the page; `phrase-view.js` the chips and brief ma
 ### See a settlement
 
 "See a settlement" opens the whole window and plays one payment by itself in fourteen seconds,
-on the corridor's level strip: abroad on the left, the border where it turns over, India on
-the right. Under each part of the strip stands its part of the record, and beside the title
-the settlement's number and its status: Instructed, In preflight, Held, Ready to settle,
-Settling, Reconciling, Settled. It reads as a record does: nothing in it calls it a
+on the planet: day abroad on the left, night over India on the right, and the evening between
+them, which is the border. The planet turns with the payment. Under it stand the three parts of
+its record, abroad, at the border and in India, and each turns to paper as the payment gets there.
+Beside the title are the settlement's number and its status: Instructed, In preflight, Held, Ready
+to settle, Settling, Reconciling, Settled. It reads as a record does: nothing in it calls it a
 demonstration, and nothing is sent anywhere.
 
-- A coin is dropped abroad and carried to the border, and the instruction is cut behind it.
-- Preflight meets three checks and finds the supplier invoice missing. The coin is knocked
-  back from the border, the border's label reads Held, and the record says that nothing is
-  funded and no funds have moved.
-- The invoice arrives from the India side and is filed in its line. The checks run again,
-  the steel behind them warms, and the coin crosses as a rupee. The delivery is cut behind
-  it, and matching it to the invoice runs teal back along the whole strip. A stamp with the
-  settlement's number says Matched; it lands across the top edge of the delivery, over none
-  of its lines.
+- A coin is dropped abroad and carried towards the border, and the instruction is cut behind it.
+- Preflight meets three checks and finds the supplier invoice missing. The coin is held where the
+  evening begins, the border lights up across the strip and its label reads Held, and the record
+  says that nothing is funded and no funds have moved.
+- The invoice is attached and filed in its line. The checks run again, the steel behind them
+  warms, and the coin crosses as a rupee and comes down in India, where the lights answer it.
+  Matching the delivery to the invoice runs teal back along the whole strip. A stamp with the
+  settlement's number says Matched; it lands over none of the delivery's lines.
 - The show can be skipped to its end, which is all that reduced motion shows. At the end the
   amount and the funding currency can be changed, which cuts the strip again, and the show
   can be run again. View receipt opens the receipt in a tab of its own; where no tab may open,
   it is downloaded instead.
 - It names no rate, fee or delivery time. The beats are `BEATS` in `settlement-tour.js`; the
-  strip is `ribbon/tour.js`, which places the coin and the lettering for any window and says
-  where everything is at any second, so the show can start anywhere and stand still at its
-  end. On a phone the strip is a band along the top and the record scrolls under it.
-- **It starts without a stumble.** The strip is built as soon as a button that opens the show
-  is pointed at or focused, so its programs and print are ready before the dialog opens. Its
-  records are cut in tasks of their own before its first frame, and the show starts once the
-  dialog has risen and the strip has drawn a whole picture (`prime()` in `ribbon/tour.js`).
-  Meanwhile the page's own strip, under the dialog, is not drawn, and the page is covered by
-  plain paper rather than blurred: in Safari every picture under a dialog costs it a frame.
+  picture is `ribbon/tour.js`, which places the coin, the lettering and the camera for any window
+  and says where everything is at any second, so the show can start anywhere and stand still at
+  its end. On a phone the record scrolls under the planet.
+- **It starts without a stumble.** The scene is built as soon as a button that opens the show
+  is pointed at or focused. Its records are cut in tasks of their own before its first frame,
+  and the show starts once the dialog has risen and a whole picture is drawn (`prime()`).
+  Meanwhile the page's own strip, under the dialog, is not drawn: in Safari every picture under
+  a dialog costs it a frame.
 
 ### The receipt
 
@@ -206,37 +229,28 @@ its typefaces inside, which opens offline and reads nothing behind the workspace
   the page and its footer says that it is not proof of payment, as the workspace's sample
   documents do. A test keeps both, and the absence of a rate, a fee or a time.
 
-### Where the strip stands
+### Where the picture stands
 
-- **In the homepage story** each text leaves the strip its own part of the screen: on a wide
-  screen the right of it, on a phone the band between the words above and the details
-  below. `frameText()` in `opening.js` measures each part and fades the strip out of the
-  rest, following the texts as they come and go. A step's keys in `script.js` are written
-  for a 1440 by 900 screen (`ROOM`) and moved and sized into that step's part
-  (`fits.windows`), so the coin and its record are always in it. When the last words have
-  gone the camera draws back to the whole S.
-- **A place on the strip** is seen in the right of the first screen beside the page's text,
-  in the same spot on every page however long the heading is (`leg()` in `folds.js`). It
-  fades out towards the text. On a phone it has a stage of its own under the text.
-- **The S** is composed for the right half of a page. `place()` slides it, or moves it
-  further away, until its whole width is clear of the text, and keeps its bends in the
-  window. On phones and tablets it has a stage of its own and leaves by the sides of it,
-  never through the top. On a narrow stage that also holds the text, such as the closing
-  scene on a phone, it takes the larger room: beside the text or below it.
-- **In a directory** the stage itself stands beside the list and fades out towards it.
-- **Across the page.** The corridor strip lies level with the border in the middle, and each
-  side has room for a coin and its code at one size for every currency (`frameBorder()` in
-  `turn.js`). The workspace strip runs from edge to edge while its lettering keeps to the
-  text column, and `frameStrip()` flattens its bends on wide monitors.
-- **While the strip refolds** it may cross the text. A veil in the colour of the page keeps
-  the text readable until the strip has settled.
+- **The text comes first.** Each page measures the boxes of its text in the first screen, and the
+  camera is moved off or down by as little as leaves them clear and keeps the page's word in
+  view (`seat()` in `folds.js`; `viewOf()` in `world.js` for the planet). The homepage does so
+  for its first screen (`fitHero()` in `script.js`) and measures the room for the planet too.
+- **On a phone** the picture stands under the text. By day the strip climbs across that room
+  with the morning low behind it; in the evening and at night the bend fills it.
+- **On the homepage** the first screen, the story and the planet are one canvas that stays in
+  the window while the page is scrolled through `ALL` screens. `SCREENS` of them are the
+  story and `AWAY` is the way back to the whole planet.
+- **The corridor strip** on `/products/settlement` lies level with the border in the middle, and
+  each side has room for a coin and its code at one size for every currency (`frameBorder()` in
+  `turn.js`). The workspace strip runs from edge to edge while its lettering keeps to the text
+  column, and `frameStrip()` flattens its bends on wide monitors.
 
 ### How a page moves
 
 - **A page opens by itself.** The heading of every page is written into the HTML a word at a
   time, and the stylesheet brings the words up with the first paint. The text and the buttons
   under it stand there from that paint as a faint impression and then take their ink. No script
-  is involved, so the opening neither waits for one nor stutters while the strip is set up.
+  is involved, so the opening neither waits for one nor stutters while the picture is set up.
   The elements of an opening carry `data-enter`.
 - **Further down, content settles in as it is reached.** `site.js` brings a heading marked
   `data-lines` up a line at a time, lets anything marked `data-reveal` rise after it, and each
@@ -245,55 +259,47 @@ its typefaces inside, which opens offline and reads nothing behind the workspace
   classes that hide anything are given by the script, so nothing waits for a script that never
   runs.
 - **From page to page the strip is handed on.** The page being left writes down the fold, the
-  pose and the colour of its strip. The next page starts from exactly that picture and goes to
-  its own while the two pages cross-fade: from one place on the S to another the camera
-  moves along it and the coin rides with it, and from a whole S it closes in. What a payment has coloured comes in over the first
-  half of the way, and on the way back to a letter, the homepage's among them, it stays where
-  it was and goes over the second half, so the strip is never left pale in between. A browser
-  without view transitions between pages shows the same after a plain change of page.
+  pose, the colour and the sky of its strip. The next page starts from exactly that picture and
+  goes to its own while the two pages cross-fade: the camera moves along the S, the payment rides
+  with it, and the hour changes on the way. A browser without view transitions between pages
+  shows the same after a plain change of page.
+- **The record and the request are one record.** Further down the homepage a length of strip runs
+  under a line of the paper record and opens out over the lines of the API request that say the
+  same (`record.js`).
 - **A scene draws every frame only while it moves**: while the page is scrolled, the window
-  resized or the strip has somewhere to go. At rest only the light drifts round the strip, and
-  it is drawn ten times a second (`REST` in `run.js`), which leaves the graphics chip free and
-  a fanless laptop cool. The homepage canvas holds at most 3.6 million pixels and the strip of
-  "See a settlement" one and a half times its size in CSS pixels. Every canvas steps its
-  resolution down when more than five of thirty moving frames come late, and does so before
-  its next picture, for a canvas that is resized loses what it shows.
-- **No frame waits for a record.** Cutting one takes longer than a frame, so the homepage cuts
-  all three before the strip is first seen, each in a task of its own, and again in a quiet
-  moment after the amount or the screen's shape changes. A record goes to the graphics chip
-  with four channels, as the canvas holds it, which spares the browser repacking every pixel.
+  resized or the picture has somewhere to go. At rest only the light drifts round the strip, and
+  it is drawn ten times a second (`REST` in `run.js`), which leaves the graphics chip free and a
+  fanless laptop cool. Each scene has a limit of pixels, and every canvas steps its resolution
+  down when moving frames come late, before its next picture, for a canvas that is resized loses
+  what it shows.
+- **No frame waits for heavy work.** Cutting a record, setting up a scene further down or drawing
+  the planet's map takes longer than a frame. Such work goes through `whenQuiet()` in
+  `stage.js`: one task at a time, once the page has loaded and nothing has been scrolled or moved
+  for a moment. A scene is set up long before it is reached.
 - **The workspace preview stands up as it enters the window**, and its chart grows once it is
   read. Where a browser cannot tie an animation to the scroll, the preview rises like any other
   block.
 - **With reduced motion** none of this moves. Everything is simply there, and each scene is a
-  single still. In print the page is whole as well.
+  single still.
 
 A stylesheet that comes later replaces an animation of the same name without a word, so every
 `@keyframes` name is used once across the site. A test holds this.
 
 ### Without the scene
 
-- A window lower than 30rem gets the homepage story as an ordinary page. So does a phone
-  on which some step's texts leave the strip less than 7.5rem, and a wide window where a
-  step's text and its details cannot stand a rem apart in their column. The texts are
-  measured, not assumed, where they stand once told, so large type is covered as well. Of the
-  phones in the tests that is the lowest two, 375 by 553 and 320 by 568; a 375-wide phone with
-  its bars showing, 375 by 629 or more, has the story. Of wide windows it is some only a little
-  over 30rem high, such as 1100 by 480. On a low, wide window the details are set as single
-  rows to leave the text room.
-- Whatever stops a strip once its script runs, its still takes its place, so a stage is never
-  empty: no WebGL2, a context the browser refuses or takes back, or an error while drawing.
-  The homepage also falls back to its stills if the strip's script cannot be loaded.
-- On the lowest phones the note under the amount is not shown, to leave the strip its room.
-  It is still read out. The measure is the window with its bars showing, so the note does
-  not come and go with them.
-- The strip across the page has a second, wider still for windows from 100rem.
-- The still of a place on the strip is drawn with room on its left and shown whole, so its
-  word, its sign and the coin are in the picture at any width, and it begins past the copy.
+- **A still stands in for every scene.** Whatever stops the picture once its script runs, its
+  still takes its place, so a stage is never empty: no WebGL2, a context the browser refuses or
+  takes back, a script that cannot be loaded, or an error while drawing.
+- **A window lower than 30rem**, reduced motion or no WebGL2 gets the homepage story as an
+  ordinary page, with the four steps one under another and stills of the first screen and the planet.
+- The strip across the page has a second still, wider for windows from 100rem.
 - One line in the head adds `js` to the root element, so the first paint already has its
   final layout. If `site.js` cannot be loaded the class goes away again and the page takes
   its form without scripts: stills instead of scenes, and the menu open under the logo.
 - The workspace entry has no inline script, so its styles never rely on that class.
+- **On paper** there is no sky, strip, menu or footer: a page prints as its words and records in
+  ink under the logo. The homepage puts its story in that plain form while it is printed and
+  goes back to where the reader was.
 
 ## Layout
 
@@ -305,30 +311,39 @@ landing/
     phrase.mjs                  the corridor planner's page
   public/
     index.html            the homepage: semantic markup, icon sprite, dialogs
-    system.css            tokens, type, buttons, fields, header and footer
+    system.css            tokens, type, buttons, fields, header and footer, paper
     home.css, pages.css   the homepage, and every generated page
     access.css, control.css   the workspace entry, and the private operator queue
     app.js, site.js       dialogs and inquiry on the homepage; shared navigation
     marks.js              every pictogram and coin, for the pages and for the strip
+    tell.js, voice.js     the first screen's field; speaking instead of typing
+    record.js             one record on paper and as a request, joined by a length of strip
     market.js             corridor guide and inquiry handoff
     settlement-planner.js validated discovery selections, and the hour at both ends
-    phrase-model.js, phrase-view.js   the corridor planner's sentence: its words and markup
-    phrase.js             the corridor planner: the words, the strip, the brief, sending
+    phrase-read.js        reads what a person says or types: places, money, businesses
+    phrase-model.js, phrase-view.js   the corridor planner's facts, their words and markup
+    phrase.js             the corridor planner: the words, the planet, the brief, sending
     brief-document.js     the corridor brief as one file that opens offline and prints on A4
     settlement-tour.js    "See a settlement": one payment, played by itself
     sample-receipt.js     its receipt, one file that opens offline and prints on one A4 page
     commercial.js, commercial-model.js   the full intake form, and the brief model
-    ribbon/               the strip
-      fold.js             its shape: bend and twist along a constant length
-      folds.js            the border, every page's place on the strip, where it stands
+    ribbon/               the strip, the sky and the planet
+      fold.js             the strip's shape: bend and twist along a constant length
+      folds.js            the border, every page's place and hour, how each is seen
       script.js           the homepage timeline, as data
-      metal.js            the WebGL2 renderer
+      orbit.js, world.js  the same strip round the planet; the camera for each corridor
+      earth.js, cities.js the land, the lights of its cities, and where the corridors' cities are
+      camera.js           directions on the strip, and the way from one view to another
+      metal.js            the WebGL2 renderer: metal, coins, sky and planet
       studio.js           the room the metal reflects, worked out once
       surface.js          the engraving, the coin's signs and the lettering cut into the metal
-      run.js, stage.js    the frame loop, canvas size and quality
-      opening.js          the homepage opening
+      run.js, stage.js    the frame loop; canvas size, quality and work for a quiet moment
+      opening.js          the homepage: first screen, story and planet
+      legend.js, nail.js  what the visitor said, as the strip shows it; words laid on the strip
+      landing.js, finale.js   the end of the homepage, night over India
       figure.js, turn.js  inner pages; the corridor strip and the workspace strip
-      tour.js             the strip of "See a settlement"
+      roads.js, planet.js the planet as it is used; on `/plan` and `/company`
+      tour.js             the picture of "See a settlement"
       words.js            amounts as the world and India write them, and in words
       engrave.js          the same strip as printed lines
     app/                  the sample workspace
@@ -338,7 +353,8 @@ landing/
     page.mjs, shell.mjs   page templates; header and footer
     serve-site.mjs        local website and inquiry endpoint preview
     set-app-url.mjs       repoints the Explore App link
-    render-folds.mjs, render-share.mjs, render-icons.mjs   artwork, not part of the build
+    render-folds.mjs, render-share.mjs   stills and the link picture, not part of the build
+    render-logo.mjs, wordmark.mjs        the logo's files, from the supplied picture and the drawn name
   tests/                  node --test "landing/tests/*.test.mjs"
   brand/                  originals, kept out of the web root on purpose
   DEPLOY.md               push, Vercel project, DNS, end-to-end checklist
@@ -347,9 +363,10 @@ landing/
 ## Adding a page
 
 1. Add its copy to `content/` and give it a place in `public/ribbon/folds.js` under its
-   path, with slashes as hyphens: `there(side, word, mark)` for a page about one part of a
-   payment, `whole()` for a page about all of it. A test fails if the place is missing, if
-   two pages share a word, or if the word or the coin would be out of view.
+   path, with slashes as hyphens: `there(side, shot, word, mark)`. `side` is where on a
+   payment's way the page stands, which is also its hour, and `shot` one of the ways to see it
+   in `SHOTS`. A test fails if the place is missing, if two pages share a word, or if the word or
+   the coin would be out of view.
 2. Give every step, part and sheet row it names a mark in `content/marks.mjs`.
 3. Run `node landing/scripts/build-seo.mjs`.
 4. Serve the site and run `render-folds.mjs` for the still. Its header lists the arguments.

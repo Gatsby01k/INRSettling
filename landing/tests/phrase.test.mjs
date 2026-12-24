@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { entries, parseOpportunity } from '../server/commercial/input.mjs';
 import { blockedUses } from '../public/commercial-model.js';
-import { FIELDS, LABELS, PLACES, SAY, START, UNSTATED, blocked, choose, ends, facts, linked, place, sentence, view } from '../public/phrase-model.js';
-import { read } from '../public/phrase-read.js';
+import { CARRIED, FIELDS, LABELS, PLACES, SAY, START, UNSTATED, blocked, choose, ends, facts, linked, place, sentence, view } from '../public/phrase-model.js';
+import { legend, read } from '../public/phrase-read.js';
 import { chips } from '../public/phrase-view.js';
 import { BRIEF_FILE, briefDocument } from '../public/brief-document.js';
 
 const site = new URL('../public/', import.meta.url);
 const file = name => readFile(new URL(name, site), 'utf8');
-const [page, script, privacy] = await Promise.all(['plan/index.html', 'phrase.js', 'privacy/index.html'].map(file));
-const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
+const [page, script, privacy, home, teller, speech] = await Promise.all(['plan/index.html', 'phrase.js', 'privacy/index.html', 'index.html', 'tell.js', 'voice.js'].map(file));
+const main = page.slice(page.indexOf('<main'), page.indexOf('</main>')), sheets = await file('pages.css');
 // The planner asks for no job title.
 const contacts = { name: 'Asha Rao', role: '', company: 'Calder Trading LLC', email: 'asha@example.com' };
 // The document inlines its fonts and wordmark; here they are read from the site's files.
@@ -46,6 +46,10 @@ const SAID = [
   ['Need to send 2.5 crore to our parent company in the UK', { jurisdiction: 'India', market: 'United Kingdom', direction: 'from-india', volume: '100k-1m' }],
   ['Hi, we’re an export house in Surat. We sell diamonds to buyers in Hong Kong', { industry: 'logistics', jurisdiction: 'India', market: 'Hong Kong', direction: 'to-india' }],
   ['Saudi client wants to pay us in riyals for software, we’re in Hyderabad', { jurisdiction: 'India', market: 'Saudi Arabia', direction: 'to-india', currency: 'other' }],
+  // Forty million yen is not forty million dollars, whether the yen stand beside it or not.
+  ['We are a trading company in Tokyo paying suppliers in India in yen, about 40 million a month', { jurisdiction: 'Japan', currency: 'other', volume: '100k-1m' }],
+  ['about 5 million yen a month to India', { currency: 'other', volume: 'under-100k' }],
+  ['We pay suppliers in India in dirhams, about 3 million a month', { currency: 'AED', volume: '100k-1m' }],
   // As a speech service writes it: no capitals, no punctuation, numbers in words.
   ['hi we are a software company based in new york and we pay our developers in india about eighty thousand dollars every month', { jurisdiction: 'United States', direction: 'to-india', currency: 'USD', volume: 'under-100k', industry: 'software-services' }],
   ['half a million euros a month from france to india by api starting next quarter', { volume: '100k-1m', currency: 'EUR', direction: 'to-india', integration: 'api', timeline: 'quarter', jurisdiction: 'France' }],
@@ -179,9 +183,13 @@ test('the planner is one field to say or type in, and a brief that writes itself
   assert.match(script, /for \(const words of document\.querySelectorAll\('\[data-voice-note\]'\)\) words\.hidden = true;/);
   assert.match(main, /Nothing reaches INRSettle until you send the brief\./);
   assert.equal([...main.matchAll(/class="ask-example" type="button" data-example="/g)].length, 3);
-  assert.match(main, /<ul class="heard" data-heard aria-label="What the brief has understood\. Choose one to change it" hidden><\/ul>/);
+  assert.match(main, /<ul class="heard" data-clear data-heard aria-label="What the brief has understood\. Choose one to change it" hidden><\/ul>/);
+  // Until there are words there is no brief to look at: the planet has the whole of the page.
+  assert.match(main, /<section class="planner night is-waiting"/);
   assert.match(main, /<aside class="sheet planner-brief" id="brief" aria-labelledby="brief-name" data-tone="standard" data-empty/);
-  assert.match(main, /Your brief writes itself here\./);
+  assert.match(sheets, /^\.js \.planner-brief\[data-empty\] \{ display: none; \}/m);
+  assert.match(main, /<canvas data-planet="planner" data-first data-city="[^"]+" data-code="[A-Z]{3,4}" aria-hidden="true">/);
+  assert.deepEqual([...main.matchAll(/<p class="place" data-place="([a-z]+)">/g)].map(([, at]) => at), ['abroad', 'border', 'india']);
   assert.doesNotMatch(main, /<select\b/, 'no list to pick from before the brief exists');
   // Sending asks who is sending it, and nothing the words already say.
   const dialog = main.slice(main.indexOf('<dialog'), main.indexOf('</dialog>'));
@@ -195,6 +203,72 @@ test('the planner is one field to say or type in, and a brief that writes itself
   assert.match(main, /<noscript><p class="ask-note">[^<]*<a href="mailto:info@inrsettle\.com">/);
   assert.match(page, /<script type="module" src="\/phrase\.js"><\/script>/);
   assert.doesNotMatch(page, /src="\/commercial\.js"/);
+});
+
+test('the strip on the first screen says what was said, and claims nothing that was not', () => {
+  const told = words => { const one = legend(words); return one && [one.from, one.to, one.route, one.amount]; };
+  assert.deepEqual(told('We’re a SaaS company in Germany paying developers in India, about €80k a month.'), ['EUR', 'INR', 'GERMANY → INDIA', '€80K A MONTH']);
+  assert.deepEqual(told('Marketplace in Dubai paying out sellers in India from USDT'), ['USDT', 'INR', 'UAE → INDIA', '']);
+  assert.deepEqual(told('We’re an Indian company and want to pay a supplier in Germany in euros'), ['INR', 'EUR', 'INDIA → GERMANY', '']);
+  // A place that was not named is not made up, and neither is an amount.
+  assert.deepEqual(told('We pay developers in India'), ['USD', 'INR', 'INTO INDIA', '']);
+  assert.equal(told(''), null);
+  assert.equal(told('hello'), null);
+  assert.equal(told('online casino paying players in India'), null, 'nothing is told of an activity that is not accepted');
+  // Every example the field suggests is a whole corridor, on a wide screen and on a phone.
+  const examples = JSON.parse(home.match(/data-examples="([^"]+)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+  assert.deepEqual(Object.keys(examples), ['long', 'short']);
+  for (const words of Object.values(examples).flat()) { const one = legend(words); assert.ok(one && one.from !== one.to && / → /.test(one.route), words); }
+  assert.ok(Object.values(examples).every(([first]) => legend(first).amount), 'and the first has an amount to cut into the strip');
+});
+
+test('words said on the first screen reach the planner in the tab’s own storage, once, and never in an address', () => {
+  assert.equal(CARRIED, 'inrsettle:words');
+  assert.match(teller, /sessionStorage\.setItem\(CARRIED, field\.value\.trim\(\)\)/);
+  assert.match(teller, /location\.assign\(form\.action\);/);
+  assert.doesNotMatch(teller, /fetch\(|XMLHttpRequest|sendBeacon|localStorage|URLSearchParams|new URL\(/, 'the words leave the page for nowhere else');
+  // The planner takes them up and forgets them, so a second visit starts clean.
+  assert.match(script, /const carried = sessionStorage\.getItem\(CARRIED\);\n {2}sessionStorage\.removeItem\(CARRIED\);/);
+  // Without a script the form opens the planner, and the field has no name, so its words stay out of the address.
+  const form = home.slice(home.indexOf('<form class="tell"'), home.indexOf('</form>', home.indexOf('<form class="tell"')));
+  assert.match(form, /^<form class="tell" action="\/plan" data-tell>/);
+  assert.match(form, /<label for="tell">Tell us what you need to move<\/label>[\s\S]*<textarea id="tell" /);
+  assert.doesNotMatch(form, /<(?:textarea|input|button)[^>]* name=/);
+  assert.match(form, /<button class="tell-voice" type="button" data-tell-voice aria-label="Speak instead of typing" hidden>/);
+});
+
+test('the microphone writes what is heard after what was typed, and says plainly why it stopped', async () => {
+  // A stand-in for the browser's own speech service.
+  const services = [];
+  globalThis.SpeechRecognition = class { constructor() { services.push(this); this.calls = []; } start() { this.calls.push('start'); } stop() { this.calls.push('stop'); this.onend(); } abort() { this.calls.push('abort'); this.onerror({ error: 'aborted' }); this.onend(); } };
+  Object.defineProperty(globalThis, 'navigator', { value: { languages: ['ru-RU', 'en-IN'], language: 'ru-RU' }, configurable: true });
+  const { UNHEARD, canListen, createVoice } = await import('../public/voice.js');
+  assert.ok(canListen);
+  let words = '', turns = [], ends = [];
+  const voice = createVoice({ before: () => words, write: next => { words = next; }, turn: on => turns.push(on), end: how => ends.push(how) });
+  const hear = (...parts) => services.at(-1).onresult({ results: parts.map(transcript => [{ transcript }]) });
+  voice.start();
+  assert.ok(voice.on && services.at(-1).continuous && services.at(-1).interimResults);
+  assert.equal(services.at(-1).lang, 'en-IN', 'it listens for English as the person speaks it');
+  hear('we pay developers'); hear('we pay developers', ' in India ');
+  assert.equal(words, 'We pay developers in India');
+  voice.stop();
+  assert.deepEqual([voice.on, turns, ends.at(-1).any, ends.at(-1).failed], [false, [true, false], true, '']);
+  // More is added to what is there.
+  voice.start(); hear('about 80k a month');
+  assert.equal(words, 'We pay developers in India about 80k a month');
+  voice.abort();
+  assert.equal(ends.at(-1).aborted, true);
+  // A microphone that is off, a room that is silent, a language the service does not have.
+  for (const [error, says] of [['not-allowed', /The microphone is off for this page\. Allow it in your browser, or type instead\./], ['no-speech', new RegExp(UNHEARD.replace(/[.?]/g, '\\$&'))], ['network', /type instead/i], ['anything', /type instead/i]]) {
+    voice.start(); services.at(-1).onerror({ error }); services.at(-1).onend();
+    assert.match(ends.at(-1).failed, says, error); assert.equal(voice.on, false);
+  }
+  const before = ends.length;
+  voice.start(); services.at(-1).onerror({ error: 'language-not-supported' }); services.at(-1).onend();
+  assert.deepEqual([services.at(-1).lang, voice.on, ends.length], ['en-US', true, before], 'it tries again in plain English without a word about it');
+  voice.stop();
+  assert.doesNotMatch(speech, /fetch\(|XMLHttpRequest|sendBeacon|MediaRecorder|getUserMedia/, 'the site itself never holds the sound');
 });
 
 test('the facts understood stand as chips, each saying whether it was said, assumed or is still open', () => {

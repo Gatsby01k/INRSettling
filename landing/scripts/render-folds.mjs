@@ -1,5 +1,6 @@
-// Optional asset-authoring tool: draws every fold with the site's own renderer and saves the
-// stills used in menus, directories and browsers without WebGL2. Not part of the build.
+// Optional asset-authoring tool: draws every page's scene with the site's own renderer and saves
+// the stills used in menus, in directories, in the band that leads to the next page and in
+// browsers without WebGL2. Not part of the build.
 //   node landing/scripts/serve-site.mjs            (in another terminal)
 //   node landing/scripts/render-folds.mjs http://localhost:8080 /path/to/playwright-core [name,name]
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
@@ -10,15 +11,15 @@ import { stills } from './shell.mjs';
 const [site = 'http://localhost:8080', library = 'playwright-core', only = ''] = process.argv.slice(2);
 const { chromium } = await import(library);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../public'), folder = resolve(root, '.' + stills);
-// A small version is saved only for the folds a menu or a directory shows.
+// A small version is saved only for the pages a menu or a directory shows.
 const pages = (await readdir(root, { recursive: true })).filter(name => name.endsWith('.html'));
 const listed = (await Promise.all(pages.map(name => readFile(resolve(root, name), 'utf8')))).flatMap(html => [...html.matchAll(new RegExp(`${stills}/([a-z0-9-]+)-s\\.webp`, 'g'))].map(([, name]) => name));
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
 await page.goto(site + '/privacy');
 const drawn = await page.evaluate(async ({ only, listed }) => {
-  const [{ FOLDS, lettering, place, stand }, { createMetal }, { drawPrint, drawRecord, loadFaces }, { LINES }, script, { corridor, standing: paired }] = await Promise.all(
-    ['folds', 'metal', 'surface', 'stage', 'script', 'turn'].map(name => import(`/ribbon/${name}.js`)));
+  const [{ BEAT, FOLDS, lettering, payments, stand }, { createMetal }, { drawPrint, drawRecord, drawSigns, loadFaces }, { LINES }, script, { corridor, standing }, { drawEarth }, { landing, viewOver }, globe, { CITIES }, tour, { BEATS }] = await Promise.all([...
+    ['folds', 'metal', 'surface', 'stage', 'script', 'turn', 'earth', 'landing', 'world', 'cities', 'tour'].map(name => import(`/ribbon/${name}.js`)), import('/settlement-tour.js')]);
   await loadFaces();
   const canvas = document.createElement('canvas');
   const metal = createMetal(canvas, { print: drawPrint(LINES), keep: true, strict: false });
@@ -31,40 +32,56 @@ const drawn = await page.evaluate(async ({ only, listed }) => {
     return small.toDataURL('image/webp', quality);
   };
   const out = {}, wanted = name => !only || only.split(',').includes(name);
-  const night = { night: 1 };
-  // A page that stands at a place on the strip has its word cut there; a small picture has
-  // room for its sign alone. A large one stands beside a page's text and fades out towards
-  // it, so its word and the border keep to the right of its first fifth.
-  const standing = (fold, aspect, small) => {
-    const state = stand(fold, aspect, [], true, small ? undefined : { fade: .2 });
+  // The scene of a page beside or under a text of the usual size. A small picture has room for
+  // the sign alone.
+  const TEXT = { before: [{ left: -1.55, right: .9, top: .72, bottom: 0 }], on: [{ left: -1.55, right: -.04, top: .72, bottom: -.16 }], after: [{ left: -1.55, right: -.04, top: .72, bottom: -.16 }] };
+  const scene = (fold, aspect, { text = [], small = false } = {}) => {
+    const { stop, ...state } = stand(fold, aspect, text);
+    if (stop) state.coin = payments(4 * BEAT, { stop });
     if (!state.record) return state;
-    const { front, back } = lettering(state.record, small), key = state.record.key + (small ? ' small' : '');
-    metal.setRecord(key, drawRecord(front, { under: back, length: state.record.length, resolution: 2048 }));
+    const { front, back } = lettering(state.record, small), key = `${state.record.key} ${small ? 'small' : ''}`;
+    metal.setRecord(key, drawRecord(front, { under: back, length: state.record.length, resolution: 2560 }));
     return { ...state, record: { ...state.record, key } };
   };
+  const PLANET = ['company', 'plan', 'orbit'];
   for (const [name, fold] of Object.entries(FOLDS)) {
-    if (['flat', 'opening', 'closing', 'corridor'].includes(name) || !wanted(name)) continue;
-    out[name] = save(960, 900, 2, { ...(fold.night ? night : {}), ...standing(fold, 960 / 900) }, .8);
-    if (!listed.includes(name)) continue;
-    out[name + '-s'] = save(176, 120, 6, { ...standing(fold, 176 / 120, true), blur: .006 }, .9);
+    if (['flat', 'opening', 'corridor', ...PLANET].includes(name) || !wanted(name)) continue;
+    out[name] = save(1600, 900, 2, scene(fold, 1600 / 900, { text: TEXT[fold.side] }), .78);
+    out[name + '-tall'] = save(780, 1200, 2, scene(fold, 780 / 1200, { text: [{ left: -.6, right: .6, top: 1, bottom: -.2 }] }), .74);
+    if (listed.includes(name)) out[name + '-s'] = save(352, 240, 4, scene(fold, 352 / 240, { small: true }), .8);
   }
-  // The stylesheet places the opening's two stills around the hero's text, and each is framed
-  // for that. The wide one shows its 1600 × 1000 frame with more strip to the left of it and
-  // room below for the shadow. The tall one is the foot of its 780 × 1688 frame, from just
-  // above the strip. `part` moves the lens so that a rectangle of a frame fills the picture.
-  const part = (state, [frameWidth, frameHeight], [left, top, width, height]) => ({ ...state, pose: { ...state.pose,
-    zoom: frameHeight / height, shiftX: (frameWidth - 2 * left - width) / width, shiftY: (height + 2 * top - frameHeight) / height } });
-  if (wanted('opening')) for (const [name, frame, [left, top, width, height], clear] of [['opening-wide', [1600, 1000], [-480, 0, 2080, 1120], -.42], ['opening-tall', [780, 1688], [0, 1004, 780, 684], -.16]])
-    out[name] = save(width, height, 2, part(script.pose(0, frame[0] / frame[1], clear), frame, [left, top, width, height]), .8);
-  // The corridor strip with the pair each page starts from, into India (the planner's sentence
-  // starts from US dollars). The stylesheet fills the
-  // stage with the picture, so it is as tall as the narrowest stage and loses height on a wider one.
-  if (wanted('corridor')) for (const [name, funding, delivery] of [['corridor', 'USDC', 'INR'], ['corridor-usd', 'USD', 'INR'], ['corridor-world', 'WORLD', 'INDIA']]) for (const [size, width, height] of [['', 1600, 720], ['-wide', 2880, 376]]) {
-    const { cut, state } = paired(width / height, corridor(funding, delivery)), key = `${name}${size}`;
+  // The homepage's first screen, as it stands once its first payment is on the border.
+  if (wanted('opening')) for (const [name, width, height, clear] of [['opening-wide', 1600, 1000, [0, 0]], ['opening-tall', 780, 1688, [.05, .13]]]) {
+    out[name] = save(width, height, 2, { ...script.pose(0, width / height, { clear }, script.BEAT * 4), record: undefined }, .78);
+  }
+  // The planet: under the homepage's last scene, with the corridors on it there, on the company's
+  // page and on the planner's.
+  if (['closing', 'show', ...PLANET].some(wanted)) metal.setEarth(drawEarth(2048));
+  if (wanted('closing')) for (const [name, width, height] of [['closing', 1600, 900], ['closing-tall', 780, 1200]]) out[name] = save(width, height, 2, { ...landing(viewOver(width / height, 1), 2), hex: 0 }, .78);
+  for (const [name, city, code, noon, left] of [['company', 'Frankfurt', 'EUR', null, .16], ['plan', 'Frankfurt', 'EUR', globe.noon(new Date('2026-06-21T12:00:00Z')), .3], ['orbit', '', 'USDT', null, 0]]) {
+    if (!wanted(name)) continue;
+    metal.setSigns(drawSigns(512, code, false));
+    for (const [size, width, height, room] of [['', 1600, 900, { left, right: 1.78, top: .84, bottom: -1 }], ['-tall', 780, 1200, { left: -.47, right: .47, top: -.14, bottom: -1 }], ['-s', 352, 240, { left: -1.46, right: 1.46, top: 1, bottom: -1 }]]) {
+      if (size === '-s' && !listed.includes(name)) continue;
+      const view = globe.viewTo(CITIES[city] ?? null, room);
+      out[name + size] = save(width, height, size === '-s' ? 4 : 2, { ...globe.world({ view, coins: globe.payments(2, view, false), noon }), hex: globe.isDigital(code) ? 1 : 0 }, .78);
+    }
+  }
+  // "See a settlement" at its end, with both amounts on the strip. It stands behind the whole
+  // show where the planet cannot be drawn, so it does not say that the payment is matched.
+  if (wanted('show')) for (const [name, width, height, room] of [['show', 1600, 1000, { top: .84, bottom: -.12 }], ['show-tall', 780, 1688, { top: .84, bottom: .26 }]]) {
+    const cut = tour.records(tour.places(width / height), { sent: '1,250,000', received: '12,50,000' });
+    metal.setSigns(drawSigns(512, 'USDT', false));
+    metal.setRecord(name, drawRecord(cut.front.slice(0, 2), { length: cut.length, resolution: 4096 }));
+    out[name] = save(width, height, 2, { ...tour.picture(BEATS.end, width / height, room, BEATS), later: 1e3, record: { key: name, at: cut.from, length: cut.length, mix: 1 } }, .78);
+  }
+  // The level corridor strip, into India. The stylesheet fills the stage with the picture, so it
+  // is as tall as the narrowest stage and loses height on a wider one.
+  if (wanted('corridor')) for (const [size, width, height] of [['', 1600, 720], ['-wide', 2880, 376]]) {
+    const { cut, state } = standing(width / height, corridor('WORLD', 'INDIA')), key = `corridor-world${size}`;
     metal.setRecord(key, drawRecord(cut.front, { under: cut.back, length: cut.length, resolution: 4096 }));
     out[key] = save(width, height, 2, { ...state, record: { ...state.record, key } }, .8);
   }
-  if (wanted('closing')) out.closing = save(1600, 900, 2, { ...night, fold: FOLDS.closing.profile, pose: place(FOLDS.closing, 16 / 9, [{ right: -.05, bottom: -.3 }]), heat: FOLDS.closing.heat }, .8);
   return out;
 }, { only, listed: [...new Set(listed)] });
 await browser.close();

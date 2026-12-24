@@ -1,16 +1,17 @@
 // The corridor planner. A person says or types what the business needs to move, in their own
 // words. The words are read here, in the browser: the parts understood are marked under the
-// text, the facts read from them stand in a row for a tap to correct, the strip runs the
-// corridor they describe, the hour is told at both ends, and the brief beside them writes
+// text, the facts read from them stand in a row for a tap to correct, the planet turns to the
+// corridor they describe, the hour is told at both ends of it, and the brief beside them writes
 // itself. Nothing is sent until the person sends the brief, and sending asks only who they are.
 import { canDiscussIntroduction } from './commercial-model.js';
-import { ASK, ELSEWHERE, FIELDS, LABELS, PLACES, PLACE_FIELDS, SAY, START, UNSTATED, blocked, choose, ends, linked, place, sentence, view } from './phrase-model.js';
+import { ASK, CARRIED, ELSEWHERE, FIELDS, LABELS, PLACES, PLACE_FIELDS, SAY, START, UNSTATED, blocked, choose, ends, linked, place, sentence, view } from './phrase-model.js';
 import { read } from './phrase-read.js';
 import { SHORT, briefRow, chips, esc, routeMarkup } from './phrase-view.js';
+import { UNHEARD, canListen, createVoice } from './voice.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const sheet = $('#brief'), chooser = $('#chooser'), ask = $('.ask'), field = $('#ask'), echo = $('[data-echo]');
-const heard = $('[data-heard]'), tryRow = $('[data-try]'), status = $('[data-ask-status]'), clear = $('[data-clear]');
+const heard = $('[data-heard]'), tryRow = $('[data-try]'), status = $('[data-ask-status]'), clear = $('[data-wipe]');
 const voice = $('[data-voice]'), dock = $('[data-dock]'), held = $('#phrase-held');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const query = new URLSearchParams(location.search);
@@ -22,6 +23,8 @@ let text = '', reading = NOTHING, input = { ...START }, made = false, said = {};
 // The facts chosen by hand, in the order they were chosen, each with what the words said of it
 // then: a choice stands for as long as the words still say the same.
 const chosen = new Map();
+// What listens to the microphone, where the browser can.
+let listener = null;
 let shown = view(START), wasMade = false, told = null, lastRoute = routeMarkup(START, shown), lastChips = '';
 
 // Something that changed is marked for a moment, so the eye goes to it.
@@ -75,27 +78,17 @@ function writeEcho() {
   while (echo.childNodes.length > parts.length) echo.lastChild.remove();
 }
 
-// The corridor the strip runs, and the hour at both ends of it. Until there is a brief, the
-// strip runs the most common corridor.
-const code = value => value === 'other' ? 'FX' : value;
-function tellStrip(corridor) {
-  const stop = made && blocked(corridor), key = `${corridor.currency} ${corridor.settlementCurrency} ${stop}`;
+// The corridor the planet turns to, and the hour at both ends of it. Until there is a brief, it
+// is the corridor of the example the field suggests.
+let suggested = read(EXAMPLES[0]).input;
+function tellPlanet() {
+  const corridor = made ? input : suggested, { city, ...hours } = ends(corridor);
+  for (const [name, words] of Object.entries(hours)) for (const clock of document.querySelectorAll(`[data-clock="${name}"]`)) if (clock.textContent !== words) clock.textContent = words;
+  $('.planner').classList.remove('is-waiting');
+  const detail = { city, code: [corridor.currency, corridor.settlementCurrency].find(value => value !== 'INR') ?? 'USD', out: corridor.direction === 'from-india', held: made && blocked(corridor) }, key = JSON.stringify(detail);
   if (told === key) return;
   told = key;
-  const canvas = $('[data-corridor-ribbon]');
-  if (canvas) Object.assign(canvas.dataset, { from: code(corridor.currency), to: code(corridor.settlementCurrency) });
-  canvas?.toggleAttribute('data-held', stop);
-  const border = $('.planner-stage .sides span:nth-child(2)');
-  if (border) border.textContent = stop ? 'Not accepted' : 'Border';
-  document.dispatchEvent(new CustomEvent('inrsettle:corridor-change', {
-    detail: { funding: code(corridor.currency), delivery: code(corridor.settlementCurrency), held: stop },
-  }));
-}
-function tellClocks() {
-  const clocks = $('[data-clocks]');
-  if (!clocks) return;
-  for (const [name, words] of Object.entries(ends(made ? input : START))) $(`[data-clock="${name}"]`, clocks).textContent = words;
-  clocks.classList.remove('is-waiting');
+  document.dispatchEvent(new CustomEvent('inrsettle:corridor-change', { detail }));
 }
 
 // The facts understood, one to a chip. A chip that was being used keeps the focus.
@@ -158,7 +151,7 @@ let hinting = 0;
 const say = words => { if (status.textContent !== words) status.textContent = words; };
 function hint(now = false) {
   clearTimeout(hinting);
-  if (listening) return;
+  if (listener?.on) return;
   const words = !text.trim() ? (made ? 'Your corridor is set. Add what your business does and where it’s based, or choose it below.' : '')
     : !made ? 'Keep going: what does your business do, and which way does the money go?'
     : blocked(input) ? ''
@@ -182,8 +175,7 @@ function commit({ quiet = false } = {}) {
   } else if (open) close({ back: false });
   wasMade = made;
   held.hidden = !(made && blocked(input));
-  tellStrip(made ? input : START);
-  tellClocks();
+  tellPlanet();
   tellDock();
   hint(quiet);
 }
@@ -252,15 +244,20 @@ function fill() {
     return option;
   }));
   const selected = items.findIndex(item => item.value === input[open.field]);
-  point(PLACE_FIELDS.includes(open.field) && typed.value.trim() ? 0 : Math.max(0, selected));
+  // What is still being asked is read from the top of the list.
+  point((PLACE_FIELDS.includes(open.field) && typed.value.trim()) || open.button.dataset.state === 'open' ? 0 : Math.max(0, selected));
 }
 
+// It hangs under its chip, or stands on it where the window has more room there, and never
+// reaches past the window. On a phone it is a sheet along the bottom.
 function position(button) {
-  if (narrow.matches) { chooser.style.left = chooser.style.top = ''; return; }
-  const rect = button.getBoundingClientRect(), width = chooser.offsetWidth;
-  const left = Math.min(Math.max(12, rect.left), innerWidth - width - 12);
-  chooser.style.left = `${left + scrollX}px`;
-  chooser.style.top = `${rect.bottom + scrollY + 10}px`;
+  Object.assign(chooser.style, { left: '', top: '', bottom: '', maxHeight: '' });
+  if (narrow.matches) return;
+  const rect = button.getBoundingClientRect(), { offsetWidth: width, offsetHeight: height } = chooser;
+  const under = innerHeight - rect.bottom - 22, over = rect.top - 22, below = under >= Math.min(height, 272) || under >= over;
+  chooser.style.left = `${Math.min(Math.max(12, rect.left), innerWidth - width - 12) + scrollX}px`;
+  if (below) chooser.style.top = `${rect.bottom + scrollY + 10}px`; else { chooser.style.top = 'auto'; chooser.style.bottom = `${innerHeight - rect.top - scrollY + 10}px`; }
+  chooser.style.maxHeight = `min(26rem, ${Math.max(160, below ? under : over)}px)`;
 }
 
 function close({ back = true } = {}) {
@@ -289,8 +286,9 @@ function show(button) {
   typed.removeAttribute('aria-activedescendant');
   chooser.hidden = false;
   document.documentElement.classList.toggle('is-choosing', narrow.matches);
-  position(button);
   fill();
+  position(button);
+  point(active);
   (places ? typed : list).focus({ preventScroll: true });
 }
 
@@ -347,7 +345,7 @@ let typing = 0;
 const stopTyping = () => { clearTimeout(typing); typing = 0; };
 function play(words, { focus }) {
   stopTyping();
-  listening?.recognition.abort();
+  listener?.abort();
   chosen.clear();
   if (complete) unsend();
   if (focus) field.focus({ preventScroll: true });
@@ -397,24 +395,24 @@ function suggest() {
     at += 1;
     field.placeholder = EXAMPLES[which].slice(0, at);
     if (at < EXAMPLES[which].length) suggesting = setTimeout(step, 30 + Math.random() * 30);
-    else { back = true; suggesting = setTimeout(step, 3400); }
+    else { back = true; suggested = read(EXAMPLES[which]).input; tellPlanet(); suggesting = setTimeout(step, 3400); }
   };
   at = full.length; back = true;
   suggesting = setTimeout(step, 4200);
 }
 field.addEventListener('focus', () => { clearTimeout(suggesting); field.placeholder = EXAMPLES[which]; });
 field.addEventListener('blur', () => { if (!text) suggest(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(suggesting); listening?.recognition.stop(); } else if (!text) suggest(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(suggesting); listener?.stop(); } else if (!text) suggest(); });
 
 field.addEventListener('input', () => {
   stopTyping();
-  listening?.recognition.stop();
+  listener?.stop();
   if (complete) unsend();
   changed();
 });
 clear.addEventListener('click', () => {
   stopTyping();
-  listening?.recognition.abort();
+  listener?.abort();
   chosen.clear();
   if (complete) unsend();
   field.value = '';
@@ -423,70 +421,33 @@ clear.addEventListener('click', () => {
   field.focus();
 });
 
-// Speaking: the browser's own speech service writes the words in as they are said, and the
-// brief follows them. A pause of a few seconds ends it.
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let listening = null;
-function language() {
-  const tags = navigator.languages?.length ? navigator.languages : [navigator.language || 'en-US'];
-  return tags.find(tag => /^en-[a-z]{2}$/i.test(tag)) ?? (tags.some(tag => /-IN$/i.test(tag)) ? 'en-IN' : 'en-US');
-}
-const FAILED = {
-  'not-allowed': 'The microphone is off for this page. Allow it in your browser, or type instead.',
-  'service-not-allowed': 'Speech is turned off in this browser. Type instead.',
-  'no-speech': 'Nothing was heard. Try again, or type instead.',
-  'audio-capture': 'No microphone was found. Type instead.',
-  network: 'The speech service could not be reached. Type instead.',
-};
-function hear(on) {
-  $('[data-voice-label]', voice).textContent = on ? 'Stop' : 'Speak';
-  voice.setAttribute('aria-label', on ? 'Stop listening' : 'Speak instead of typing');
-  ask.toggleAttribute('data-listening', on);
-}
-function listen(lang = language()) {
-  stopTyping();
-  close({ back: false });
-  const recognition = new Recognition();
-  Object.assign(recognition, { lang, continuous: true, interimResults: true, maxAlternatives: 1 });
-  const base = field.value.trim() ? `${field.value.trim()} ` : '';
-  const session = { recognition, any: false, quiet: 0, failed: '', retry: false, aborted: false };
-  const hush = wait => { clearTimeout(session.quiet); session.quiet = setTimeout(() => recognition.stop(), wait); };
-  recognition.onresult = event => {
-    let words = [...event.results].map(result => result[0].transcript.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
-    if (!base) words = words.charAt(0).toUpperCase() + words.slice(1);
-    session.any ||= Boolean(words);
-    if (complete) unsend();
-    field.value = (base + words).slice(0, field.maxLength);
-    changed();
-    hush(2600);
-  };
-  recognition.onerror = event => {
-    if (event.error === 'language-not-supported' && lang !== 'en-US') { session.retry = true; return; }
-    if (event.error === 'aborted') session.aborted = true;
-    else session.failed = FAILED[event.error] ?? 'Speech stopped. Try again, or type instead.';
-  };
-  recognition.onend = () => {
-    clearTimeout(session.quiet);
-    if (listening !== session) return;
-    listening = null;
-    hear(false);
-    if (session.retry) { listen('en-US'); return; }
-    changed({ now: true });
-    clearTimeout(hinting);
-    say(session.aborted ? '' : session.failed || (session.any ? 'Got it. Change anything below that isn’t right.' : FAILED['no-speech']));
-  };
-  try { recognition.start(); } catch { say('Speech could not start. Type instead.'); return; }
-  listening = session;
-  hear(true);
-  say('Listening. Say what you need to move, then pause.');
-  hush(9000);
-}
-// Most browsers can listen, so the page is written for them and the room for the button is
-// kept from the start: where one cannot, the words about speaking are taken away instead.
-if (Recognition && voice) {
+// Speaking: the words are written in as they are said, and the brief follows them. Most browsers
+// can listen, so the page is written for them and the room for the button is kept from the
+// start: where one cannot, the words about speaking are taken away instead.
+if (canListen && voice) {
+  const label = $('[data-voice-label]', voice);
+  listener = createVoice({
+    before: () => field.value,
+    write(words) {
+      if (complete) unsend();
+      field.value = words.slice(0, field.maxLength);
+      changed();
+    },
+    turn(on) {
+      label.textContent = on ? 'Stop' : 'Speak';
+      voice.setAttribute('aria-label', on ? 'Stop listening' : 'Speak instead of typing');
+      ask.toggleAttribute('data-listening', on);
+      if (on) say('Listening. Say what you need to move, then pause.');
+    },
+    end({ failed, any, aborted }) {
+      changed({ now: true });
+      clearTimeout(hinting);
+      say(aborted ? '' : failed || (any ? 'Got it. Change anything below that isn’t right.' : UNHEARD));
+    },
+  });
   voice.hidden = false;
-  hear(false);
-  voice.addEventListener('click', () => listening ? listening.recognition.stop() : listen());
+  voice.setAttribute('aria-label', 'Speak instead of typing');
+  voice.addEventListener('click', () => { if (listener.on) { listener.stop(); return; } stopTyping(); close({ back: false }); listener.start(); });
 } else {
   for (const words of document.querySelectorAll('[data-voice-note]')) words.hidden = true;
 }
@@ -561,7 +522,7 @@ async function checkAvailability() {
 const words = () => text.trim().replace(/\s+/g, ' ');
 $('[data-send]', sheet).addEventListener('click', () => {
   if (blocked(input)) return;
-  listening?.recognition.stop();
+  listener?.stop();
   $('[data-quote]', form).textContent = words() || sentence(input);
   const introduction = $('[data-introduction]', form), allowed = canDiscussIntroduction(input);
   introduction.hidden = !allowed;
@@ -645,9 +606,15 @@ if (dock) {
 }
 
 // A link may carry facts chosen elsewhere, such as the corridor picked on the home page: they
-// stand as chosen until the words say otherwise. Words the browser kept are read again.
+// stand as chosen until the words say otherwise. Words the browser kept are read again, and
+// words said on the home page are taken up here, once.
 for (const [name, value] of Object.entries(linked(Object.fromEntries(query)))) remember(name, value);
+try {
+  const carried = sessionStorage.getItem(CARRIED);
+  sessionStorage.removeItem(CARRIED);
+  if (carried) field.value = carried.slice(0, field.maxLength);
+} catch { /* Storage can be blocked. */ }
 changed();
 commit({ quiet: true });
-setInterval(() => document.hidden || tellClocks(), 15000);
+setInterval(() => document.hidden || tellPlanet(), 15000);
 suggest();

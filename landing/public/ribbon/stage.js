@@ -2,7 +2,7 @@
 // sharp at its real size and steps the resolution down if the device falls behind.
 import { createMetal } from './metal.js';
 import { drawPrint, loadFaces } from './surface.js';
-import { SAMPLES, clamp } from './fold.js';
+import { SAMPLES } from './fold.js';
 import { outline, spot } from './folds.js';
 import { createRun } from './run.js';
 
@@ -16,8 +16,19 @@ export const LINES = {
 const drawn = new Map();
 const seen = () => { globalThis.stripDrawn?.(); };
 
+// Setting a scene up, or drawing something new for the first time, takes longer than a frame
+// lasts, and would hold the page up under the hand that scrolls it. What will be needed further
+// down waits here until nothing moves, and is then done, one thing at a time.
+let stirred = 0;
+const stir = () => { stirred = performance.now(); };
+if (typeof document !== 'undefined') addEventListener('scroll', stir, { passive: true });
+export function whenQuiet(task) {
+  const look = () => { if (document.readyState !== 'complete' || document.hidden || performance.now() - stirred < 450) return setTimeout(look, 150); task(); stir(); };
+  setTimeout(look, 150);
+}
+
 export async function createStage({ canvas, frame, idle = true, lines = LINES, limit = 3.4e6, sharp = 2, onlost }) {
-  await loadFaces();
+  stir(); await loadFaces();
   const small = Math.min(screen.width, screen.height) < 700;
   let metal = null;
   try {
@@ -34,35 +45,53 @@ export async function createStage({ canvas, frame, idle = true, lines = LINES, l
     const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   };
-  const run = createRun({
-    target: canvas, idle,
-    draw(time) {
-      if (!width || !height) return false;
-      // A smaller picture is taken up before a frame is drawn, never just after one, for a
-      // canvas that is resized loses what it shows.
-      if (coarser) { coarser = false; size(); }
-      let busy, state;
-      try {
-        ({ busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height }));
-        resized = false;
-        metal.render(state);
-      } catch (error) { console.error(error); lose(); return false; }
-      if (!drawn.has(canvas)) seen();
-      drawn.set(canvas, state);
-      // Judge speed only on frames that follow one another while something moves, never
-      // across a pause or the slower pace of a scene at rest. A frame that misses its turn
-      // takes twice its time; when more than five in thirty do, the picture is made smaller.
-      if (time.step && moving) { frames++; if (time.step > .024) slow++; }
-      if (frames === 30) { if (slow > 5 && detail > .6) { detail *= .85; coarser = true; } frames = slow = 0; }
-      moving = busy;
-      return busy;
-    },
-  });
+  const draw = time => {
+    if (!width || !height) return false;
+    // A smaller picture is taken up before a frame is drawn, never just after one, for a
+    // canvas that is resized loses what it shows.
+    if (coarser) { coarser = false; size(); }
+    let busy, state;
+    try {
+      ({ busy, ...state } = frame({ ...time, width, height, resized, aspect: width / height }));
+      resized = false;
+      metal.render(state);
+    } catch (error) { console.error(error); lose(); return false; }
+    if (!time.ahead && !drawn.has(canvas)) seen();
+    drawn.set(canvas, state);
+    // Judge speed only on frames that follow one another while something moves, never
+    // across a pause or the slower pace of a scene at rest. A frame that misses its turn
+    // takes twice its time; when more than five in thirty do, the picture is made smaller.
+    if (time.step && moving) { frames++; if (time.step > .024) slow++; }
+    if (frames === 30) { if (slow > 5 && detail > .6) { detail *= .85; coarser = true; } frames = slow = 0; }
+    moving = busy;
+    if (busy) stir();
+    return busy;
+  };
+  const run = createRun({ target: canvas, idle, draw });
   new ResizeObserver(([entry]) => {
     ({ width, height } = entry.contentRect);
-    resized = true; size(); run.wake();
+    resized = true; size();
+    // The first picture is the slow one. A strip that is still out of sight has it behind it
+    // before it is seen.
+    if (!drawn.has(canvas) && !showing(canvas.getBoundingClientRect())) draw({ clock: 0, step: 0, still: false, ahead: true });
+    run.wake();
   }).observe(canvas);
   return { metal, run };
+}
+
+// Puts a scene on its canvas, and the still image in its place where it cannot be drawn or is
+// lost. A page's first scene is set up at once. One further down is set up in a quiet moment on
+// the way to it, and at the latest when it is about to be seen.
+export function present(canvas, scene) {
+  const frame = canvas.parentElement, settle = stage => { frame.classList.toggle('is-live', Boolean(stage)); frame.classList.toggle('is-still', !stage); };
+  for (const lost of ['webglcontextlost', 'striplost']) canvas.addEventListener(lost, () => settle(null));
+  let built = false;
+  const build = () => { if (!built) { built = true; scene(canvas).then(settle, () => settle(null)); } };
+  if (canvas.hasAttribute('data-first')) return build();
+  for (const [margin, then] of [['600% 0px', () => whenQuiet(build)], ['700px 0px', build]]) new IntersectionObserver(([entry], watch) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect(); then();
+  }, { rootMargin: margin }).observe(canvas);
 }
 
 // How far below its place a text now is because it, or something it stands in, is still
@@ -89,13 +118,12 @@ export function inked(element, whole = false) {
   return { left: box.left, right: box.right, top: box.top - down, bottom: box.bottom - down };
 }
 
-// While one fold turns into another, the ends of the strip sweep through the text beside it.
-// The picture thins out to a ghost there and is whole again once the strip has settled. `right` and
-// `bottom` are the edges of that text in pixels, `share` how far the change has come.
-export function veil(canvas, right, bottom, share) {
-  canvas.classList.toggle('is-veiled', share < 1);
-  if (share < 1) for (const [name, value] of [['--veil-x', right.toFixed(1) + 'px'], ['--veil-y', bottom.toFixed(1) + 'px'], ['--through', (.1 + .9 * clamp((share - .84) / .16)).toFixed(3)]]) canvas.style.setProperty(name, value);
-}
+// The parts of a scene that are written on, as the sky wants to know them: the texts, with all
+// that is above them where a page's own opening has its header there.
+export const written = (boxes, height = 0) => [
+  ...(boxes.length ? [[Math.min(...boxes.map(box => box.left)) - .04, Math.max(...boxes.map(box => box.right)) + .04, Math.min(...boxes.map(box => box.bottom)) - .04, height ? 2 : Math.max(...boxes.map(box => box.top)) + .04]] : []),
+  ...(height ? [[-9, 9, 1 - 144 / height, 2]] : []),
+];
 
 // It is the same strip on every page. A page that has no strip in view when it is left says
 // only which fold it was, and the next page starts from that fold.
@@ -127,14 +155,16 @@ export function through(pose, [left, top, width, height], now) {
 const showing = box => Math.max(0, Math.min(box.right, innerWidth) - Math.max(box.left, 0)) * Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0));
 function hand() {
   let most = innerWidth * innerHeight * .2, best = null;
+  // A strip that lies round the planet stays there: the next page starts from its own place.
   for (const [canvas, state] of drawn) {
+    if (state.globe) continue;
     const box = canvas.getBoundingClientRect(), area = showing(box);
     if (area > most && getComputedStyle(canvas).opacity > .5) { most = area; best = { state, box }; }
   }
   try {
     if (!best) return sessionStorage.removeItem(STRIP);
-    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0, warm, cool, border, turned, quiet, side, coin }, box } = best;
-    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night, told: { warm, cool, border, turned, quiet, side, coin } }));
+    const { state: { fold, pose, heat, clock = 0, flow = 0, night = 0, warm, cool, border, split, turned, quiet, side, sky, stars, stop }, box } = best;
+    sessionStorage.setItem(STRIP, JSON.stringify({ at: Date.now(), box: [box.left, box.top, box.width, box.height], bend: pack(fold.bend), roll: pack(fold.roll), pose, heat: [...heat], clock, flow, night, told: { night, warm, cool, border, split, turned, quiet, side, sky, stars, stop } }));
   } catch { /* As above. */ }
 }
 // The click that leaves comes first; the browser then says when it is about to take its

@@ -1,63 +1,64 @@
-// One strip, folded into the S of the mark. Its border lies in the middle of the S's bar: a
-// payment goes in on the upper shelf and comes out on the lower one, turned into rupees. A
-// page about one part of a payment shows the S from close to, where that part happens
-// (`side`: before the border, on it or after it), as far as a payment has come by then, with
-// the page's own word cut into the strip there and the payment's coin beside it. A page about
-// the whole shows the whole S. The S never changes shape between such pages: only the camera
-// moves, and the coin rides the strip. A fold is the shape (`bends`, `twists`), where the
-// camera sees it from (`at`, with `tall` changes for a phone) and how settled it is (`heat`).
-// Pure data, so a test can check every fold without a browser.
-import { EYE, LENGTH, MIDDLE as C, SAMPLES, blend, clamp, drawnBorder, lerp, profile, trace } from './fold.js';
+// One strip, folded into the S of the mark. Its first bend is the border: a payment goes in on
+// the upper shelf, abroad and by day, and comes out on the lower one, in India and at night. The
+// S never changes shape from page to page. A page stands where its part of a payment happens
+// (`side`: before the border, on it or after it), and that is also its hour: only the camera
+// moves, and the sky with it. `shot` is how the page is seen, `word` what is cut into the strip
+// there and `mark` its sign. Pure data, so a test can check every page without a browser.
+import { EYE, LENGTH, MIDDLE as C, SAMPLES, blend, clamp, drawnBorder, ease, emptyFold, lerp, profile, trace } from './fold.js';
 
 // On a strip that lies level and turns over (the corridor), the border lies a little past the
-// middle; on the S it is the middle (`CROSSING`). The turn is shorter where less of the strip
-// is in view. `WARM` is how far along the colour ramp a checked instruction is, and `COOL` a
-// settled payment.
-export const BORDER = C + 1.3, CROSSING = C, TURN = { wide: 1.1, close: .8 }, WARM = .14, COOL = .97;
+// middle; on the S it is the outermost line of the first bend (`CROSSING`). The turn is shorter
+// where less of the strip is in view. `WARM` is how far along the colour ramp a checked
+// instruction is, and `COOL` a settled payment.
+export const BORDER = C + 1.3, CROSSING = C - .95 / 2 - 1.05 / 2, TURN = { wide: 1.1, close: .8 }, WARM = .14, COOL = .97;
 // The level strip, turned over at the border: seen from further off, and from close to.
 export const TURNED = Object.fromEntries(Object.entries(TURN).map(([view, length]) => [view, profile([], [{ at: BORDER - length / 2, turn: 180, length }])]));
 
 // Lay [turn, length] pairs end to end, centred on the middle of the strip.
 const run = (...parts) => { const total = parts.reduce((sum, [, length]) => sum + length, 0); return parts.map(([turn, length], i) => ({ turn, length, ...(i ? {} : { at: C - total / 2 }) })); };
 const SETTLING = [.352, .227], LETTER = () => run([180, 1.05], [0, .95], [-180, 1.05]);
-const whole = () => ({ bends: LETTER(), at: { yaw: .62, pitch: .62, x: 1.02, y: .02, scale: 1.2 }, heat: SETTLING });
-const there = (side, word, mark) => ({ side, word, mark, bends: LETTER(), heat: [-.7, 0] });
+const STEEL = [-.7, 0], there = (side, shot, word, mark) => ({ side, shot, word, mark, bends: LETTER(), heat: STEEL });
 
 export const FOLDS = {
   flat: { bends: [], at: { yaw: .3, pitch: .95, x: 2.2, y: -.5, scale: 1 }, heat: [-1.1, .227] },
-  opening: { bends: LETTER(), at: { yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1 }, heat: SETTLING },
-  closing: { bends: LETTER(), at: { yaw: .66, pitch: .56, x: .78, y: -.04, scale: 1.02 }, tall: { x: .04, y: 0, scale: 1.15 }, heat: SETTLING, night: 1 },
   corridor: { bends: run([-14, 2], [0, .4], [20, 2], [0, .2], [-6, 1.4]), at: { yaw: .16, pitch: 1, x: 0, y: .04, scale: 2.5 }, heat: [.46, .3] },
+  // The S as the homepage opens with it, and as a receipt is printed with it.
+  opening: { ...there('on', 'whole'), at: { yaw: .62, pitch: .62, x: .72, y: -.2, scale: 1 }, heat: SETTLING },
 
-  // About the whole of a payment: the letter of the mark, where both sides are seen at once.
-  products: whole(), industries: whole(), partners: whole(), developers: whole(), docs: whole(), intelligence: whole(), company: whole(), status: whole(), privacy: whole(),
-  // Before the border: the instruction, and what is checked before anyone funds it.
-  security: there('before', 'PERMISSIONS', 'lock'),
-  'products-risk': there('before', 'PREFLIGHT', 'checklist'),
-  'industries-software-services': there('before', 'EXPORT INVOICE', 'invoice'),
-  'industries-marketplace': there('before', 'PAYEES', 'users'),
-  'industries-regulated-trading': there('before', 'CLIENT MONEY', 'entity'),
-  'industries-entertainment': there('before', 'PERMITTED USE', 'game'),
-  'partners-distribution': there('before', 'INTRODUCTIONS', 'network'),
-  'intelligence-india-corridors': there('before', 'READINESS', 'route'),
-  'intelligence-provider-due-diligence': there('before', 'DUE DILIGENCE', 'review'),
-  plan: there('before', 'CORRIDOR BRIEF', 'sliders'),
-  request: there('before', 'REQUIREMENT', 'contact'),
-  // On the border: funding on one side, delivery on the other.
-  'products-settlement': there('on', 'SETTLEMENT', 'border'),
-  'products-digital-assets': there('on', 'ASSET LEG', 'token'),
-  'products-liquidity': there('on', 'LIQUIDITY', 'drop'),
-  'industries-digital-assets': there('on', 'VDA FUNDS', 'token'),
-  'partners-liquidity': there('on', 'CAPACITY', 'drop'),
-  'partners-otc': there('on', 'OTC DESK', 'desk'),
-  'docs-integration': there('on', 'ROUTE', 'code'),
-  // After the border: delivery in India, and the evidence that closes it.
-  'products-payments': there('after', 'LOCAL LEG', 'card'),
-  'products-treasury': there('after', 'TREASURY', 'treasury'),
-  'industries-commerce': there('after', 'PROCEEDS', 'cart'),
-  'industries-logistics': there('after', 'FREIGHT', 'truck'),
-  'partners-payments': there('after', 'PAYOUTS', 'bank'),
-  'docs-reconciliation': there('after', 'MATCHED', 'match'),
+  // A directory shows the whole crossing until one of its pages is looked at.
+  products: there('on', 'whole'), industries: there('on', 'turned'), partners: there('on', 'low'), intelligence: there('on', 'near'),
+  // Before the border, by day: the instruction, and what is checked before anyone funds it.
+  developers: there('before', 'level', 'POST /V1/SETTLEMENTS', 'code'),
+  security: there('before', 'along', 'PERMISSIONS', 'lock'),
+  privacy: there('before', 'aside', 'PRIVACY', 'eye'),
+  status: there('before', 'level', 'INTAKE', 'pulse'),
+  'products-risk': there('before', 'level', 'PREFLIGHT', 'checklist'),
+  'industries-software-services': there('before', 'aside', 'EXPORT INVOICE', 'invoice'),
+  'industries-marketplace': there('before', 'along', 'PAYEES', 'users'),
+  'industries-regulated-trading': there('before', 'level', 'CLIENT MONEY', 'entity'),
+  'industries-entertainment': there('before', 'aside', 'PERMITTED USE', 'game'),
+  'partners-distribution': there('before', 'along', 'INTRODUCTIONS', 'network'),
+  'intelligence-india-corridors': there('before', 'aside', 'READINESS', 'route'),
+  'intelligence-provider-due-diligence': there('before', 'level', 'DUE DILIGENCE', 'review'),
+  plan: there('before', 'aside', 'CORRIDOR BRIEF', 'sliders'),
+  request: there('before', 'along', 'REQUIREMENT', 'contact'),
+  // On the border, as evening falls: funding on one side, delivery on the other.
+  'products-settlement': there('on', 'whole', 'SETTLEMENT', 'border'),
+  'products-digital-assets': there('on', 'near', 'ASSET LEG', 'token'),
+  'products-liquidity': there('on', 'turned', 'LIQUIDITY', 'drop'),
+  'industries-digital-assets': there('on', 'low', 'VDA FUNDS', 'token'),
+  'partners-liquidity': there('on', 'near', 'CAPACITY', 'drop'),
+  'partners-otc': there('on', 'turned', 'OTC DESK', 'desk'),
+  docs: there('on', 'turned', 'FIVE STATES', 'checklist'),
+  'docs-integration': there('on', 'low', 'ROUTE', 'code'),
+  // After the border, at night: delivery in India, and the evidence that closes it.
+  'products-payments': there('after', 'back', 'LOCAL LEG', 'card'),
+  'products-treasury': there('after', 'home', 'TREASURY', 'treasury'),
+  'industries-commerce': there('after', 'round', 'PROCEEDS', 'cart'),
+  'industries-logistics': there('after', 'back', 'FREIGHT', 'truck'),
+  'partners-payments': there('after', 'round', 'PAYOUTS', 'bank'),
+  'docs-reconciliation': there('after', 'home', 'MATCHED', 'match'),
+  company: there('after', 'round', 'INDIA', 'globe'),
   // Workspace entry: wound up and unheated until the code is typed.
   access: { bends: [{ at: 6.4, coil: [.7, 3.6], length: LENGTH - 6.4 }], at: { anchor: .8, yaw: .78, pitch: .5, x: 1.04, y: -.06, scale: 1.3, tilt: .16 }, tall: { x: .36, y: -.06, scale: .8 }, heat: [-.7, .1], night: 1 },
   // No such page: the strip stops short, never heated.
@@ -118,7 +119,7 @@ const steps = (from, to, by) => Array.from({ length: Math.round((to - from) / by
 // the line where the stage fades out.
 const FADE = -.72;
 export function place(fold, aspect, copy = [], lid = false) {
-  if (fold.side) return leg(fold, aspect);
+  if (fold.side) { const { at, s, x, y } = seat(fold, aspect, copy); return aim(fold.profile, at, s, x, y); }
   const tall = { ...fold.at, x: fold.at.x - 1.03, ...fold.tall };
   const within = (top, bottom) => {
     const half = (top - bottom) / 2, fit = Math.min(1.1, aspect / half / 1.05) * half;
@@ -153,20 +154,33 @@ export function turnsAt(fold, pose, turn) {
   return null;
 }
 
-// A page about one part of a payment shows the frame of the homepage's story where that part
-// happens: before the border the upper shelf, with the coin at rest and the page's word cut
-// beside it; on the border the coin rounding the first bend, the settled side of the S below
-// it; after the border the lower shelf, with the coin home in rupees. `s` is the place the
-// camera is on and `x`, `y` where it stands, as the story has it on a screen of 1440 by 900
-// (`wide`) and on a phone (`tall`), in the room that screen leaves the strip (`ROOM`). `word`
-// is where the word lies along the strip and how long it may be. Words and coin are on the
-// side of the strip the camera sees on both shelves, and read from the coin away from it.
-export const LEGS = {
-  before: { s: 6, coin: 6.72, word: [5.05, 1.45], wide: { x: .76, y: .12, scale: .92, yaw: .5, pitch: .8 }, tall: { x: .06, y: -.04, scale: .55, yaw: .5, pitch: .8 } },
-  on: { s: 7.25, coin: 7.25, word: [5.6, 1.4], wide: { x: .34, y: .2, scale: .82, yaw: .54, pitch: .76 }, tall: { x: -.2, y: .02, scale: .47, yaw: .54, pitch: .76 } },
-  after: { s: 12.5, coin: 12.5, word: [10.5, 1.72], wide: { x: .25, y: -.08, scale: .75, yaw: .52, pitch: .8 }, tall: { x: -.3, y: 0, scale: .41, yaw: .52, pitch: .8 } },
+// How a page is seen, for a screen of 1440 by 900 and, in `tall`, for a phone. `s` is the place
+// on the strip the camera is on and `x`, `y` where that place stands on the screen; `z` brings
+// it nearer to the lens and `tilt` turns the picture. `word` is where the word lies along the
+// strip and how long it may be, `coin` where a payment rests beside it, and `sky` the height of
+// the horizon: below the picture by day, in it in the evening, above it at night.
+// By day on a phone the strip climbs across the room under the text, with the morning low behind it.
+const DAY = { s: 2.4, x: 0, y: -.6, scale: .62, z: .3, yaw: .42, pitch: .64, tilt: .34, word: [1.7, 1.02], coin: 2.95, sky: -1.12 };
+const DUSK = { x: -.08, y: -.5, scale: .67, z: .5, yaw: .95, pitch: .45, tilt: 0, word: [10.12, 1.2], sky: -.66 };
+const NIGHT = { s: 11.62, x: 0, y: -.62, scale: .62, z: 0, yaw: .24, pitch: .8, tilt: 0, word: [10.86, 1.02], coin: 12.14 };
+export const SHOTS = {
+  // Along the upper shelf: straight on, from past the coin, and from the way it came.
+  level: { s: 2.44, x: 0, y: -.42, scale: 1.5, z: 0, yaw: .24, pitch: .84, tilt: 0, word: [1.4, 1.6], coin: 3.3, sky: -1.6, tall: DAY },
+  aside: { s: 4, x: 0, y: -.42, scale: 1.36, z: .2, yaw: .42, pitch: .76, tilt: 0, word: [3.12, 1.5], coin: 4.86, sky: -1.45, tall: { ...DAY, z: .6, yaw: .62, pitch: .56, tilt: .26 } },
+  along: { s: 3.9, x: .06, y: -.42, scale: 1.22, z: .2, yaw: -.34, pitch: .78, tilt: .05, word: [3, 1.5], coin: 4.76, sky: -1.55, tall: { ...DAY, scale: .54, yaw: -.4, pitch: .66, tilt: -.22 } },
+  // The bend itself: the whole S, the coin on its edge from close to, and the S from two sides.
+  whole: { s: CROSSING, x: .24, y: -.04, scale: 1.1, z: .4, yaw: .95, pitch: .45, tilt: 0, word: [10.08, 1.8], coin: CROSSING, sky: -.3, tall: DUSK },
+  near: { s: CROSSING, x: .64, y: .1, scale: 1, z: 1.7, yaw: 1.02, pitch: .4, tilt: .24, word: [10.06, 1.5], coin: CROSSING, sky: -.12, tall: { ...DUSK, yaw: 1.04, pitch: .42, tilt: .14, z: .8 } },
+  turned: { s: CROSSING, x: .42, y: .1, scale: .98, z: .6, yaw: .55, pitch: .66, tilt: 0, word: [10.08, 1.8], coin: CROSSING, sky: -.2, tall: { ...DUSK, x: -.14, yaw: .6, pitch: .6 } },
+  low: { s: CROSSING, x: .5, y: .06, scale: 1, z: .8, yaw: .8, pitch: .34, tilt: -.12, word: [10.06, 1.8], coin: CROSSING, sky: -.24, tall: { ...DUSK, yaw: .8, pitch: .36, tilt: -.08 } },
+  // Along the lower shelf.
+  home: { s: 11.24, x: .12, y: -.44, scale: 1.24, z: 0, yaw: .26, pitch: .8, tilt: 0, word: [10.16, 1.8], coin: 12.26, sky: 2.4, tall: NIGHT },
+  round: { s: 10.8, x: .3, y: -.5, scale: 1.16, z: .5, yaw: .62, pitch: .62, tilt: .08, word: [10.04, 1.74], coin: 12.1, sky: 2.4, tall: { ...NIGHT, yaw: .5, pitch: .68, tilt: .05 } },
+  back: { s: 11.5, x: .16, y: -.5, scale: 1.24, z: .3, yaw: -.35, pitch: .7, tilt: -.04, word: [10.45, 1.8], coin: 12.55, sky: 2.4, tall: { ...NIGHT, yaw: -.3, pitch: .76, tilt: -.03 } },
 };
-export const ROOM = { wide: { left: .065, right: 1.6, top: .84, bottom: -.718 }, tall: { left: -.462, right: .462, top: .173, bottom: -.299 } };
+export const isTall = aspect => aspect <= 1.02;
+export const shotOf = (fold, aspect) => { const shot = SHOTS[fold.shot]; return isTall(aspect) ? { ...shot, ...shot.tall } : shot; };
+
 const STEP = LENGTH / (SAMPLES - 1), aiming = new Float32Array(SAMPLES * 12);
 // The pose that puts place `s` of the strip at `x`, `y` on screen, as the lens sees it.
 export function aim(profile, at, s, x, y) {
@@ -174,58 +188,84 @@ export function aim(profile, at, s, x, y) {
   const o = Math.round(clamp(s / STEP, 0, SAMPLES - 1)) * 4, near = EYE / (EYE - aiming[o + 2]);
   return { ...at, x: x / near - aiming[o], y: y / near - aiming[o + 1] };
 }
-// Where the stage holds the page's text as well, `fade` is the share of its width, from the
-// left, that is the text's, and `room` the top and bottom of what the first screen shows of
-// the stage. The frame is moved and sized into what is left, so the strip stands in the same
-// place on every page, however long the page's heading is.
-function leg(fold, aspect, { fade = 0, room: [top, bottom] = [.8, -.8] } = {}) {
-  const key = LEGS[fold.side], tall = aspect < .8, view = tall ? key.tall : key.wide, from = tall ? ROOM.tall : ROOM.wide;
-  const left = (2 * fade - 1) * aspect, wide = aspect - left, high = top - bottom, across = from.right - from.left, tallness = from.top - from.bottom;
-  const zoom = clamp(Math.min(wide / across, high / tallness), .4, 1.6);
-  const x = left + (view.x - from.left) / across * wide, y = bottom + (view.y - from.bottom) / tallness * high;
-  return aim(fold.profile, { anchor: .5, yaw: view.yaw, pitch: view.pitch, scale: view.scale * zoom }, key.s, x, y);
+// The same length of strip stays in view on any shape of screen. It is taken further off, or
+// moved down or to the right, by as little as leaves the page's text clear and shows the whole
+// word. `text` lists the boxes of the text and `floor` is the lowest part of the stage that the
+// first screen shows, all in view units.
+const SIZES = [1, .93, .86, .79, .72, .65, .58, .5], GAPS = .06;
+export function seat(fold, aspect, text = [], floor = -1) {
+  const shot = shotOf(fold, aspect), tall = isTall(aspect), wide = tall ? aspect / .4622 : aspect / 1.6, fit = tall ? clamp(wide, .8, 1.9) : lerp(1, clamp(wide, .8, 1.5), .8);
+  const { s, z, yaw, pitch, tilt, word: [from, length] } = shot, row = SAMPLES * 8, evening = fold.side === 'on', climbs = tall && fold.side === 'before';
+  let best = null, least = Infinity;
+  for (const size of SIZES) {
+    const at = { anchor: .5, yaw, pitch, tilt, z, scale: shot.scale * fit * size };
+    if ((1 - size) * 2.4 >= least) break;
+    trace(fold.profile, { ...at, x: 0, y: 0 }, aiming);
+    const point = (i, across) => [0, 1, 2].map(axis => aiming[i * 4 + axis] + aiming[row + i * 4 + axis] * across * .25 * at.scale), nearest = place => Math.round(clamp(place / STEP, 0, SAMPLES - 1));
+    const lens = ([x, y, z]) => [x, y, EYE / (EYE - z)], o = nearest(s) * 4, near = EYE / (EYE - aiming[o + 2]);
+    const edge = [], corners = fold.word ? [from, climbs ? shot.coin + .3 : from + length].flatMap(place => [-.8, .8].map(across => lens(point(nearest(place), across)))) : [];
+    for (let i = 0; i < SAMPLES; i += 5) for (const across of [-1, -.5, 0, .5, 1]) { const p = point(i, across); if (p[2] < EYE - .3) edge.push(lens(p)); }
+    for (let right = 0; right <= (evening ? .5 : fold.side === 'after' ? .4 : 0) + .001; right += .05) for (let down = 0; down <= .6; down += .04) {
+      const x = (shot.x * wide + right) / near - aiming[o], y = (shot.y - down) / near - aiming[o + 1];
+      const lost = corners.reduce((sum, [dx, dy, k]) => sum + Math.max(0, Math.abs((x + dx) * k) - aspect + (climbs ? .015 : .05)) + Math.max(0, floor + .05 - (y + dy) * k), 0);
+      const price = (1 - size) * 2.4 + right + down * 1.5 + lost * (evening ? 2 : climbs ? 12 : 6);
+      if (price >= least) continue;
+      if (edge.some(([dx, dy, k]) => { const px = (x + dx) * k, py = (y + dy) * k; return text.some(box => px > box.left - GAPS && px < box.right + GAPS && py > box.bottom - GAPS && py < box.top + GAPS); })) continue;
+      least = price; best = { at, s, x: shot.x * wide + right, y: shot.y - down };
+    }
+  }
+  return best ?? { at: { anchor: .5, yaw, pitch, tilt, z, scale: shot.scale * fit * .5 }, s, x: shot.x * wide, y: Math.min(shot.y, floor + .3) };
 }
-// The payment's coin at a place on the strip: until the border it is the sender's, six-sided;
-// past it, round and in rupees.
-export const coinAt = (at, size = 1, lift = 0) => ({ at, side: -1, size, lift, round: clamp((at - CROSSING + .15) / .3), face: at > CROSSING ? 1 : 0 });
-// What a payment has done to the strip by then: checked as far as the border, then settled
-// beyond it, then matched back along the side it came from. Before the border nothing is
-// settled yet, so that stretch is empty: it opens from the border when a page further on
-// takes over.
-const told = side => ({
-  warm: [CROSSING, WARM, 1], cool: [side === 'after' ? CROSSING - 9 : CROSSING, side === 'before' ? CROSSING - .05 : CROSSING + 9, COOL, 1],
-  border: [CROSSING, 1, 1], turned: 0, quiet: 0, side: -1,
+
+// Payments never stop. They keep to places `gap` apart, and every few seconds all of them move
+// on by one: one is coming, one rests at `stop` beside the page's word, one has gone on. A coin
+// lies the way its shelf is read, and stands upright where it goes over the edge.
+const glide = u => u * u * (3 - 2 * u);
+export const upright = (at, lean = 0) => -(Math.PI / 2 + lean) * glide(clamp((at - CROSSING + 1.5) / 1.35)) * (1 - glide(clamp((at - CROSSING - .5) / 2)));
+export const GAP = 4.76, BEAT = 7.6;
+export function payments(clock, { stop = CROSSING, gap = GAP, beat = BEAT, size = 1, before = 0, lean = 0 } = {}) {
+  const moves = clock / beat, first = Math.floor(moves) + ease(clamp((moves % 1 - .5) / .5)) - before, coins = [];
+  // `clock` runs from the first of them.
+  for (let n = Math.max(0, Math.floor(first) - 3); n <= first + 3; n++) { const at = stop + (first - n) * gap; if (at > .4 && at < LENGTH - .4) coins.push({ at, side: -1, size, turn: upright(at, lean) }); }
+  return coins;
+}
+
+// What a payment has done to the strip by then: checked as far as it has come, and settled past
+// the border once it is over it.
+const told = (side, coin) => ({
+  warm: [side === 'before' ? coin + .24 : CROSSING, WARM, 1], cool: [CROSSING, side === 'before' ? CROSSING : LENGTH, COOL, 1],
+  border: [CROSSING, 1, 1], split: CROSSING, turned: 0, quiet: 0, side: -1,
 });
-// What is cut into the strip for a page: its word, led by its sign, beside the coin. A small
-// picture has room for the sign alone.
+// The sky over a fold. The evening is kept below the page's text, which is dark on light there.
+const DAYLIGHT = -2.1, DARK = 2.4;
+function sky(fold, aspect, text) {
+  const height = fold.side ? shotOf(fold, aspect).sky : fold.night ? DARK : DAYLIGHT, low = Math.min(1, ...text.map(box => box.bottom));
+  return { sky: { y: fold.side === 'on' ? Math.min(height, low - .06) : height, bend: 6, soft: .42, sun: 0 }, stars: height > 1 ? .7 : 0, eve: 1 };
+}
+// What is cut into the strip for a page: its word, led by its sign. A small picture has room for
+// the sign alone.
 export function lettering({ word, mark }, small = false) {
-  const cut = small
-    ? { mark, at: .3, line: .5, size: .5, align: 'center' }
-    : { text: word, icon: mark, at: .03, align: 'left', line: .5, size: .3, track: .03, room: .94 };
-  return { front: [cut], back: [] };
+  return { front: [small ? { mark, at: .3, line: .5, size: .5, align: 'center' } : { text: word, icon: mark, at: .02, align: 'left', line: .5, size: .34, room: .96 }], back: [] };
 }
 
-// A fold as it stands on a stage of this shape: its shape, where it is seen from, its colour,
-// and for a place on a payment's way what the payment has done by then and the word to cut.
-// `seat` says where such a place has its room on the stage: see `leg`.
-export function stand(fold, aspect, copy = [], lid = false, seat) {
-  if (!fold.side) return { fold: fold.profile, pose: place(fold, aspect, copy, lid), heat: fold.heat };
-  const key = LEGS[fold.side], [at, length] = key.word;
-  return { fold: fold.profile, pose: leg(fold, aspect, seat), heat: fold.heat, ...told(fold.side), coin: coinAt(key.coin), reveal: [key.coin - .2, 1, 1], record: { key: `${fold.word} ${fold.side}`, at, length, mix: 1, word: fold.word, mark: fold.mark, side: fold.side } };
+// A fold as it stands on a stage of this shape: its shape, where it is seen from, its colour and
+// its sky, and for a page on a payment's way what the payment has done by then, where it rests
+// and the word to cut.
+export function stand(fold, aspect, text = [], { lid = false, floor = -1 } = {}) {
+  if (!fold.side) return { fold: fold.profile, pose: place(fold, aspect, text, lid), heat: fold.heat, ...sky(fold, aspect, text) };
+  const view = seat(fold, aspect, text, floor), { word: [at, length], coin } = shotOf(fold, aspect);
+  return {
+    fold: fold.profile, view, pose: aim(fold.profile, view.at, view.s, view.x, view.y), heat: fold.heat, ...told(fold.side, coin), ...sky(fold, aspect, text), stop: coin, reveal: [0, 1, 0],
+    ...(fold.word ? { record: { key: `${fold.word} ${length}`, at, length, mix: 1, word: fold.word, mark: fold.mark } } : {}),
+  };
 }
 
-// The coin rides the strip from where one state has it to where the other does, turning over
-// as it crosses the border. Where only one of them has a coin, it comes or goes there.
-function travel(a, b, t) {
-  if (a && b) return coinAt(lerp(a.at, b.at, t), lerp(a.size, b.size, t), lerp(a.lift ?? 0, b.lift ?? 0, t));
-  const only = a ?? b;
-  return only && { ...only, size: only.size * (b ? clamp(2 * t - 1) : clamp(1 - 2 * t)) };
-}
-
-// Any fold can turn into any other: shape, camera and colour move together, and so does what
-// a payment has done to the strip. Where only one of the two says so, that comes or goes.
+// Any fold can turn into any other: shape, camera, colour and sky move together, and so does what
+// a payment has done to the strip. Where only one of the two says so, that comes or goes. The
+// sky can go ahead of the rest: `hour` is how far it has come.
 const REST = { anchor: .5, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, tilt: 0, bank: 0, scale: 1, zoom: 1, shiftX: 0, shiftY: 0 };
-export function refold(from, to, t, out) {
+const OVERHEAD = { y: DAYLIGHT, bend: 6, soft: .42, sun: 0 };
+export function refold(from, to, t, out, hour = t) {
   const pose = {};
   for (const key in REST) pose[key] = lerp(from.pose[key] ?? REST[key], to.pose[key] ?? REST[key], t);
   // What a payment has coloured moves from where one state has it to where the other does.
@@ -237,15 +277,45 @@ export function refold(from, to, t, out) {
     return only ? only.map((value, i) => i === shows ? value * Math.min(1, there ? 2 * t : 2 - 2 * t) : value) : b ?? a;
   };
   const line = state => state.border ?? drawnBorder(state.heat), [a, b] = [line(from), line(to)], far = Math.abs(a[0]) > 100 || Math.abs(b[0]) > 100;
-  const record = t < .5 ? from.record && { ...from.record, mix: from.record.mix * (1 - 2 * t) } : to.record && { ...to.record, mix: to.record.mix * (2 * t - 1) };
-  // A word shows only behind the coin: one it carries out of view is read off as it goes, and
-  // one it brings is cut as it passes.
-  const coin = travel(from.coin, to.coin, t), reveal = coin ? [coin.at - .2, 1, 1] : [0, 1, 0];
+  const record = t < .5 ? from.record && { ...from.record, mix: from.record.mix * clamp(1 - 3 * t) } : to.record && { ...to.record, mix: to.record.mix * clamp(3 * t - 2) };
+  // The payment goes along the strip with the camera. Where only one of the two has one, it
+  // comes or goes there.
+  const rests = [from.stop, to.stop], stop = rests.includes(undefined) ? rests.find(Boolean) : lerp(...rests, t), size = rests.every(Boolean) ? 1 : rests[1] ? clamp(2 * t - 1) : clamp(1 - 2 * t);
+  // A strip that lies on a page of its own colour has no sky, and is given none on its way.
+  const over = state => state.sky ?? { ...OVERHEAD, y: state.night ? DARK : DAYLIGHT }, [here, there] = [over(from), over(to)];
   return {
     fold: blend(from.fold, to.fold, t, out), pose, heat: to.heat.map((value, i) => lerp(from.heat[i], value, t)),
     warm: front(from.warm, to.warm, 2), cool: front(from.cool, to.cool, 3),
     border: far ? (t < .5 ? a : b) : [lerp(a[0], b[0], t), lerp(a[1], b[1], t) < 0 ? -1 : 1, lerp(a[2], b[2], t)],
-    turned: (t < .5 ? from : to).turned ?? 0, quiet: lerp(from.quiet ?? 0, to.quiet ?? 0, t), side: (t < .5 ? from : to).side ?? 1,
-    reveal, ...(record ? { record } : {}), ...(coin ? { coin } : {}),
+    split: to.split ?? from.split ?? null, turned: (t < .5 ? from : to).turned ?? 0, quiet: lerp(from.quiet ?? 0, to.quiet ?? 0, t), side: (t < .5 ? from : to).side ?? 1,
+    ...(from.sky || to.sky ? { sky: Object.fromEntries(Object.keys(OVERHEAD).map(key => [key, lerp(here[key], there[key], hour)])), stars: lerp(from.stars ?? 0, to.stars ?? 0, hour), eve: 1 } : {}),
+    reveal: [0, 1, 0], ...(record ? { record } : {}), ...(stop ? { stop, size } : {}),
   };
+}
+
+// On its way from one page's place to the next the strip would pass behind the new page's text.
+// It goes round underneath instead: this is how far down, at the deepest, for the whole strip to
+// stay clear once the text can be read. It is deepest late on the way, for the strip comes up
+// again beside the text.
+export const dip = t => Math.sin(Math.PI * t ** 1.6);
+const passing = emptyFold();
+export function detour(from, to, text) {
+  if (!text.length) return 0;
+  const steps = [];
+  for (let t = .34; t < .97; t += .07) {
+    const { fold, pose } = refold(from, to, t, passing), row = SAMPLES * 8, points = [];
+    trace(fold, pose, aiming);
+    for (let i = 0; i < SAMPLES; i += 5) for (const across of [-1, 0, 1]) {
+      const [x, y, z] = [0, 1, 2].map(axis => aiming[i * 4 + axis] + aiming[row + i * 4 + axis] * across * .25 * pose.scale);
+      if (z < EYE - .3) points.push([x * EYE / (EYE - z), y, EYE / (EYE - z)]);
+    }
+    steps.push([dip(t), points]);
+  }
+  let best = 0, least = Infinity;
+  for (let deep = 0; deep < 1.81; deep += .1) {
+    const met = steps.reduce((sum, [share, points]) => sum + points.filter(([x, y, k]) => { const down = (y - deep * share) * k; return text.some(box => x > box.left && x < box.right && down > box.bottom - .02 && down < box.top + .02); }).length, 0);
+    if (met < least) { least = met; best = deep; }
+    if (!met) break;
+  }
+  return best;
 }

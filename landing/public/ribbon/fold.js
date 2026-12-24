@@ -11,6 +11,21 @@ export const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, 
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const ease = value => { const t = clamp(value); return t * t * t * (t * (6 * t - 15) + 10); };
 
+// A value a camera takes runs through its keys with no jolt at any of them and never beyond
+// them (Fritsch and Butland). `of` reads a key's value.
+export function through(keys, of, p) {
+  const n = keys.length;
+  let k = 1; while (k < n - 1 && keys[k].at < p) k++;
+  const i = k - 1, h = keys[k].at - keys[i].at, u = clamp((p - keys[i].at) / h), y = j => of(keys[j]);
+  const slope = j => {
+    if (j === 0 || j === n - 1) return 0;
+    const ha = keys[j].at - keys[j - 1].at, hb = keys[j + 1].at - keys[j].at, a = (y(j) - y(j - 1)) / ha, b = (y(j + 1) - y(j)) / hb;
+    return a * b <= 0 ? 0 : 3 * (ha + hb) / ((2 * hb + ha) / a + (hb + 2 * ha) / b);
+  };
+  const m0 = slope(i) * h, m1 = slope(k) * h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * y(i) + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * y(k) + (u3 - u2) * m1;
+}
+
 // Each segment turns the strip by `turn` degrees over `length`, starting at `at`
 // (or where the previous segment stopped). The shoulders ease in and out. A segment
 // with `coil: [a, b]` bends at a rate that runs from a to b instead, like a watch spring;
@@ -75,8 +90,8 @@ function rotation(yaw, pitch, spin) {
 // Walk outward from the anchor so a fold opens from its middle. Writes three rows of
 // SAMPLES texels: position + curvature, normal + distance along the strip, width axis.
 export function trace({ bend, roll }, pose = {}, out = new Float32Array(SAMPLES * 12)) {
-  const { anchor = .5, x = 0, y = 0, z = 0, yaw = 0, pitch = 0, tilt = 0, spin = level(yaw, pitch) + tilt, bank = 0, scale = 1 } = pose;
-  const step = LENGTH / (SAMPLES - 1), row = SAMPLES * 4, m = rotation(yaw, pitch, spin);
+  const { anchor = .5, x = 0, y = 0, z = 0, yaw = 0, pitch = 0, tilt = 0, spin = level(yaw, pitch) + tilt, bank = 0, scale = 1, axes } = pose;
+  const step = LENGTH / (SAMPLES - 1), row = SAMPLES * 4, m = axes ?? rotation(yaw, pitch, spin);
   const held = clamp(anchor) * (SAMPLES - 1), start = Math.round(held);
   let px, py, tx, ty, tz, nx, ny, nz, bx, by, bz, pz;
   const write = i => {

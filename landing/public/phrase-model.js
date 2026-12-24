@@ -44,6 +44,9 @@ export const HOME_MONEY = {
 };
 // A place nobody has named yet. The intake keeps it as written.
 export const UNSTATED = 'Not stated';
+// Where the homepage leaves the words said there, for the planner to take up: in the tab's own
+// storage and never in an address.
+export const CARRIED = 'inrsettle:words';
 
 // What each choice is called inside the sentence. The intake's own name for it is in LABELS.
 const money = { USD: 'US dollars', EUR: 'euros', GBP: 'pounds', AED: 'dirhams', SGD: 'Singapore dollars', USDC: 'USDC', USDT: 'USDT', INR: 'rupees', other: 'another currency' };
@@ -182,7 +185,7 @@ export function ends(input, moment = new Date()) {
   const gap = ahead('Asia/Kolkata', moment) - ahead(zone, moment), hours = Math.floor(Math.abs(gap) / 60), minutes = Math.abs(gap) % 60;
   const length = [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
   return {
-    abroad: `${city} ${time(zone)}`, india: `India ${time('Asia/Kolkata')} IST`,
+    city, abroad: `${city} ${time(zone)}`, india: `India ${time('Asia/Kolkata')} IST`,
     gap: gap ? `India is ${length} ${gap > 0 ? 'ahead of' : 'behind'} ${city}` : `India and ${city} keep the same time`,
   };
 }

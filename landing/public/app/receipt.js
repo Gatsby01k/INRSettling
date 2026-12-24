@@ -46,7 +46,7 @@ export function recordMarkup(model) {
   const total=amount(s.receive,s.to);
   const clock=at=>`${at.slice(11,16)}${at.slice(0,10)===day?'':`, ${displayDate(at.slice(0,10)).split(',')[0]}`}`;
   return `<article class="receipt-paper ${complete?'is-complete':'is-report'}" aria-label="${esc(model.title)} for ${esc(s.id)}">
-    <header class="receipt-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt="INRSettle"><p><strong>${esc(model.number)}</strong>Sample document</p></header>
+    <header class="receipt-head"><img src="/assets/inrsettle-logo.webp" width="728" height="104" alt="INRSettle"><p><strong>${esc(model.number)}</strong>Sample document</p></header>
     <section class="receipt-sum">
       ${mark(model)}
       <h2 id="dialog-title">${esc(model.title)}</h2>

@@ -4,7 +4,7 @@ import { mark } from '../public/marks.js';
 import { pages } from '../content/pages.mjs';
 import { enterpriseForm } from '../content/enterprise.mjs';
 import { phrasePage } from '../content/phrase.mjs';
-import { carry, escape, foldName, siteFooter, siteHeader, stills } from './shell.mjs';
+import { carry, escape, foldName, siteFooter, siteHeader, stills, turning } from './shell.mjs';
 import { FOLDS } from '../public/ribbon/folds.js';
 
 const named = path => pages.find(page => page.path === path);
@@ -25,9 +25,17 @@ function following(page) {
   const next = sections.includes(section) && section !== '/developers' ? sections[sections.indexOf(section) + 1] : reading[reading.indexOf(page.path) + 1];
   return named(next ?? '/products');
 }
+// A page's scene kept as a picture, in the shape of a wide window and of an upright one.
+const picture = (path, kind = '') => `<picture${kind && ` class="${kind}"`}><source media="(max-aspect-ratio: 1/1)" srcset="${stills}/${foldName(path)}-tall.webp" width="780" height="1200"><img src="${stills}/${foldName(path)}.webp" width="1600" height="900" alt="" loading="lazy" decoding="async"></picture>`;
+// The hour of a page is where its part of a payment happens: by day before the border, in the
+// evening on it, at night in India. A directory opens in the evening, with the whole crossing.
+const HOURS = { before: 'day', on: 'evening', after: 'night' };
+// The planner and the company show the planet itself, which hangs in the night.
+const hourOf = page => page.phrase || page.planet ? 'night' : HOURS[FOLDS[foldName(page.path)]?.side] ?? 'day';
+export const isNight = page => !page.index && hourOf(page) === 'night';
 function next(page) {
   const after = following(page);
-  return after && `<a class="next" href="${after.path}"><span class="next-copy page" data-reveal><span>Next</span><strong>${after.label}</strong>${arrow}</span><img src="${stills}/${foldName(after.path)}.webp" width="960" height="900" alt="" loading="lazy" decoding="async"></a>`;
+  return after && `<a class="next next--${hourOf(after)}${isNight(after) ? ' night' : ''}" href="${after.path}">${picture(after.path)}<span class="next-copy page" data-reveal><span>Next</span><strong>${after.label}</strong>${arrow}</span></a>`;
 }
 
 function crumb(page) {
@@ -37,10 +45,13 @@ function crumb(page) {
 
 // The strip carries this page's own words along its edge.
 const engraving = page => [page.label, ...(page.words || page.flow || page.operatingSteps?.map(([title]) => title) || page.index?.items.map(([, title]) => title) || [])].join(' · ').toUpperCase() + ' · ';
-const still = page => `<img class="fold-still" src="${stills}/${foldName(page.path)}.webp" width="960" height="900" alt="" loading="lazy">`;
+const still = page => picture(page.path, 'fold-still');
 // The names of the strip's two sides and of the border between them stand above the corridor strip.
 const sides = '<p class="sides" aria-hidden="true"><span>Abroad</span><span>Border</span><span>India</span></p>';
 const canvas = (page, extra = '') => `<canvas data-fold="${foldName(page.path)}" data-first data-line="${escape(engraving(page))}"${extra}></canvas>${still(page)}`;
+
+// The planet, with the two ends of the road it shows named on it.
+const planet = page => `<canvas data-planet="tour" data-first></canvas>${still(page)}<p class="place" data-place="abroad"><span></span></p><p class="place" data-place="india"><span>India</span></p>`;
 
 // The heading is written out a word at a time, each in a window it can rise into, so a page
 // opens without waiting for a script. A screen reader is given the sentence whole.
@@ -55,14 +66,15 @@ function copy(page) {
 ${page.action || second ? `        <div class="mast-actions" data-clear data-enter>${page.action ? link(page.action, 'button') : ''}${second ? link(second) : ''}</div>\n` : ''}      </div>`;
 }
 
-// A page that stands at a place on the strip leaves the strip its room under the text.
-const mast = page => `<section class="mast${page.night ? ' night' : ''}${page.form ? ' mast--tool' : ''}${FOLDS[foldName(page.path)]?.side ? ' mast--strip' : ''}" aria-labelledby="page-title">
-      <div class="mast-stage" aria-hidden="true">${canvas(page)}</div>
+// A page opens on its own place on the strip, which fills the screen under the text. A long
+// heading beside the bend is set smaller, so that the strip keeps its size.
+const mast = page => `<section class="mast mast--${hourOf(page)}${isNight(page) ? ' night' : ''}${page.form ? ' mast--tool' : ''}${page.planet ? ' mast--planet' : ''}${page.heading.length > 34 ? ' mast--long' : ''}" aria-labelledby="page-title">
+      <div class="mast-stage" aria-hidden="true">${page.planet ? planet(page) : canvas(page)}</div>
       ${copy(page)}
     </section>`;
 
-// A directory keeps one live strip beside the list; it folds into whichever page is in focus.
-const folio = page => `<section class="folio${page.night ? ' night' : ''}" aria-labelledby="page-title">
+// A directory has a window beside its list, which looks out on whichever page is in focus.
+const folio = page => `<section class="folio" aria-labelledby="page-title">
       <div class="folio-track" aria-hidden="true"><div class="folio-stage">${canvas(page, ' data-folio')}</div></div>
       ${copy(page)}
       <nav class="index page" id="index" aria-labelledby="index-title">
@@ -80,7 +92,7 @@ const explorer = routes => `<section class="directions" id="directions" aria-lab
 ${routes.map(({ direction, label, inrField, action, stages }) => `      <div class="directions-route page" data-direction="${direction}"><ol class="scenario-steps" aria-label="${label} settlement requirements" data-stagger>${stages.map(([title, detail]) => `<li>${sign(title)}<h3>${title}</h3><p>${detail}</p></li>`).join('')}</ol>${link([`/plan?direction=${direction}&${inrField}=INR`, action])}</div>`).join('\n')}
     </section>`;
 
-const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title" data-reveal><div class="sheet-head"><img src="/assets/inrsettle-wordmark.svg" width="923" height="84" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows" data-stagger>${rows.map(([name, value]) => `<div><dt>${sign(name)}${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
+const sheet = ({ title, rows }) => `<aside class="sheet" aria-labelledby="sheet-title" data-reveal><div class="sheet-head"><img src="/assets/inrsettle-logo.webp" width="728" height="104" alt=""><h2 id="sheet-title">${title}</h2></div><dl class="sheet-rows" data-stagger>${rows.map(([name, value]) => `<div><dt>${sign(name)}${name}</dt><dd>${value}</dd></div>`).join('')}</dl><span class="microprint" aria-hidden="true"></span></aside>`;
 
 const model = page => `<section class="model page" id="operating-model" aria-labelledby="model-title">
       <div class="model-steps"><h2 id="model-title" data-lines>Define the operating model.</h2>
@@ -100,7 +112,7 @@ const library = page => {
 };
 
 function content(page) {
-  if (page.phrase) return phrasePage(page, { crumb, stills, worded });
+  if (page.phrase) return phrasePage(page, { crumb, still: still(page), worded });
   if (page.index) return folio(page) + (page.body ? `\n    <div class="leaf">${notes(page)}</div>` : '');
   const parts = [];
   if (page.flow && !page.form) parts.push(bars(page.flow));
@@ -123,23 +135,24 @@ export function document(page, metadata) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="${page.night ? '#06131f' : '#eef4f8'}">
+  <meta name="theme-color" content="${isNight(page) ? '#06131f' : '#eef4f8'}">
 ${metadata}
-  <link rel="icon" type="image/svg+xml" href="/assets/inrsettle-favicon.svg">
-  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-favicon.ico" sizes="16x16 32x32 48x48">
-  <link rel="apple-touch-icon" href="/assets/inrsettle-icon-180.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/inrsettle-s-96.png">
+  <link rel="icon" type="image/x-icon" href="/assets/inrsettle-s.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/assets/inrsettle-s-180.png">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/sora-latin-variable.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-sans-latin-variable.woff2" crossorigin>
+  ${turning}
   <script>document.documentElement.classList.add('js');${carry}</script>
   <link rel="stylesheet" href="/system.css">
   <link rel="stylesheet" href="/pages.css">
   <link rel="modulepreload" href="/ribbon/metal.js">
   <script type="module" src="/site.js" onerror="document.documentElement.className = ''"></script>
-  <script type="module" src="/ribbon/figure.js"></script>
+  <script type="module" src="/ribbon/${page.phrase || page.planet ? 'planet' : 'figure'}.js" onerror="document.documentElement.classList.add('no-ribbon')"></script>
 ${page.script ? `  <script type="module" src="${page.phrase ? '/phrase.js' : '/commercial.js'}"></script>\n` : ''}</head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  ${siteHeader(page.path, page.night)}
+  ${siteHeader(page.path, isNight(page))}
   <main id="main">
     ${[content(page), next(page)].filter(Boolean).join('\n    ')}
   </main>

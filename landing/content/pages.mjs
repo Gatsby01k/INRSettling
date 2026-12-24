@@ -5,7 +5,7 @@ import { arrow } from './marks.mjs';
 
 export const origin = 'https://www.inrsettle.com';
 export const brand = 'INRSettle';
-export const shareImage = '/assets/share-one-ribbon-4.png';
+export const shareImage = '/assets/share-planet-1.jpg';
 export const socialProfiles = [
   { label: 'LinkedIn', url: 'https://www.linkedin.com/company/inrsettle/' },
   { label: 'X', url: 'https://x.com/INRSettle' },
@@ -16,11 +16,19 @@ export const legacyRedirects = {
   '/legal/privacy': '/privacy',
   '/contact': '/request',
   '/sample-report': '/docs/reconciliation',
-  '/favicon.ico': '/assets/inrsettle-favicon.ico',
-  '/assets/favicon.ico': '/assets/inrsettle-favicon.ico',
-  '/assets/brand-favicon.svg': '/assets/inrsettle-favicon.svg',
-  '/assets/icon-180.png': '/assets/inrsettle-icon-180.png',
-  '/assets/icon-512.png': '/assets/inrsettle-icon-512.png',
+  '/favicon.ico': '/assets/inrsettle-s.ico',
+  '/assets/favicon.ico': '/assets/inrsettle-s.ico',
+  '/assets/brand-favicon.svg': '/assets/inrsettle-s-96.png',
+  '/assets/icon-180.png': '/assets/inrsettle-s-180.png',
+  '/assets/icon-512.png': '/assets/inrsettle-s-512.png',
+  '/assets/inrsettle-favicon.ico': '/assets/inrsettle-s.ico',
+  '/assets/inrsettle-favicon.svg': '/assets/inrsettle-s-96.png',
+  '/assets/inrsettle-icon-180.png': '/assets/inrsettle-s-180.png',
+  '/assets/inrsettle-icon-512.png': '/assets/inrsettle-s-512.png',
+  '/assets/inrsettle-wordmark.svg': '/assets/inrsettle-logo.webp',
+  '/assets/inrsettle-wordmark-light.svg': '/assets/inrsettle-logo-night.webp',
+  '/assets/inrsettle-symbol.svg': '/assets/inrsettle-s.webp',
+  '/assets/share-one-ribbon-4.png': '/assets/share-planet-1.jpg',
 };
 export const home = {
   path: '/',

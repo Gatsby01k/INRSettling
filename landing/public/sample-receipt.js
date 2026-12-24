@@ -44,7 +44,7 @@ h1, h2, .num, .total strong { font-family: "Sora", "Instrument Sans", Arial, san
 .paper { position: relative; max-width: 50rem; margin: 0 auto; padding: clamp(1.75rem, 5.5vw, 3.25rem) clamp(1.25rem, 5.5vw, 3.25rem); border-radius: 3px; background: #fff; box-shadow: 0 1px 1px rgb(7 26 47 / .08), 0 1.25rem 3rem rgb(7 26 47 / .12); overflow: hidden; isolation: isolate; }
 .band { position: absolute; left: 0; width: 100%; height: .75rem; color: var(--teal); opacity: .5; } .band.top { top: .375rem; } .band.bottom { bottom: .375rem; rotate: 180deg; }
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding-bottom: 1.375rem; border-bottom: 1px solid var(--line); }
-.head img { width: 9.75rem; height: auto; margin-top: .375rem; }
+.head img { width: 12.25rem; height: auto; margin-top: .125rem; }
 .doc { text-align: right; }
 .doc h1 { font-size: .75rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
 .doc .num { margin-top: .125rem; font-size: 1.3125rem; font-weight: 600; letter-spacing: -.02em; }
@@ -96,7 +96,7 @@ tr > :last-child { text-align: right; white-space: nowrap; }
   .tools { display: none; }
   .paper { max-width: none; padding: 5.5mm 0 5mm; border-radius: 0; box-shadow: none; }
   .band { height: 2.4mm; } .band.top { top: 0; } .band.bottom { bottom: 0; }
-  .head { padding-bottom: 3mm; } .head img { width: 30mm; } .doc .num { font-size: 13pt; }
+  .head { padding-bottom: 3mm; } .head img { width: 37mm; } .doc .num { font-size: 13pt; }
   .sum { padding: 3mm 0; } .mark { top: -1mm; right: -2mm; width: 50mm; } .status { padding: .2rem .55rem .2rem .45rem; }
   .total { margin-top: 2.5mm; } .total strong { font-size: 22pt; } .words { margin-top: 1mm; }
   .parties { padding: 3.5mm 0; } .parties p { margin-top: 1mm; font-size: 8.5pt; } .parties strong { font-size: 10pt; }
@@ -163,8 +163,8 @@ document.querySelector('[data-save]').addEventListener('click', () => {
 export async function settlementReceipt({ value, funding, issued = new Date() }) {
   const sum = rupees(value), amount = decimals.format(value), date = longDate.format(issued), iso = issued.toISOString().slice(0, 10);
   const record = { receipt: REF.receipt, settlement: REF.settlement, issued: iso, delivered: { amount, currency: 'INR' }, funding, payer: PAYER, beneficiary: { name: BENEFICIARY, account: REF.account }, invoice: REF.invoice, client: REF.client, payout: REF.payout };
-  const [[wordmark, ...fonts], print] = await Promise.all([
-    Promise.all(['/assets/inrsettle-wordmark.svg', ...FONTS.map(([, path]) => path)].map(inline)),
+  const [[logo, ...fonts], print] = await Promise.all([
+    Promise.all(['/assets/inrsettle-logo.webp', ...FONTS.map(([, path]) => path)].map(inline)),
     fingerprint(record),
   ]);
   const faces = FONTS.map(([family, , weight, range], i) => `@font-face{font-family:"${family}";src:url("${fonts[i]}") format("woff2");font-weight:${weight};unicode-range:${range}}`).join('');
@@ -194,7 +194,7 @@ export async function settlementReceipt({ value, funding, issued = new Date() })
 <header class="tools"><span>Settlement receipt · ${REF.receipt}</span><div><button type="button" data-save>Download</button><button type="button" class="primary" data-print>Print or save as PDF</button></div></header>
 <main><article class="paper" aria-label="Settlement receipt ${REF.receipt}">
   <svg class="band top" aria-hidden="true" focusable="false"><use href="#band"/></svg>
-  <header class="head"><img src="${wordmark}" width="923" height="84" alt="INRSettle"><div class="doc"><h1>Settlement receipt</h1><p class="num">${REF.receipt}</p><p>Issued <time datetime="${iso}">${date}</time></p></div></header>
+  <header class="head"><img src="${logo}" width="728" height="104" alt="INRSettle"><div class="doc"><h1>Settlement receipt</h1><p class="num">${REF.receipt}</p><p>Issued <time datetime="${iso}">${date}</time></p></div></header>
   <section class="sum" aria-label="Amount">${mark(REF.settlement)}<p class="status">Settled · Matched to invoice</p>
     <p class="total"><span>Amount delivered</span><strong>${esc(amount)} <small>INR</small></strong></p>
     <p class="words">${esc(rupeesInWords(value))}</p></section>

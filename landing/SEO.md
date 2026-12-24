@@ -65,10 +65,11 @@ are not presented as business performance in Google snippets.
   generated ones. Those pages are readable without JavaScript and link into the
   existing inquiry dialog.
 - Sharing artwork: `landing/scripts/render-share.mjs` composes
-  `landing/public/assets/share-one-ribbon-4.png` (1200 × 630) from the site's own
-  typefaces, mark and strip. `landing/scripts/render-icons.mjs` renders the fallback
-  icons and the logo named in the structured data. Both need the local preview or
-  Sharp, as their headers say; neither is a production build dependency.
+  `landing/public/assets/share-planet-1.jpg` (1200 × 630) from the site's own
+  typefaces, logo and planet. `landing/scripts/render-logo.mjs` writes the tab and
+  home-screen icons and the logo named in the structured data from the owner's picture.
+  Both need Playwright and a local Chromium, as their headers say; neither is a
+  production build dependency.
 - When changing the sharing artwork, use a new filename and update `shareImage`:
   `/assets/*` has an immutable one-year cache.
 - Avoid fabricated ratings, prices, certifications, banking relationships and

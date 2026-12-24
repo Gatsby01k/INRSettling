@@ -22,6 +22,8 @@ import { setupSettlementTour } from './settlement-tour.js';
     { name: 'INR → AED', asset: 'United Arab Emirates', volume: '$ 35.8M', time: '49s' },
     { name: 'INR → SGD', asset: 'Singapore', volume: '$ 20.5M', time: '52s' }
   ];
+  // A sum of rupees as India shortens it, in lakh and crore.
+  const inShort = rows => { const sum = rows.reduce((total, row) => total + row.value, 0), crore = sum >= 1e7; return `₹ ${Number((sum / (crore ? 1e7 : 1e5)).toFixed(2))}${crore ? ' Cr' : 'L'}`; };
   const monthly = [22.4, 28.1, 32.6, 42.2, 35.8, 47.3, 40.0];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
   let activeView = 'overview';
@@ -57,9 +59,9 @@ import { setupSettlementTour } from './settlement-tour.js';
     if (!$('.modal-logo', dialog)) {
       const brand = document.createElement('img');
       brand.className = 'modal-logo';
-      brand.src = '/assets/inrsettle-wordmark.svg';
-      brand.width = 923;
-      brand.height = 84;
+      brand.src = '/assets/inrsettle-logo.webp';
+      brand.width = 728;
+      brand.height = 104;
       brand.alt = 'INRSettle';
       dialog.insertBefore(brand, $('.modal-close', dialog).nextSibling);
     }
@@ -144,9 +146,9 @@ import { setupSettlementTour } from './settlement-tour.js';
     openDialog($('#detail-dialog'));
   }
 
-  const codeExample = `POST /v1/settlements\nAuthorization: Bearer YOUR_API_KEY\nIdempotency-Key: unique-request-id\nContent-Type: application/json\n\n{\n  "beneficiary_id": "ben_7Ld2ZxKp0Wq4",\n  "recipient_amount": {\n    "currency": "INR",\n    "minor_units": "125000000"\n  },\n  "funding_currency": "USDT",\n  "purpose_code": "SOFTWARE_SERVICES",\n  "quote_id": "qt_9Xm4Bv7NsLt2",\n  "external_reference": "INVOICE-2026-0142"\n}`;
+  const codeExample = () => `POST /v1/settlements\nAuthorization: Bearer YOUR_API_KEY\nIdempotency-Key: unique-request-id\nContent-Type: application/json\n\n{\n  "beneficiary_id": "ben_7Ld2ZxKp0Wq4",\n  "purpose_code": "SOFTWARE_SERVICES",\n  "external_reference": "INV-10482",\n  "recipient_amount": {\n    "currency": "INR",\n    "minor_units": "${settlements[0].value * 100}"\n  },\n  "funding_currency": "USDT",\n  "quote_id": "qt_9Xm4Bv7NsLt2"\n}`;
   function showDevelopers() {
-    $('#detail-content').innerHTML = `<h2 id="detail-title">One integration. Connected operations.</h2><p class="detail-description">Express your settlement intent, check readiness and follow status changes through a consistent API workflow.</p><pre class="code-block" tabindex="0" role="group" aria-label="Example settlement request"><code>${escapeHtml(codeExample)}</code></pre><p class="code-caption">Example INR settlement request. Credentials, valid quotes and endpoint availability are confirmed during technical onboarding.</p><div class="actions"><button class="button" data-copy-api>Copy example ${icon('copy')}</button><a class="text-link" href="https://github.com/Gatsby01k/INRSettling/blob/main/reference/api/README.md" target="_blank" rel="noopener">API Reference</a><a class="text-link" href="/request?audience=payments&amp;entry=developers">Discuss integration</a></div>`;
+    $('#detail-content').innerHTML = `<h2 id="detail-title">One integration. Connected operations.</h2><p class="detail-description">Express your settlement intent, check readiness and follow status changes through a consistent API workflow.</p><pre class="code-block" tabindex="0" role="group" aria-label="Example settlement request"><code>${escapeHtml(codeExample())}</code></pre><p class="code-caption">Example INR settlement request. Credentials, valid quotes and endpoint availability are confirmed during technical onboarding.</p><div class="actions"><button class="button" data-copy-api>Copy example ${icon('copy')}</button><a class="text-link" href="https://github.com/Gatsby01k/INRSettling/blob/main/reference/api/README.md" target="_blank" rel="noopener">API Reference</a><a class="text-link" href="/request?audience=payments&amp;entry=developers">Discuss integration</a></div>`;
     $('#detail-dialog').setAttribute('aria-labelledby', 'detail-title');
     openDialog($('#detail-dialog'));
   }
@@ -159,12 +161,12 @@ import { setupSettlementTour } from './settlement-tour.js';
   }
   function renderOverview() {
     const multiplier = activeChart === 'inr' ? 1 : .67;
-    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', '₹ 69.85L')}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="corridor-panel"><div class="panel-heading"><h4>Corridors</h4></div>${corridors.map(c => `<div class="corridor-row"><strong>${c.name}</strong><span>${c.asset}</span></div>`).join('')}</div></div>`;
+    return `${appTitle('Global Settlement Overview')}<div class="dashboard-kpis">${kpi('Sample INR volume', inShort(settlements))}${kpi('Sample settlements', '5')}${kpi('Final records', '4')}${kpi('Sample corridors', '5')}</div><div class="app-overview-bottom"><div class="chart-panel"><div class="panel-heading"><h4>Settlement Volume</h4><div class="chart-switch" role="group" aria-label="Chart funding currency"><button class="${activeChart === 'inr' ? 'active' : ''}" data-chart="inr" aria-pressed="${activeChart === 'inr'}">INR</button><button class="${activeChart === 'stablecoins' ? 'active' : ''}" data-chart="stablecoins" aria-pressed="${activeChart === 'stablecoins'}">Stablecoins</button></div></div><div class="chart" aria-label="Illustrative monthly settlement volume in millions of US dollars"><div class="chart-scale" aria-hidden="true"><span>50</span><span>25</span><span>0</span></div>${monthly.map((value, i) => `<div class="bar-wrap" style="--bar-height:${(value * multiplier / 55 * 100).toFixed(1)}%"><button class="chart-bar ${i === selectedMonth ? 'selected' : ''}" data-month="${i}" style="--delay:${i * .04}s" aria-label="${months[i]}: $${(value * multiplier).toFixed(1)} million" aria-pressed="${i === selectedMonth}"></button><span class="bar-label">${months[i]}</span>${i === selectedMonth ? `<span class="bar-tooltip">$${(value * multiplier).toFixed(1)}M</span>` : ''}</div>`).join('')}</div></div><div class="latest-panel"><div class="panel-heading"><h4>Latest settlements</h4></div>${settlements.map(row => `<div class="latest-row"><strong>${row.name}</strong><span class="amount">${row.amount}</span><span>${row.id} · ${row.corridor}</span><span class="status-pill ${row.status === 'In progress' ? 'pending' : ''}">${row.status}</span></div>`).join('')}</div></div>`;
   }
   function renderSettlements() {
     const query = $('#app-search').value.trim().toLowerCase();
     const rows = settlements.filter(row => `${row.id} ${row.name} ${row.amount} ${row.corridor} ${row.status}`.toLowerCase().includes(query));
-    return `${appTitle('Settlements')}<div class="dashboard-kpis">${kpi('Completed', '4')}${kpi('In progress', '1')}${kpi('INR delivered', '₹ 45.85L')}${kpi('Currencies', '2')}</div><div class="app-table-wrap"><table class="app-table"><thead><tr><th>Settlement</th><th>Recipient</th><th>INR amount</th><th>Status</th></tr></thead><tbody>${rows.map(row => `<tr><td>${row.id}</td><td class="who">${row.name}</td><td class="amount">${row.amount}</td><td><span class="status-pill ${row.status === 'In progress' ? 'pending' : ''}">${row.status}</span></td></tr>`).join('')}</tbody></table>${!rows.length ? '<p class="app-empty">No matching sample settlements.</p>' : ''}</div>`;
+    return `${appTitle('Settlements')}<div class="dashboard-kpis">${kpi('Completed', '4')}${kpi('In progress', '1')}${kpi('INR delivered', inShort(settlements.filter(row => row.status === 'Settled')))}${kpi('Currencies', '2')}</div><div class="app-table-wrap"><table class="app-table"><thead><tr><th>Settlement</th><th>Recipient</th><th>INR amount</th><th>Status</th></tr></thead><tbody>${rows.map(row => `<tr><td>${row.id}</td><td class="who">${row.name}</td><td class="amount">${row.amount}</td><td><span class="status-pill ${row.status === 'In progress' ? 'pending' : ''}">${row.status}</span></td></tr>`).join('')}</tbody></table>${!rows.length ? '<p class="app-empty">No matching sample settlements.</p>' : ''}</div>`;
   }
   function renderLiquidity() {
     return `${appTitle('Liquidity Overview')}<div class="liquidity-grid"><div class="balance-card"><span>INR · Available</span><strong>₹ 4.82 Cr</strong><div class="balance-line" style="--balance:78%"><i></i></div><small>78% available · 22% allocated</small></div><div class="balance-card"><span>USDT · Available</span><strong>$ 842.5K</strong><div class="balance-line" style="--balance:86%"><i></i></div><small>86% available · 14% allocated</small></div><div class="balance-card"><span>USDC · Available</span><strong>$ 624.8K</strong><div class="balance-line" style="--balance:69%"><i></i></div><small>69% available · 31% allocated</small></div></div><p class="app-footnote">A consolidated view of sample currency balances and allocations.</p>`;
@@ -199,6 +201,13 @@ import { setupSettlementTour } from './settlement-tour.js';
       watch.disconnect();
     }, { rootMargin: '0px 0px -52% 0px' }).observe(preview);
   }
+  // The payment told of at the top of the page is the first of the sample settlements, for
+  // whatever amount was typed there.
+  document.addEventListener('inrsettle:amount', ({ detail: value }) => {
+    settlements[0].value = value; settlements[0].amount = '₹ ' + new Intl.NumberFormat('en-IN').format(value);
+    for (const element of $$('[data-story-minor]')) element.textContent = String(value * 100);
+    renderApp();
+  });
   let searchTimer;
   $('#app-search').addEventListener('input', () => {
     clearTimeout(searchTimer);
@@ -338,7 +347,7 @@ import { setupSettlementTour } from './settlement-tour.js';
     if (target.dataset.open === 'developers') return showDevelopers();
     if (target.dataset.role) return setRole(target);
     if (target.dataset.feature) return showFeature(target.dataset.feature);
-    if (target.hasAttribute('data-copy-api')) return copyText(codeExample, 'Integration example copied.');
+    if (target.hasAttribute('data-copy-api')) return copyText(codeExample(), 'Integration example copied.');
     if (target.dataset.view) {
       clearTimeout(searchTimer);
       activeView = target.dataset.view;

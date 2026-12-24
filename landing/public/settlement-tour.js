@@ -3,10 +3,10 @@ import { rupees, rupeesInWords, world } from './ribbon/words.js';
 // "See a settlement" plays one payment from end to end, by itself, in fourteen seconds. The
 // instruction is written abroad; preflight holds the payment at the border because the
 // supplier invoice is missing; the invoice is attached, the checks are met, and the payment is
-// carried over, delivered in rupees and matched to the invoice. The strip and the record under
-// it keep the same time: the record's three parts stand under the part of the strip they
-// belong to, abroad, the border and India. It reads as a real record does, and nothing is
-// sent anywhere: the page plays it on its own.
+// carried over, delivered in rupees and matched to the invoice. The planet it crosses and the
+// record under it keep the same time: each of the record's three parts, abroad, the border and
+// India, turns to paper as the payment gets there. It reads as a real record does, and nothing
+// is sent anywhere: the page plays it on its own.
 
 // The show, in seconds from its start.
 export const BEATS = {
@@ -38,7 +38,7 @@ const hide = (element, hidden) => { if (element.hidden !== hidden) element.hidde
 
 export function setupSettlementTour({ dialog, open, close, download, openWorkspace }) {
   const get = selector => dialog.querySelector(selector), all = selector => [...dialog.querySelectorAll(selector)];
-  const amount = get('#tour-amount'), stage = get('.show-stage'), canvas = get('canvas'), sides = get('.sides'), border = get('[data-border]'), legs = get('.show-legs'), status = get('[data-status]');
+  const amount = get('#tour-amount'), stage = get('.show-stage'), canvas = get('canvas'), labels = Object.fromEntries(all('[data-place]').map(name => [name.dataset.place, name])), border = get('[data-border]'), legs = get('.show-legs'), status = get('[data-status]');
   const skip = get('#tour-skip'), replay = get('#demo-replay'), receipt = get('#demo-receipt'), next = get('#tour-next');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const show = { from: 0, started: 0, playing: false, at: 0 };
@@ -138,31 +138,47 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     frame = requestAnimationFrame(tick);
   }
 
+  // What the header and the record leave to the planet, in view units, half the height of the
+  // window to one, and the room a place's name takes over the strip. Where the record stands
+  // beside the planet, the controls are what is under it. No star stands behind the header.
+  function room(aspect, height) {
+    const header = get('.show-header'), under = legs.offsetLeft ? get('.show-footer').offsetTop : legs.offsetTop + get('.leg').offsetTop, at = y => 1 - y * 2 / height, top = at(header.offsetTop + header.offsetHeight);
+    return { top, bottom: at(under), right: legs.offsetLeft ? legs.offsetLeft * 2 / height - aspect : aspect, name: 80 / height, told: [[-9, 9, top, 2]] };
+  }
+  // Which places are named, and when: each while the payment is near it, and all of them at the end.
+  const named = t => {
+    const done = t >= BEATS.match[1], [from] = BEATS.cross;
+    return { abroad: t > .6 && t < from + .9 || done, border: t > BEATS.check[0] && t < from + 1.3 || done, india: t > from + 1.6 };
+  };
+
   // The strip is built the first time it is wanted: as the pointer comes over a button that
   // opens the show, or one is focused, so that its programs and print are ready before the
-  // dialog opens. Without it, the record plays on its own beside the still picture.
+  // dialog opens. Without it, the record plays on its own over the still picture.
   function prepare() {
     if (!loading) for (const type of ['pointerover', 'focusin']) document.removeEventListener(type, wanted);
     loading ??= import('./ribbon/tour.js')
-      .then(({ tourStrip }) => tourStrip({ canvas, sides, beats: BEATS, clock: now, playing: () => show.playing, amounts: () => ({ sent: world(value), received: rupees(value).slice(1) }) }))
+      .then(({ tourStrip }) => tourStrip({ canvas, labels, room, named, beats: BEATS, clock: now, playing: () => show.playing, amounts: () => ({ sent: world(value), received: rupees(value).slice(1) }) }))
       .then(made => { strip = made; return made; }, error => { console.error(error); return null; });
     return loading;
   }
   function wanted(event) { if (event.target.closest?.('[data-tour], [data-detail-tour]')) prepare(); }
   for (const type of ['pointerover', 'focusin']) document.addEventListener(type, wanted, { passive: true });
 
-  // The show starts once the dialog has risen and the strip has drawn a picture with all it
-  // needs, then faded in over its still, so its first frame does no work a frame cannot carry.
-  // It waits for this a moment, not longer.
+  // The show starts once the dialog has come and the strip has drawn a picture with all it needs
+  // and faded in, so its first frame does no work a frame cannot carry. It waits for this a
+  // moment, not longer: until the planet can be drawn, or where it cannot be, a still stands in
+  // for it.
+  const settle = made => { stage.classList.toggle('is-live', Boolean(made)); stage.classList.toggle('is-still', !made); };
   async function ready() {
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     const risen = Promise.race([Promise.all(dialog.getAnimations().map(animation => animation.finished.catch(() => {}))), wait(800)]);
     const made = await Promise.race([prepare(), wait(1500)]);
     if (made && dialog.open) await Promise.race([made.prime(), wait(1200)]);
-    stage.classList.toggle('is-live', Boolean(strip)); stage.classList.toggle('is-still', !strip);
-    await Promise.all([risen, wait(strip ? 240 : 0)]);
+    settle(strip);
+    if (!strip) prepare().then(late => { if (late) settle(late); });
+    await Promise.all([risen, wait(strip ? 360 : 0)]);
   }
-  canvas.addEventListener('striplost', () => { strip = null; stage.classList.replace('is-live', 'is-still'); });
+  canvas.addEventListener('striplost', () => { strip = null; settle(null); });
 
   // Once the show is over the amount can be changed, and the strip is cut again to match.
   amount.addEventListener('input', () => {
@@ -204,8 +220,6 @@ export function setupSettlementTour({ dialog, open, close, download, openWorkspa
     const from = index === 1 ? BEATS.check[0] - .3 : 0;
     paint();
     amount.value = rupees(value).slice(1);
-    // Until the strip is drawn, its still picture stands in for it.
-    if (!strip) stage.classList.add('is-still');
     show.playing = false; show.at = reduced.matches ? BEATS.end : from;
     render(show.at);
     open(dialog);

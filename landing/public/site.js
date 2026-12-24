@@ -42,11 +42,13 @@ if (header) {
   mark();
 
   // Watch a thin line behind the header, so it changes colour as a dark section passes under it.
-  const under = new Set(), line = new IntersectionObserver(entries => {
+  const under = new Set(), story = document.querySelector('[data-opening]'), dusk = () => header.classList.toggle('night', [...under].some(section => section !== story || document.documentElement.dataset.sky === 'night'));
+  addEventListener('sky', dusk);
+  const line = new IntersectionObserver(entries => {
     for (const entry of entries) under[entry.isIntersecting ? 'add' : 'delete'](entry.target);
-    header.classList.toggle('night', under.size > 0);
+    dusk();
   }, { rootMargin: '-4% 0px -95% 0px' });
-  for (const section of document.querySelectorAll('main .night, .site-footer')) line.observe(section);
+  for (const section of document.querySelectorAll('main .night, [data-opening], .site-footer')) line.observe(section);
 }
 
 // Content settles in as it is reached. A heading marked `data-lines` comes up a line at a

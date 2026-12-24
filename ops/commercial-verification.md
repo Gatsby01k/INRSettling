@@ -289,3 +289,25 @@ Released as `d965019`. The Vercel deployment completed and CI passed: 133 of 133
 | Public pages | 35 pages were opened in Chromium at 1440 × 900 and 390 × 844 px with motion: no axe violations, horizontal overflow, script errors or failed page resources. The changes after this sweep (more Indian cities and states for the reader, a hint when a link has set the corridor, the words about speaking and the room for the Speak button) were checked on the planner alone. They were not swept with reduced motion in this pass. |
 
 Not yet checked: speaking into a real microphone (in Chromium the speech service was replaced by one that hears a set sentence in pieces), the planner on a physical phone, in Firefox and with a screen reader, and a brief sent to the real intake rather than a stubbed one. The open items of the passes before stay open.
+
+Released as `d5a2670`. CI passed: 138 of 138 site tests, PostgreSQL ones included, and 1,705 of 1,705 application tests. The 35 live pages showed no problem beyond the expected 404 of the unknown page. The bare domain now resolves and redirects to `www.inrsettle.com`, which closes the apex item of 10 December. Online intake is still off on the live site; the contact form answers that it is available.
+
+## One strip, one sky, one planet
+
+24 December 2026 · The whole site was reworked around one idea: abroad it is day, in India it is night, and the strip's bend between them is the border. Every page now has the hour of the part of a payment it is about. The homepage follows one payment from day into night and then draws back until the strip is seen going round the whole planet, where a corridor is chosen. The planner's and the company's pages stand on the same planet, and "See a settlement" plays its payment there.
+
+- **The first screen** has one field. What a person types or says there is read in the browser, cut into the strip, taken up by the planet and handed to the planner in the tab's own storage, never in an address.
+- **The logo** is the owner's own picture of the S, cut out along its edge and otherwise untouched, beside a name drawn as folded strips of the same metal. The addresses of the retired logo, icon and sharing files redirect to the new ones.
+- **The planet** is drawn by hand for this site. It has no political borders, and nothing on it states coverage, a rate, a route or a delivery time.
+- **On paper** a page now prints as its words and records in ink, without the sky, the strip, the menu or the footer.
+
+| Acceptance area | Evidence |
+| --- | --- |
+| Build and regression | Locally the type check, lint, every repository check and the site suite passed: 160 tests, of which the two that need PostgreSQL were skipped. New suites hold the planet (that the strip comes down in India, that the cities lie where they are, and that every corridor is seen from end to end, clear of the page's text, in 11 window sizes) and the settlement show at any second, in 11 sizes too. |
+| Public pages | 36 pages, the unknown page and the workspace entry among them, were opened in Chromium at 1440 × 900 and 390 × 844 px: no axe violations, horizontal overflow, script errors or failed page resources, except the entry's 503, for no access code is configured locally, and the unknown page's own 404. |
+| Smoothness | In the system's WebKit, the engine of this Mac's Safari 18.6, the homepage was scrolled from top to bottom at 1440 × 900 and 390 × 844 px: 17 ms between frames in the median and 18 to 20 ms at the 95th percentile. When it was scrolled without ever standing still, two frames took 80 to 120 ms, one where the planet's map is drawn and one where the closing scene is set up; with a pause on the way both are done in it. The slowest frame of an inner page took 64 ms, and of the settlement show 26 ms. In Chrome at 2400 × 1500 px a frame takes 6 to 8 ms of graphics and about 1 ms of script. |
+| The settlement show and the planner | Worked through in Chromium at both sizes, and the show looked at in 13 window sizes: held at the border, the invoice attached, crossed, matched, skipped, run again with another amount and currency, the receipt opened. |
+| Without the scene | The homepage was looked at without WebGL, with reduced motion and without scripts: it reads as an ordinary page with stills. |
+| Paper | Printed to PDF on A4: the homepage takes 11 sheets, 15 before, the planner one, and printing in the middle of the story leaves the page where it was. A workspace receipt still takes one sheet. |
+
+Not yet checked: a real microphone, physical phones, Firefox, a screen reader, and a brief sent to the real intake. The open items of the passes before stay open.

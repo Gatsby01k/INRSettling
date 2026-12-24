@@ -9,7 +9,7 @@ const STRIP = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aRing; layout(location=1) in float aIndex;
 uniform highp sampler2D uFrames; uniform mat4 uView; uniform vec2 uSize;
-out vec3 vP, vN, vB, vT, vS; out vec2 vX;
+out vec3 vP, vN, vB, vT, vS; out vec2 vX; invariant gl_Position;
 void main(){
   int i=int(aIndex);
   vec4 a=texelFetch(uFrames,ivec2(i,0),0), n=texelFetch(uFrames,ivec2(i,1),0), b=texelFetch(uFrames,ivec2(i,2),0), x=texelFetch(uFrames,ivec2(i,3),0);
@@ -20,14 +20,31 @@ void main(){
 }`;
 // How a surface is lit, shared by the strip and the coin it carries: the room it reflects, how
 // blurred that is, the key light's shadow and how the picture is exposed.
+const SKY = `uniform vec4 uSky; uniform vec3 uFrame; uniform float uDark;
+// How far below the horizon a point of the picture is, in depths of the evening.
+float dip(){ vec2 p=(gl_FragCoord.xy-uFrame.xy)/uFrame.z; return (uSky.y-length(p-vec2(uSky.w*.35,uSky.x-uSky.y)))/uSky.z; }
+float darkness(){ return uSky.y>0.?smoothstep(-.55,.75,dip()):uDark; }`;
+// The planet the strip goes round hides what passes behind it.
+const HIDDEN = `uniform vec4 uGlobe;
+float clearOf(vec3 p){
+  if(uGlobe.w<=0.) return 1.;
+  vec3 way=p-uEye, from=uEye-uGlobe.xyz; float far=length(way); way/=far; float b=dot(from,way);
+  if(far<-b) return 1.;
+  float d=sqrt(max(dot(from,from)-b*b,0.)), fine=fwidth(d); return smoothstep(uGlobe.w-fine,uGlobe.w+fine*.4,d);
+}`;
 const LIGHT = `const float PI=3.14159265;
+const vec3 DAYWALL=vec3(1.,1.02,1.05), NIGHTWALL=vec3(.016,.03,.05);
+// The light that lies along the horizon in the evening, all round the metal.
+vec3 evening(vec3 d, float level){ float u=(d.y-.03)/(.15+.11*level), g=max(0.,1.-u*u); g*=g; return vec3(1.55,.70,.27)*(uEve*g*g*clamp(.675-d.z*.93,.35,1.)); }
+// How dark it is where the point being lit stands, worked out once for all it reflects.
+float dusk; vec3 wallLight; void hour(){ dusk=darkness(); wallLight=mix(DAYWALL,NIGHTWALL,dusk); dusk=mix(1.,.9,dusk); }
 // The room is a picture of every direction, flat about the one that points at the viewer.
 // The lamps drift a little, so the room is turned before it is read.
 vec3 room(vec3 d, float level){
   d=normalize(d); d.xz=mat2(uDrift.x,-uDrift.y,uDrift.y,uDrift.x)*d.xz;
   vec2 at=d.xy; float z=d.z; if(z<-.6){ at=normalize(at+1e-5)*.8; z=-.6; }
   vec4 seen=textureLod(uRoom,at/(1.+z)*.25+.5,level);
-  return seen.rgb*uLamps+uWalls*seen.a;
+  return seen.rgb*dusk+wallLight*seen.a+evening(d,level);
 }
 float blurred(float soft){ return soft<${SOFT[1]}?soft/${SOFT[1]}:1.+log2(soft/${SOFT[1]}); }
 float lit(vec3 p, vec3 n){
@@ -45,11 +62,15 @@ vec3 expose(vec3 c){ float m=max(c.r,max(c.g,c.b))+1e-5; vec3 h=c/m; h=mix(h,vec
 // through saffron to teal. A payment under way says more: the strip is warm up to one line
 // (uWarm: where, how warm, how much of that shows) and settled between two others (uCool: from,
 // to, how settled, how much). Every such line leans across the strip as the border does.
-const SETTLED = `uniform vec2 uHeat; uniform vec3 uWarm; uniform vec4 uCool;
+const SETTLED = `uniform vec2 uHeat; uniform vec3 uWarm; uniform vec4 uCool; uniform float uStart,uSwap;
 float heatAt(float s, float lean){
   float t=uHeat.x+uHeat.y*(s-${MIDDLE.toFixed(1)})+lean*abs(uHeat.y), at=s+lean;
   t=mix(t,uWarm.y,uWarm.z*(1.-smoothstep(-.012,.012,at-uWarm.x)));
-  return mix(t,uCool.z,uCool.w*smoothstep(-.012,.012,at-uCool.x)*(1.-smoothstep(-.012,.012,at-uCool.y)));
+  t=mix(t,uCool.z,uCool.w*smoothstep(-.012,.012,at-uCool.x)*(1.-smoothstep(-.012,.012,at-uCool.y)));
+  // Past this line a payment runs the other way, and the two colours have traded places.
+  t=mix(t,mix(uCool.z,uWarm.y,smoothstep(-.012,.012,at-uWarm.x)),smoothstep(-.012,.012,at-uSwap));
+  // Nothing is under way before the place a payment sets out from.
+  return mix(-.7,t,smoothstep(-.012,.012,at-uStart));
 }`;
 // What the strip looks like from a lamp: how settled it is, whether it is coloured at all, and
 // how far in front of the page it stands.
@@ -71,24 +92,44 @@ void main(){ vec2 c=vec2(gl_VertexID%2==0?-1.:1.,gl_VertexID<2?-1.:1.); vec4 p=v
 // that stands away it spreads and thins. The metal also throws some of its colour back.
 const SHADE = `#version 300 es
 precision highp float;
-in vec3 vL; uniform sampler2D uNear,uFar,uHalo,uRamp; uniform vec4 uShade; uniform float uBounce,uSpill; out vec4 o;
+in vec3 vL; uniform sampler2D uNear,uFar,uHalo,uRamp; uniform vec4 uShade; uniform float uBounce,uSpill; ${SKY} out vec4 o;
 vec3 tone(vec4 m){ float a=max(m.a,.001); return pow(mix(vec3(.16,.24,.33),texture(uRamp,vec2(clamp(m.r/a,.004,.996),.5)).rgb,clamp(m.g/a,0.,1.)),vec3(1./2.2)); }
 void main(){
+  float dark=darkness(), open=uSky.y>0.?0.:1.; vec4 shade=mix(vec4(.09,.22,.36,.27*open),vec4(0.,0.,0.,.34*open),dark); float bounce=mix(.55,1.,dark), spillage=mix(.035,.3,dark)*mix(.12,1.,open);
   vec2 e=smoothstep(vec2(0.),vec2(.06),vL.xy)*smoothstep(vec2(0.),vec2(.06),1.-vL.xy); float edge=e.x*e.y;
   vec4 near=texture(uNear,vL.xy)*edge, far=texture(uFar,vL.xy)*edge, halo=texture(uHalo,vL.xy)*edge;
   float away=smoothstep(.08,.5,far.b/max(far.a,.001)*2.);
-  float a=uShade.a*mix(near.a*1.1,far.a,away), spill=uSpill*halo.a*(1.-.5*a);
-  vec3 lent=tone(halo), c=mix(uShade.rgb,lent*.62,uBounce);
+  float a=shade.a*mix(near.a*1.1,far.a,away), spill=spillage*halo.a*(1.-.5*a);
+  vec3 lent=tone(halo), c=mix(shade.rgb,lent*.62,bounce);
   float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
   o=vec4(c*a*(1.-spill)+lent*spill,a+spill-a*spill)*(1.+grain*.03);
+}`;
+const HEAVEN = `#version 300 es
+precision highp float; out vec4 o; uniform float uStars; uniform mat4 uTold; ${SKY}
+float star(vec2 p){ vec2 i=floor(p), f=fract(p)-.5; float h=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453), r=fract(h*91.7); return step(.86,h)*smoothstep(.035+.03*r,0.,length(f-(vec2(fract(h*17.3),fract(h*47.7))-.5)*.8))*(.25+.75*r); }
+vec3 at(float u){
+  vec3 c=vec3(.933,.957,.973);
+  c=mix(c,vec3(.957,.937,.902),smoothstep(-2.1,-1.25,u)); c=mix(c,vec3(.976,.875,.741),smoothstep(-1.4,-.72,u)); c=mix(c,vec3(.965,.729,.478),smoothstep(-.8,-.28,u));
+  c=mix(c,vec3(.871,.51,.318),smoothstep(-.34,.06,u)); c=mix(c,vec3(.51,.325,.38),smoothstep(-.02,.34,u)); c=mix(c,vec3(.196,.212,.337),smoothstep(.24,.66,u));
+  c=mix(c,vec3(.075,.137,.22),smoothstep(.55,1.05,u)); return mix(c,vec3(.024,.075,.122),smoothstep(.9,1.7,u));
+}
+void main(){
+  vec2 p=(gl_FragCoord.xy-uFrame.xy)/uFrame.z; float u=dip(), near=exp(-pow((p.x-uSky.w)/1.15,2.));
+  // The evening is deeper, and its light stronger, where the sun went down.
+  vec3 c=at(u*mix(1.22,.94,near)); c+=vec3(.16,.085,.02)*near*exp(-pow((u+.12)/.42,2.));
+  // No star stands where something is written.
+  if(uStars>0.){ float open=1.; for(int i=0;i<4;i++){ vec2 d=max(uTold[i].xz-p,p-uTold[i].yw); open*=smoothstep(0.,.05,max(d.x,d.y)); } c+=vec3(.62,.72,.80)*star(p*9.+3.)*uStars*open; }
+  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5; o=vec4(c+grain*.012,1.);
 }`;
 const METAL = `#version 300 es
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
 in vec3 vP,vN,vB,vT,vS; in vec2 vX; out vec4 o;
-uniform vec3 uEye,uRecord,uScan,uWalls,uBorder,uReveal; uniform vec2 uSize,uDrift; uniform vec3 uTrade; uniform mat4 uLight;
+uniform vec3 uEye,uRecord,uScan,uWalls,uBorder,uReveal; uniform vec2 uSize,uDrift,uGate; uniform vec3 uTrade; uniform mat4 uLight;
 ${SETTLED}
-uniform sampler2DShadow uDepth; uniform sampler2D uPrint,uRamp,uMark,uRoom;
+uniform sampler2DShadow uDepth; uniform sampler2D uPrint,uRamp,uMark,uRoom; uniform float uEve; uniform vec3 uDim; uniform vec2 uLead;
+${SKY}
 uniform float uTile,uFlow,uTurned,uLamps,uGap,uGlow,uLater,uQuiet,uSide;
+${HIDDEN}
 ${LIGHT}
 float hash(float n){ return fract(sin(n*127.1)*43758.5453); }
 // The print holds two letterings: red for the side a payment is funded from, alpha for the
@@ -103,7 +144,7 @@ float brushed(float y, float lines){
   return (mix(hash(i),hash(i+1.),f*f*(3.-2.*f))-.5)*(1.-smoothstep(.22,.55,lines*fwidth(y)));
 }
 void main(){
-  vec3 V=normalize(uEye-vP), G=normalize(vN), B=normalize(vB), T=normalize(vT);
+  hour(); vec3 V=normalize(uEye-vP), G=normalize(vN), B=normalize(vB), T=normalize(vT);
   float face=vS.z, plate=smoothstep(.55,.95,abs(face)); bool front=face>0.;
   // Read both faces the right way up, whether the strip was folded over or twisted over.
   bool twisted=!front&&uTurned>.5; float v=twisted?1.-vS.y:vS.y, m=vS.x-uFlow;
@@ -192,9 +233,13 @@ void main(){
   float most=max(c.r,max(c.g,c.b)); c*=mix(1.,min(1.,(1.35+.22*max(most-1.35,0.))/max(most,1e-4)),kept);
   // A single reading light passes along the strip during preflight.
   float beam=(vS.x-uScan.x)/uScan.y; c+=mix(vec3(.9,.95,1.),dye+.35,oxide)*exp(-beam*beam)*uScan.z*(.35+.65*NV)*plate;
-  if(uGlow>.5){ float peak=max(c.r,max(c.g,c.b)); o=vec4(mix(c/max(peak,1e-4),vec3(1.),.45)*(1.-exp(-.55*max(peak-1.7,0.))),1.); return; }
+  // A payment that is held stands before a border that burns: a line of light from edge to edge,
+  // on the border's own slant, that reddens the metal on both sides of it.
+  if(uGate.y>0.){ float shut=abs(vS.x-uGate.x+(vS.y-.5)*.16); c+=uGate.y*(vec3(9.5,2.9,1.05)*exp(-pow(shut/max(.017,fine*1.5),2.))+vec3(2.1,.36,.08)*exp(-shut*15.)+vec3(.46,.075,.02)*exp(-shut*3.4)); }
+  float lit=(1.-uDim.z*smoothstep(uDim.x-uDim.y,uDim.x+uDim.y,vS.x))*smoothstep(uLead.x-uLead.y,uLead.x,vS.x)*clearOf(vP);
+  if(uGlow>.5){ float peak=max(c.r,max(c.g,c.b)); o=vec4(mix(c/max(peak,1e-4),vec3(1.),.45)*(1.-exp(-.55*max(peak-1.7,0.)))*lit,1.); return; }
   float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-  o=vec4(pow(expose(c),vec3(1./2.2))+noise/255.,1.);
+  o=vec4((pow(expose(c),vec3(1./2.2))+noise/255.)*lit,lit);
 }`;
 // The coin a payment travels in, turned on a lathe: every part of its outline is a ring of
 // quads around it. Six-sided while it holds digital dollars and round once it holds rupees:
@@ -202,12 +247,15 @@ void main(){
 const COIN = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aLathe; layout(location=1) in vec2 aBend;
-uniform mat4 uView, uModel; uniform float uRound, uRadius;
+uniform mat4 uView, uModel; uniform float uRound, uRadius, uSplit, uHex; uniform vec4 uCross;
 out vec3 vP, vN; out vec2 vF; out float vRho, vPart;
 const float SIXTH=1.04719755;
 void main(){
   float a=aLathe.x*6.28318531, s=mod(a-1.57079633,SIXTH)-SIXTH*.5, k=1.05*cos(SIXTH*.5);
-  float r=mix(k/cos(s),1.,uRound), dr=mix(k*sin(s)/(cos(s)*cos(s)),0.,uRound);
+  float round_=uRound;
+  if(uSplit>.5){ vec3 there=(uModel*vec4(vec2(cos(a),sin(a))*aLathe.y*uRadius,aLathe.z,1.)).xyz; round_=smoothstep(-.004,.004,dot(uCross.xyz,there)-uCross.w); }
+  round_=mix(1.,round_,uHex);
+  float r=mix(k/cos(s),1.,round_), dr=mix(k*sin(s)/(cos(s)*cos(s)),0.,round_);
   vec2 dir=vec2(cos(a),sin(a)), outward=normalize(r*dir+dr*vec2(sin(a),-cos(a)));
   vec2 at=dir*r*aLathe.y*uRadius;
   vP=(uModel*vec4(at,aLathe.z,1.)).xyz; vN=mat3(uModel)*vec3(outward*aBend.x,aBend.y);
@@ -225,11 +273,20 @@ const COIN_FACE = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vP, vN; in vec2 vF; in float vRho, vPart; out vec4 o;
 uniform vec3 uEye,uWalls,uX,uY; uniform vec2 uDrift; uniform mat4 uLight; uniform float uLamps,uFace,uRelief;
-uniform sampler2D uSign,uRoom; uniform sampler2DShadow uDepth;
+uniform sampler2D uSign,uRoom; uniform sampler2DShadow uDepth; uniform vec4 uCross,uCentre; uniform float uSplit,uEve;
+${SKY}
+${HIDDEN}
 ${LIGHT}
-float height(vec2 q){ vec2 t=texture(uSign,q).rg; return mix(t.r,t.g,uFace); }
+float faced; vec2 shift=vec2(0.); float shrink=1.;
+float height(vec2 q){ vec2 t=texture(uSign,(q-.5-shift)/shrink+.5).rg; return mix(t.r,t.g,faced); }
 void main(){
-  vec3 V=normalize(uEye-vP), G=normalize(vN), N=G;
+  hour(); vec3 V=normalize(uEye-vP), G=normalize(vN), N=G; float beyond=dot(uCross.xyz,vP)-uCross.w, thin=max(.0008,fwidth(beyond));
+  faced=uSplit>.5?smoothstep(-thin,thin,beyond):uFace;
+  if(uSplit>.5){
+    // Where the line stands on the face, from -1, not yet reached, to 1, all of it past.
+    vec2 way=normalize(vec2(dot(uCross.xyz,uX),dot(uCross.xyz,uY))); float line=clamp(-(dot(uCross.xyz,uCentre.xyz)-uCross.w)/uCentre.w,-.84,.84), share=(beyond>0.?.84-line:line+.84)/1.68;
+    vec2 middle=way*(beyond>0.?line+.84:line-.84)*.5; shift=vec2(middle.x,-middle.y)*.5; shrink=max(.02,pow(share,.62));
+  }
   float field=1.-step(.5,vPart), rim=step(.5,vPart)*(1.-step(1.5,vPart)), edge=step(1.5,vPart);
   vec2 q=vec2(vF.x,-vF.y)*.5+.5, e=vec2(1.5/512.,0.);
   float h=height(q)*field;
@@ -244,8 +301,62 @@ void main(){
   c+=room(reflect(-V,G)+place,blurred(.035))*(.035+.6*glance)*(1.-polish)*key;
   // The bevel of the sign and the step of the rim fall dark where they turn from the lamps.
   c*=1.-.35*smoothstep(.06,.3,h)*(1.-sign_)*field;
+  if(uSplit>.5) c+=vec3(2.6,2.1,1.3)*exp(-pow(beyond/max(.0022,thin*1.1),2.))*(.45+.55*field);
   float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-  o=vec4(pow(expose(c),vec3(1./2.2))+noise/255.,1.);
+  o=vec4(pow(expose(c),vec3(1./2.2))+noise/255.,1.)*clearOf(vP);
+}`;
+// The planet itself, cut like the globe on a banknote: fine lines run round it and swell where
+// there is land. It is lit by one sun, so it has a day and a night, and the band between them
+// is the evening of the first screen. `uTurn` takes a direction on the map to one in the window.
+const PLANET = `#version 300 es
+precision highp float; out vec4 o;
+uniform vec3 uFrame,uEye,uSun,uAcross,uDown,uBack,uLegs,uRing; uniform vec2 uLent; uniform vec4 uGlobe; uniform mat3 uTurn; uniform float uShow,uPitch; uniform sampler2D uLand;
+vec3 paint(float up){
+  vec3 c=vec3(.021,.064,.107);
+  c=mix(c,vec3(.066,.098,.178),smoothstep(-.5,-.2,up)); c=mix(c,vec3(.24,.18,.29),smoothstep(-.25,-.05,up)); c=mix(c,vec3(.70,.375,.27),smoothstep(-.10,.07,up));
+  c=mix(c,vec3(.945,.655,.385),smoothstep(.02,.22,up)); c=mix(c,vec3(.965,.86,.715),smoothstep(.16,.45,up)); return mix(c,vec3(.885,.925,.945),smoothstep(.36,.85,up));
+}
+// The lamps of a city by night, one in every cell of a fine net: the more people, the more are lit.
+float lamps(vec2 at,float size,float dense,float wide){
+  float row=floor(at.y/size); vec2 p=vec2(at.x*cos((row+.5)*size),at.y)/size, cell=vec2(floor(p.x),row);
+  vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973)); h+=dot(h,h.yxz+33.33); h=fract((h.xxy+h.yzz)*h.zyx);
+  vec2 d=p-cell-(.3+.4*h.xy); float r=max(.1+.07*h.y,wide*.75); return smoothstep(h.z*.8,h.z*.8+.1,dense)*exp(-dot(d,d)/(r*r))*(.35+h.x*h.x*1.5)*min(1.,.025/(r*r)+.12);
+}
+void main(){
+  vec2 at=(gl_FragCoord.xy-uFrame.xy)/uFrame.z; vec3 way=normalize(vec3(at,0.)-uEye), from=uEye-uGlobe.xyz; float R=uGlobe.w, b=dot(from,way), d=sqrt(max(dot(from,from)-b*b,0.)), fine=fwidth(d);
+  vec3 limb=normalize(from-way*b); float disc=smoothstep(R+fine*.6,R-fine*.6,d), noon=dot(limb,uSun);
+  // The air over the edge: thin, bright where the sun is still on it, and gone in the night.
+  float over=max(0.,d-R)/R, air=smoothstep(-.42,.5,noon);
+  vec3 halo=mix(vec3(.10,.23,.27),mix(vec3(1.,.55,.22),vec3(.98,.86,.70),smoothstep(.0,.75,noon)),smoothstep(-.4,.05,noon));
+  vec3 glow=halo*(exp(-over*26.)*.62+exp(-over*7.)*.20)*mix(.22,1.,air);
+  vec3 c=vec3(0.);
+  if(disc>0.){
+    float inside=sqrt(max(R*R-d*d,0.)); vec3 X=from-way*(b+inside); vec3 N=normalize(X), g=N*uTurn; float up=dot(N,uSun), NV=max(dot(N,-way),0.);
+    float lat=asin(clamp(g.y,-1.,1.)), lon=atan(g.x,g.z), day=smoothstep(-.12,.2,up);
+    vec2 uv=vec2(fract(lon/6.2831853+.5),.5-lat/3.14159265); vec3 map=textureLod(uLand,uv,0.).rgb;
+    float row=lat/uPitch, wide=length(vec2(dFdx(row),dFdy(row))), off=abs(fract(row)-.5);
+    // A line is as heavy as the land under it, and a little heavier where the evening falls.
+    float land=smoothstep(.25,.75,map.r), heavy=mix(.055,.30+.05*sin(lon*90.+row*2.1),land), line=smoothstep(heavy+wide*.7,heavy-wide*.7,off); line=mix(line,heavy*2.,smoothstep(.35,.9,wide));
+    c=paint(up);
+    c=mix(c+(vec3(.105,.205,.235)*land+vec3(.03,.06,.075))*line*(.35+.65*NV),c*(1.-line*mix(.10,.46,land))-vec3(.02,.01,0.)*land*line,day);
+    c=mix(c,c*vec3(.93,.95,.965),land*day*.5);
+    if(map.g>.012&&day<1.){
+      vec2 net=vec2(lon,lat); float step_=wide*uPitch, dots=lamps(net,.0062,map.g,step_/.0062)*1.5+lamps(net+7.,.0027,map.g*.9,step_/.0027), whole=smoothstep(.0011,.0032,step_);
+      vec3 lights=(vec3(1.,.66,.30)*map.g*mix(.32,1.35,whole)*(.7+.5*line)+mix(vec3(1.,.62,.24),vec3(1.,.90,.70),min(1.,dots*.6))*dots*(1.-whole*.55)*1.25)*(1.-day);
+      // Where a payment has just come down the lights grow brighter, from that place outwards.
+      if(uRing.z>0.){ float far=acos(clamp(dot(N,uDown),-1.,1.)); lights*=1.+uRing.z*.9*(1.-smoothstep(uRing.x-.05,uRing.x+.02,far))+uRing.y*2.2*exp(-pow((far-uRing.x)/.035,2.)); }
+      c+=lights;
+    }
+    if(uRing.y>0.){ float far=acos(clamp(dot(N,uDown),-1.,1.)), thin=fwidth(far); c+=vec3(.10,.72,.62)*uRing.y*(1.-day)*(exp(-pow((far-uRing.x)/max(.0032,thin*1.2),2.))*.75+exp(-abs(far-uRing.x)*34.)*.16*step(far,uRing.x+.02)); }
+    // What the strip over it throws back: its colour by night, its shadow by day.
+    float away=dot(X,uAcross), round_=atan(dot(X,uBack),dot(X,uDown)), high=1.-cos(clamp(round_,0.,3.)), spread=R*(.05+.17*high), near=exp(-away*away/(spread*spread))*smoothstep(-.16,.02,round_)*(1.-smoothstep(uLegs.y-.1,uLegs.y+.1,round_));
+    float under=smoothstep(uLegs.x-.05,uLegs.x+.05,round_); under=mix(1.-under,under,smoothstep(uLegs.z-.05,uLegs.z+.05,round_)); vec3 lent=mix(vec3(.02,.62,.56)*smoothstep(uLent.y-.02,uLent.y+.03,round_),vec3(1.,.56,.08)*uLent.x,under);
+    c=mix(c+lent*near*(.42-.20*high),c*(1.-near*(.42-.22*high)),day);
+    // Towards the edge the air takes over.
+    float edge=pow(1.-NV,3.2); c=mix(c,halo*mix(.55,1.,air),edge*mix(.35,.85,air));
+  }
+  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  o=vec4((c+grain*.012)*disc+glow*(1.-disc),disc)*uShow;
 }`;
 // The glow of the brightest reflections, added to the picture as a lens would add it.
 const BLOOM = `#version 300 es
@@ -296,7 +407,7 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: keep, failIfMajorPerformanceCaveat: strict });
   if (!gl) return null;
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  const passes = { metal: program(gl, STRIP, METAL), cover: program(gl, STRIP, COVER), wide: program(gl, SCREEN, blur(14)), tight: program(gl, SCREEN, blur(4)), floor: program(gl, FLOOR, SHADE), bloom: program(gl, SCREEN, BLOOM), coin: program(gl, COIN, COIN_FACE), coinCover: program(gl, COIN, COIN_COVER) };
+  const passes = { metal: program(gl, STRIP, METAL), cover: program(gl, STRIP, COVER), wide: program(gl, SCREEN, blur(14)), tight: program(gl, SCREEN, blur(4)), floor: program(gl, FLOOR, SHADE), bloom: program(gl, SCREEN, BLOOM), heaven: program(gl, SCREEN, HEAVEN), coin: program(gl, COIN, COIN_FACE), coinCover: program(gl, COIN, COIN_COVER) };
 
   // Cross-section: two flat faces joined by rolled edges.
   const ring = [], r = thick / width;
@@ -353,6 +464,7 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
   const colours = texture(gl.LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 256, 1, 0, gl.RGBA, gl.FLOAT, ramp(HEAT)));
   const paper = texture(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, print));
   const signs = texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawSigns(512)));
+  let land = null;
   // Every copy of the room is given as it is; the smaller ones are blurred, not just shrunk.
   const room = texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => {
     const copies = bake();
@@ -393,6 +505,10 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       marks.set(key, texture(gl.LINEAR_MIPMAP_LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source)));
       if (old) gl.deleteTexture(old);
     },
+    // The planet is asked for by the scene that shows it: its map goes up once.
+    setEarth(map) { passes.planet ??= program(gl, SCREEN, PLANET); land ??= texture(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map)); },
+    // The signs the coins carry: the one a payment is funded in and the rupee.
+    setSigns(source) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, signs); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D); },
     // `night` runs from 0, the lit page, to 1, the dark one, and sets the shadow, the light the
     // strip throws back and its glow unless a scene names them.
     // `trade` says, for the upper face and the underside, whether a payment is delivered in
@@ -400,8 +516,10 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
     // `warm` and `cool` colour the strip up to the lines a payment has reached, `border` is
     // where its lettering changes sides (by default, where an even strip turns teal), `later`
     // the line past which a record's upper face shows its later writing, and `quiet` how far
-    // the strip has given up its second rule of small print.
-    render({ fold, pose, heat = [.35, .23], warm = [0, 0, 0], cool = [0, 0, 0, 0], border = drawnBorder(heat), later = 1e3, quiet = 0, clock = 0, night = 0, flow = 0, turned = 0, trade = [1, 1], calm = 0, record, side = 1, reveal = [0, 1, 0], coin = null, scan = [0, 1, 0], floor = -.42, shade, bounce, blur: soften = .0034, sun = [-.16, .42, .9], spill, bloom }) {
+    // the strip has given up its second rule of small print. `gate` is a border that burns while a
+    // payment is held at it: where, and how brightly. `told` names up to four parts of the sky, by
+    // their left, right, bottom and top, that something is written on.
+    render({ fold, pose, heat = [.35, .23], warm = [0, 0, 0], cool = [0, 0, 0, 0], border = drawnBorder(heat), later = 1e3, quiet = 0, clock = 0, night = 0, flow = 0, turned = 0, trade = [1, 1], calm = 0, record, side = 1, reveal = [0, 1, 0], coin = null, scan = [0, 1, 0], floor = -.42, shade, bounce, blur: soften = .0034, sun = [-.16, .42, .9], spill, bloom, sky = null, eve = 0, split = null, dim = [0, 1, 0], lead = [-9, 1], start = -1, swap = 1e3, gate = [0, 0], hex = 1, stars = 0, told = [], globe = null }) {
       const dusk = (day, dark) => day + (dark - day) * night;
       shade ??= [dusk(.09, 0), dusk(.22, 0), dusk(.36, 0), dusk(.27, .34)]; bounce ??= dusk(.55, 1); spill ??= dusk(.035, .3); bloom ??= dusk(.32, .8);
       const scale = pose.scale || 1, size = [width * scale, thick * scale], aspect = canvas.width / canvas.height, near = .5, far = eye + 8;
@@ -415,8 +533,8 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       // `coin.at` along the strip, its sign read the way that face reads. On the inside of a bend
       // it stands off the metal far enough to clear it; `lift` raises it further. `flip` turns it
       // half round where the strip has turned over, so that its sign still stands upright.
-      let model = null, coinX, coinY;
-      if (coin && coin.size > 0) {
+      const laid = coin => {
+        let coinX, coinY;
         const at = Math.min(SAMPLES - 1.001, Math.max(0, coin.at / (LENGTH / (SAMPLES - 1)))), i = Math.floor(at), f = at - i, row = SAMPLES * 4;
         const read = offset => [0, 1, 2, 3].map(k => data[offset + i * 4 + k] * (1 - f) + data[offset + (i + 1) * 4 + k] * f);
         const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -427,15 +545,27 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
         const off = thick * scale + COIN_T / 2 * grown + sag + (coin.lift ?? 0) * scale + .0015;
         const half = coin.flip ? -1 : 1;
         coinX = t.map(v => v * way * half); coinY = b.map(v => -v * half);
+        const turn = (coin.turn ?? 0) * (1 - (coin.upright ?? 0)) + Math.atan2(-coinX[1], coinY[1]) * (coin.upright ?? 0);
+        if (turn) { const c = Math.cos(turn), s = Math.sin(turn); [coinX, coinY] = [coinX.map((v, k) => v * c + coinY[k] * s), coinY.map((v, k) => v * c - coinX[k] * s)]; }
         const Z = n.map(v => v * way);
-        model = new Float32Array([...coinX.map(v => v * grown), 0, ...coinY.map(v => v * grown), 0, ...Z.map(v => v * grown), 0, px + Z[0] * off, py + Z[1] * off, pz + Z[2] * off, 1]);
-      }
+        return { coin, coinX, coinY, model: new Float32Array([...coinX.map(v => v * grown), 0, ...coinY.map(v => v * grown), 0, ...Z.map(v => v * grown), 0, px + Z[0] * off, py + Z[1] * off, pz + Z[2] * off, 1]) };
+      };
+      const coins = [coin ?? []].flat().filter(coin => coin.size > 0).map(laid);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SAMPLES, 4, gl.RGBA, gl.FLOAT, data);
       // The lens can be moved off its axis and its picture enlarged, which is how a strip
       // handed over from another page first stands exactly where that page showed it.
       const { zoom = 1, shiftX = 0, shiftY = 0 } = pose;
       const view = new Float32Array([zoom * eye / aspect, 0, 0, 0, 0, zoom * eye, 0, 0, -shiftX, -shiftY, (far + near) / (near - far), -1, shiftX * eye, shiftY * eye, -eye * (far + near) / (near - far) + 2 * far * near / (near - far), eye]);
       const high = lamp(aspect, [-.42, .74, .62]), low = lamp(aspect, sun);
+      const light = (u, w, h) => { gl.uniform1f(u.uDark, night); gl.uniform1f(u.uEve, eve); gl.uniform3f(u.uFrame, w / 2, h / 2, h / 2); gl.uniform4f(u.uSky, sky?.y ?? 0, sky?.bend ?? 0, sky?.soft ?? 1, sky?.sun ?? 0); };
+      const hides = u => gl.uniform4f(u.uGlobe, globe?.x ?? 0, globe?.y ?? 0, globe?.z ?? 0, globe?.show > 0 ? globe.r : 0);
+      // The plane that stands on the border, leaning as its line does.
+      let plane = [0, 0, 0, 0];
+      if (split != null) {
+        const at = Math.min(SAMPLES - 1, Math.max(0, Math.round(split / (LENGTH / (SAMPLES - 1))))) * 4, row = SAMPLES * 4, read = from => [0, 1, 2].map(k => data[from + at + k]);
+        const p = read(0), n = read(row), b = read(row * 2), t = [n[1] * b[2] - n[2] * b[1], n[2] * b[0] - n[0] * b[2], n[0] * b[1] - n[1] * b[0]], lean = t.map((v, k) => v + b[k] * .32), long = Math.hypot(...lean), dir = lean.map(v => v / long);
+        plane = [...dir, dot(dir, p)];
+      }
       const paint = (pass, fbo, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, w, h); gl.useProgram(pass.id); return pass.at; };
       const sheet = () => gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_INT, 0);
       const smear = (pass, from, mid, out, pixels, x, y) => {
@@ -447,17 +577,23 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
 
       // The coin, for a lamp, for the glow or for the picture.
       const coined = (pass, fbo, pixels, lines, matrix, black = 0) => {
-        if (!model) return;
+        if (!coins.length) return;
         const u = paint(pass, fbo, pixels, lines);
         gl.bindVertexArray(coinShape);
-        gl.uniformMatrix4fv(u.uView, false, matrix); gl.uniformMatrix4fv(u.uModel, false, model); gl.uniform1f(u.uRound, coin.round ?? 1); gl.uniform1f(u.uRadius, COIN_R);
+        gl.uniformMatrix4fv(u.uView, false, matrix); gl.uniform1f(u.uRadius, COIN_R);
+        gl.uniform4fv(u.uCross, plane); gl.uniform1f(u.uHex, hex); hides(u);
         if (pass === passes.coin) {
+          light(u, pixels, lines);
           bind(0, signs, u.uSign); bind(1, room, u.uRoom); bind(2, depth, u.uDepth);
-          gl.uniformMatrix4fv(u.uLight, false, high); gl.uniform3f(u.uEye, 0, 0, eye); gl.uniform3fv(u.uX, coinX); gl.uniform3fv(u.uY, coinY);
-          gl.uniform1f(u.uFace, coin.face ?? 0); gl.uniform1f(u.uRelief, .032); gl.uniform2f(u.uDrift, Math.cos(drift), Math.sin(drift)); gl.uniform1f(u.uLamps, dusk(1, .9));
+          gl.uniformMatrix4fv(u.uLight, false, high); gl.uniform3f(u.uEye, 0, 0, eye);
+          gl.uniform1f(u.uRelief, .032); gl.uniform2f(u.uDrift, Math.cos(drift), Math.sin(drift)); gl.uniform1f(u.uLamps, dusk(1, .9));
           gl.uniform3f(u.uWalls, dusk(1, .016), dusk(1.02, .03), dusk(1.05, .05));
         } else { gl.uniform1f(u.uFloor, floor); gl.uniform1f(u.uBlack, black); }
-        gl.drawElements(gl.TRIANGLES, turns.length, gl.UNSIGNED_SHORT, 0);
+        for (const { coin, model, coinX, coinY } of coins) {
+          gl.uniformMatrix4fv(u.uModel, false, model); gl.uniform1f(u.uRound, coin.round ?? 1); gl.uniform1f(u.uSplit, split == null || coin.whole ? 0 : 1);
+          if (pass === passes.coin) { gl.uniform3fv(u.uX, coinX); gl.uniform3fv(u.uY, coinY); gl.uniform1f(u.uFace, coin.face ?? 0); gl.uniform4f(u.uCentre, model[12], model[13], model[14], COIN_R * scale * coin.size); }
+          gl.drawElements(gl.TRIANGLES, turns.length, gl.UNSIGNED_SHORT, 0);
+        }
         gl.bindVertexArray(strip);
       };
       const metalled = (fbo, pixels, lines, glowing) => {
@@ -467,7 +603,8 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
         gl.uniform2fv(u.uSize, size); gl.uniform2fv(u.uHeat, heat); gl.uniform3fv(u.uWarm, warm); gl.uniform4fv(u.uCool, cool); gl.uniform3fv(u.uBorder, border); gl.uniform1f(u.uLater, later); gl.uniform1f(u.uQuiet, quiet); gl.uniform1f(u.uSide, side); gl.uniform3fv(u.uReveal, reveal); gl.uniform1f(u.uTile, printLength(width)); gl.uniform1f(u.uFlow, flow); gl.uniform1f(u.uTurned, turned); gl.uniform3f(u.uTrade, trade[0], trade[1], calm);
         gl.uniform2f(u.uDrift, Math.cos(drift), Math.sin(drift)); gl.uniform1f(u.uLamps, dusk(1, .9)); gl.uniform1f(u.uGap, dusk(1, .8)); gl.uniform1f(u.uGlow, glowing);
         gl.uniform3f(u.uWalls, dusk(1, .016), dusk(1.02, .03), dusk(1.05, .05));
-        gl.uniform3fv(u.uScan, scan); gl.uniform3f(u.uRecord, record?.at ?? 0, record?.length ?? LENGTH, record?.mix ?? 0);
+        light(u, pixels, lines); hides(u); gl.uniform1f(u.uStart, start); gl.uniform1f(u.uSwap, swap); gl.uniform2fv(u.uGate, gate);
+        gl.uniform3fv(u.uDim, dim); gl.uniform2fv(u.uLead, lead); gl.uniform3fv(u.uScan, scan); gl.uniform3f(u.uRecord, record?.at ?? 0, record?.length ?? LENGTH, record?.mix ?? 0);
         sheet();
       };
       const w = Math.max(1, canvas.width >> 2), h = Math.max(1, canvas.height >> 2), drift = Math.sin(clock * .31) * .1;
@@ -479,10 +616,10 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
 
       // Everything that is drawn aside comes first, so the picture itself is drawn in one go.
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.bindVertexArray(strip);
-      for (const [fbo, light, pixels] of [[toLight, high, shadow], [toGround, low, GROUND]]) {
+      for (const [fbo, light, pixels] of sky ? [[toLight, high, shadow]] : [[toLight, high, shadow], [toGround, low, GROUND]]) {
         const u = paint(passes.cover, fbo, pixels, pixels);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        bind(0, frames, u.uFrames); gl.uniform2fv(u.uHeat, heat); gl.uniform3fv(u.uWarm, warm); gl.uniform4fv(u.uCool, cool); gl.uniform2fv(u.uSize, size); gl.uniform1f(u.uFloor, floor); gl.uniformMatrix4fv(u.uView, false, light);
+        bind(0, frames, u.uFrames); gl.uniform2fv(u.uHeat, heat); gl.uniform3fv(u.uWarm, warm); gl.uniform4fv(u.uCool, cool); gl.uniform1f(u.uStart, start); gl.uniform1f(u.uSwap, swap); gl.uniform2fv(u.uSize, size); gl.uniform1f(u.uFloor, floor); gl.uniformMatrix4fv(u.uView, false, light);
         sheet();
         coined(passes.coinCover, fbo, pixels, pixels, light);
       }
@@ -491,22 +628,40 @@ export function createMetal(canvas, { print, width = .5, thick = .016, shadow = 
       metalled(glow.toA, w, h, 1);
       coined(passes.coinCover, glow.toA, w, h, view, 1);
       gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(bare);
-      smear(passes.tight, cast, nearA, nearB, GROUND, soften * .42, soften * .52);
-      smear(passes.wide, cast, farA, farB, FAR, soften, soften * 1.25);
-      smear(passes.wide, farB, haloA, haloB, HALO, soften * 2.6, soften * 3.2);
+      if (!sky) {
+        smear(passes.tight, cast, nearA, nearB, GROUND, soften * .42, soften * .52);
+        smear(passes.wide, cast, farA, farB, FAR, soften, soften * 1.25);
+        smear(passes.wide, farB, haloA, haloB, HALO, soften * 2.6, soften * 3.2);
+      }
       for (const [source, fbo, x, y] of [[glow.a, glow.toB, 1.1 / w, 0], [glow.b, glow.toA, 0, 1.1 / h]]) {
         const u = paint(passes.wide, fbo, w, h);
         bind(0, source, u.uTex); gl.uniform2f(u.uStep, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
 
       // The page behind the strip, the strip, and its glow over both.
-      let u = paint(passes.floor, null, canvas.width, canvas.height);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, low); gl.uniform3f(u.uPlane, aspect * 1.5 + .4, 1.9, floor); gl.uniform4fv(u.uShade, shade); gl.uniform1f(u.uBounce, bounce); gl.uniform1f(u.uSpill, spill);
-      bind(0, nearB, u.uNear); bind(1, farB, u.uFar); bind(2, haloB, u.uHalo); bind(3, colours, u.uRamp); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      let u = paint(sky ? passes.heaven : passes.floor, null, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (sky) { light(u, canvas.width, canvas.height); gl.uniform1f(u.uStars, stars); gl.uniformMatrix4fv(u.uTold, false, new Float32Array([0, 1, 2, 3].flatMap(i => told[i] ?? [9, 9, 9, 9]))); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      if (globe?.show > 0 && land) {
+        u = paint(passes.planet, null, canvas.width, canvas.height); hides(u); bind(0, land, u.uLand);
+        gl.uniform3f(u.uFrame, canvas.width / 2 * (1 + shiftX), canvas.height / 2 * (1 + shiftY), canvas.height / 2 * zoom); gl.uniform3f(u.uEye, 0, 0, eye); gl.uniform1f(u.uShow, globe.show); gl.uniform1f(u.uPitch, globe.pitch ?? .0125);
+        gl.uniformMatrix3fv(u.uTurn, false, globe.turn); gl.uniform3fv(u.uSun, globe.sun); gl.uniform3fv(u.uAcross, globe.across); gl.uniform3fv(u.uDown, globe.down); gl.uniform3fv(u.uBack, globe.back); gl.uniform3f(u.uLegs, globe.legs[0], globe.legs[1], globe.legs[2] ?? -9);
+        gl.uniform2fv(u.uLent, globe.lent ?? [1, -9]); gl.uniform3fv(u.uRing, globe.ring ?? [0, 0, 0]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      if (!sky) {
+        gl.uniformMatrix4fv(u.uView, false, view); gl.uniformMatrix4fv(u.uLight, false, low); gl.uniform3f(u.uPlane, aspect * 1.5 + .4, 1.9, floor); light(u, canvas.width, canvas.height);
+        bind(0, nearB, u.uNear); bind(1, farB, u.uFar); bind(2, haloB, u.uHalo); bind(3, colours, u.uRamp); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
       gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(strip);
-      metalled(null, canvas.width, canvas.height, 0);
+      // The strip lies over itself, so what is nearest is found first and nothing hidden is lit.
       coined(passes.coin, null, canvas.width, canvas.height, view);
+      u = paint(passes.cover, null, canvas.width, canvas.height); gl.colorMask(false, false, false, false);
+      bind(0, frames, u.uFrames); gl.uniform2fv(u.uSize, size); gl.uniformMatrix4fv(u.uView, false, view); sheet();
+      gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
+      metalled(null, canvas.width, canvas.height, 0);
+      gl.depthFunc(gl.LESS);
       gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(bare);
       u = paint(passes.bloom, null, canvas.width, canvas.height);
       bind(0, glow.a, u.uTex); gl.uniform1f(u.uGain, bloom); gl.drawArrays(gl.TRIANGLES, 0, 3);
